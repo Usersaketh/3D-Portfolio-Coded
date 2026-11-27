@@ -1,0 +1,975 @@
+import * as THREE from 'three';
+import { PORTFOLIO_DATA, type AchievementNote } from '../data/portfolio';
+
+function configureColorTexture(
+  canvas: HTMLCanvasElement,
+  anisotropy: number,
+  repeatX = 1,
+  repeatY = 1,
+): THREE.CanvasTexture {
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = anisotropy;
+  if (repeatX !== 1 || repeatY !== 1) {
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeatX, repeatY);
+  }
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function configureDataTexture(
+  canvas: HTMLCanvasElement,
+  anisotropy: number,
+  repeatX = 1,
+  repeatY = 1,
+): THREE.CanvasTexture {
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.anisotropy = anisotropy;
+  if (repeatX !== 1 || repeatY !== 1) {
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeatX, repeatY);
+  }
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export function createWalnutTextures(anisotropy: number) {
+  const w = 1024;
+  const h = 512;
+  const colorCanvas = document.createElement('canvas');
+  colorCanvas.width = w;
+  colorCanvas.height = h;
+  const ctx = colorCanvas.getContext('2d')!;
+
+  const bumpCanvas = document.createElement('canvas');
+  bumpCanvas.width = w;
+  bumpCanvas.height = h;
+  const bCtx = bumpCanvas.getContext('2d')!;
+
+  // Base warm architectural walnut
+  ctx.fillStyle = '#5B3E2B';
+  ctx.fillRect(0, 0, w, h);
+
+  bCtx.fillStyle = '#808080';
+  bCtx.fillRect(0, 0, w, h);
+
+  // Subtle plank strips
+  const plankCount = 6;
+  const plankH = h / plankCount;
+  for (let p = 0; p < plankCount; p++) {
+    const y0 = p * plankH;
+    const toneShift = (p % 2 === 0 ? 1 : -1) * 6;
+    ctx.fillStyle = `rgb(${91 + toneShift}, ${62 + Math.floor(toneShift * 0.7)}, ${43 + Math.floor(toneShift * 0.5)})`;
+    ctx.fillRect(0, y0, w, plankH);
+
+    // Plank seam
+    ctx.fillStyle = 'rgba(28, 16, 10, 0.28)';
+    ctx.fillRect(0, y0, w, 1.5);
+    bCtx.fillStyle = '#505050';
+    bCtx.fillRect(0, y0, w, 1.5);
+
+    // Organic horizontal wood fibers
+    for (let i = 0; i < 160; i++) {
+      const fy = y0 + Math.random() * plankH;
+      const alpha = 0.04 + Math.random() * 0.11;
+      const dark = Math.random() > 0.35;
+      ctx.strokeStyle = dark
+        ? `rgba(34, 20, 12, ${alpha})`
+        : `rgba(138, 96, 68, ${alpha * 0.85})`;
+      ctx.lineWidth = 0.7 + Math.random() * 1.8;
+      ctx.beginPath();
+      ctx.moveTo(0, fy);
+      const waveAmp = 2 + Math.random() * 5;
+      const waveFreq = 0.004 + Math.random() * 0.008;
+      const phase = Math.random() * 10;
+      for (let x = 0; x <= w; x += 32) {
+        ctx.lineTo(x, fy + Math.sin(x * waveFreq + phase) * waveAmp);
+      }
+      ctx.stroke();
+
+      bCtx.strokeStyle = dark ? 'rgba(95,95,95,0.18)' : 'rgba(155,155,155,0.14)';
+      bCtx.lineWidth = 1;
+      bCtx.beginPath();
+      bCtx.moveTo(0, fy);
+      for (let x = 0; x <= w; x += 64) {
+        bCtx.lineTo(x, fy + Math.sin(x * waveFreq + phase) * waveAmp);
+      }
+      bCtx.stroke();
+    }
+  }
+
+  return {
+    map: configureColorTexture(colorCanvas, anisotropy, 1, 1),
+    bumpMap: configureDataTexture(bumpCanvas, anisotropy, 1, 1),
+  };
+}
+
+export function createFeltMatTextures(anisotropy: number) {
+  const size = 512;
+  const colorCanvas = document.createElement('canvas');
+  colorCanvas.width = size;
+  colorCanvas.height = size;
+  const ctx = colorCanvas.getContext('2d')!;
+
+  const bumpCanvas = document.createElement('canvas');
+  bumpCanvas.width = size;
+  bumpCanvas.height = size;
+  const bCtx = bumpCanvas.getContext('2d')!;
+
+  ctx.fillStyle = '#25282F';
+  ctx.fillRect(0, 0, size, size);
+  bCtx.fillStyle = '#808080';
+  bCtx.fillRect(0, 0, size, size);
+
+  // Subtle wool-felt heather fibers
+  for (let i = 0; i < 6500; i++) {
+    const x = Math.random() * size;
+    const y = Math.random() * size;
+    const len = 2 + Math.random() * 5;
+    const angle = Math.random() * Math.PI;
+    const shade = 28 + Math.floor(Math.random() * 28);
+    ctx.strokeStyle = `rgba(${shade}, ${shade + 3}, ${shade + 8}, 0.35)`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(angle) * len, y + Math.sin(angle) * len);
+    ctx.stroke();
+
+    const bShade = 105 + Math.floor(Math.random() * 50);
+    bCtx.strokeStyle = `rgba(${bShade}, ${bShade}, ${bShade}, 0.25)`;
+    bCtx.beginPath();
+    bCtx.moveTo(x, y);
+    bCtx.lineTo(x + Math.cos(angle) * len, y + Math.sin(angle) * len);
+    bCtx.stroke();
+  }
+
+  // Subtle stitched edge border
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.setLineDash([6, 5]);
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(10, 10, size - 20, size - 20);
+
+  return {
+    map: configureColorTexture(colorCanvas, anisotropy, 2, 1),
+    bumpMap: configureDataTexture(bumpCanvas, anisotropy, 2, 1),
+  };
+}
+
+export function createCorkBoardTextures(anisotropy: number) {
+  const size = 512;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d')!;
+
+  const b = document.createElement('canvas');
+  b.width = size;
+  b.height = size;
+  const bCtx = b.getContext('2d')!;
+
+  ctx.fillStyle = '#B8956E';
+  ctx.fillRect(0, 0, size, size);
+  bCtx.fillStyle = '#808080';
+  bCtx.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 9000; i++) {
+    const x = Math.random() * size;
+    const y = Math.random() * size;
+    const r = 0.8 + Math.random() * 2.2;
+    const delta = (Math.random() - 0.5) * 38;
+    ctx.fillStyle = `rgb(${Math.round(184 + delta)}, ${Math.round(149 + delta * 0.8)}, ${Math.round(110 + delta * 0.6)})`;
+    ctx.fillRect(x, y, r, r);
+
+    const bd = Math.round(128 + delta * 1.4);
+    bCtx.fillStyle = `rgb(${bd},${bd},${bd})`;
+    bCtx.fillRect(x, y, r, r);
+  }
+
+  return {
+    map: configureColorTexture(c, anisotropy, 2, 1),
+    bumpMap: configureDataTexture(b, anisotropy, 2, 1),
+  };
+}
+
+export function createContactShadowTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const grad = ctx.createRadialGradient(
+    size / 2,
+    size / 2,
+    size * 0.06,
+    size / 2,
+    size / 2,
+    size * 0.5,
+  );
+  grad.addColorStop(0, 'rgba(8, 10, 14, 0.55)');
+  grad.addColorStop(0.55, 'rgba(8, 10, 14, 0.22)');
+  grad.addColorStop(1, 'rgba(8, 10, 14, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export function createMonitorScreenTexture(
+  anisotropy: number,
+  isDark: boolean,
+): THREE.CanvasTexture {
+  const w = 1440;
+  const h = 640;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  const bg = isDark ? '#0D1117' : '#F8FAFC';
+  const panel = isDark ? '#161B22' : '#FFFFFF';
+  const border = isDark ? '#262D38' : '#E2E8F0';
+  const textMain = isDark ? '#E6EDF3' : '#0F172A';
+  const textMuted = isDark ? '#8B949E' : '#64748B';
+  const accentBlue = isDark ? '#58A6FF' : '#2563EB';
+  const accentAmber = isDark ? '#F59E0B' : '#D97706';
+  const accentGreen = isDark ? '#3FB950' : '#059669';
+
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Top bar
+  ctx.fillStyle = panel;
+  ctx.fillRect(0, 0, w, 46);
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(0, 46);
+  ctx.lineTo(w, 46);
+  ctx.stroke();
+
+  // Window controls
+  ['#EF4444', '#F59E0B', '#10B981'].forEach((col, i) => {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(28 + i * 20, 23, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.fillStyle = textMuted;
+  ctx.font = '500 16px "JetBrains Mono", monospace';
+  ctx.fillText('workspace / multi-agent-orchestrator.ts', 110, 28);
+
+  // Left sidebar (Explorer)
+  ctx.fillStyle = panel;
+  ctx.fillRect(0, 46, 260, h - 46);
+  ctx.strokeStyle = border;
+  ctx.beginPath();
+  ctx.moveTo(260, 46);
+  ctx.lineTo(260, h);
+  ctx.stroke();
+
+  const files = [
+    'src/agents/planner.ts',
+    'src/agents/executor.ts',
+    'src/retrieval/faissIndex.ts',
+    'src/pipelines/resumeAts.ts',
+    'src/api/fastapiRouter.py',
+    'src/ui/telemetryGraph.tsx',
+  ];
+  ctx.font = '500 15px "JetBrains Mono", monospace';
+  files.forEach((f, idx) => {
+    const y = 94 + idx * 38;
+    if (idx === 0) {
+      ctx.fillStyle = isDark ? 'rgba(88,166,255,0.12)' : 'rgba(37,99,235,0.08)';
+      ctx.fillRect(14, y - 22, 232, 32);
+      ctx.fillStyle = accentBlue;
+    } else {
+      ctx.fillStyle = textMuted;
+    }
+    ctx.fillText(f, 26, y);
+  });
+
+  // Center Code Pane
+  const codeLines = [
+    { num: '01', text: 'import { StateGraph, END } from "@langchain/langgraph";', col: accentBlue },
+    { num: '02', text: 'import { querySemanticIndex } from "../retrieval/faissIndex";', col: accentBlue },
+    { num: '03', text: '', col: textMain },
+    { num: '04', text: 'export async function routeCustomerQuery(query: string) {', col: textMain },
+    { num: '05', text: '  const context = await querySemanticIndex(query, { topK: 5 });', col: textMain },
+    { num: '06', text: '  const plan = await plannerAgent.decompose({ query, context });', col: accentAmber },
+    { num: '07', text: '  const result = await executorPool.runParallel(plan.steps);', col: accentGreen },
+    { num: '08', text: '  return verifyGroundedResponse(result, context.citations);', col: textMain },
+    { num: '09', text: '}', col: textMain },
+    { num: '10', text: '', col: textMain },
+    { num: '11', text: 'const pipeline = new StateGraph({ channels: AgentChannels })', col: textMain },
+    { num: '12', text: '  .addNode("retrieve", semanticRetriever)', col: accentBlue },
+    { num: '13', text: '  .addNode("reason", plannerAgent)', col: accentAmber },
+    { num: '14', text: '  .addNode("synthesize", responseBuilder)', col: accentGreen },
+    { num: '15', text: '  .addEdge("retrieve", "reason");', col: textMuted },
+  ];
+
+  ctx.font = '400 16px "JetBrains Mono", monospace';
+  codeLines.forEach((line, idx) => {
+    const y = 98 + idx * 33;
+    ctx.fillStyle = textMuted;
+    ctx.fillText(line.num, 290, y);
+    ctx.fillStyle = line.col;
+    ctx.fillText(line.text, 336, y);
+  });
+
+  // Right Architecture Diagram Panel
+  ctx.fillStyle = panel;
+  ctx.fillRect(980, 46, w - 980, h - 46);
+  ctx.strokeStyle = border;
+  ctx.beginPath();
+  ctx.moveTo(980, 46);
+  ctx.lineTo(980, h);
+  ctx.stroke();
+
+  ctx.fillStyle = textMain;
+  ctx.font = '600 18px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('Agent Execution Graph', 1016, 94);
+
+  const nodes = [
+    { x: 1120, y: 155, label: 'Query Ingress', color: accentBlue },
+    { x: 1035, y: 295, label: 'FAISS Retrieval', color: accentGreen },
+    { x: 1225, y: 295, label: 'Planner Agent', color: accentAmber },
+    { x: 1120, y: 445, label: 'Grounded Synthesis', color: accentBlue },
+  ];
+
+  // Edges
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 2.5;
+  const drawEdge = (a: typeof nodes[0], b: typeof nodes[0]) => {
+    ctx.beginPath();
+    ctx.moveTo(a.x + 85, a.y + 26);
+    ctx.lineTo(b.x + 85, b.y + 26);
+    ctx.stroke();
+  };
+  drawEdge(nodes[0], nodes[1]);
+  drawEdge(nodes[0], nodes[2]);
+  drawEdge(nodes[1], nodes[3]);
+  drawEdge(nodes[2], nodes[3]);
+
+  nodes.forEach((n) => {
+    ctx.fillStyle = bg;
+    ctx.strokeStyle = n.color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(n.x, n.y, 170, 52, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = textMain;
+    ctx.font = '600 15px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(n.label, n.x + 18, n.y + 32);
+  });
+
+  return configureColorTexture(canvas, anisotropy, 1, 1);
+}
+
+/**
+ * Draws the open physical notebook double-page spread with natural handwritten ink skills.
+ */
+export function drawNotebookSpreadCanvas(
+  canvas: HTMLCanvasElement,
+  highlightPage: 'all' | 'left' | 'right' = 'all',
+) {
+  const w = canvas.width;
+  const h = canvas.height;
+  const ctx = canvas.getContext('2d')!;
+
+  // Warm cotton paper base (slightly deeper cream so studio light never washes out ink)
+  ctx.fillStyle = '#F2E9D5';
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle paper fibers
+  for (let i = 0; i < 4000; i++) {
+    const x = Math.random() * w;
+    const y = Math.random() * h;
+    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(150,132,105,0.14)' : 'rgba(255,255,255,0.22)';
+    ctx.fillRect(x, y, 2, 1);
+  }
+
+  // Center spine shading
+  const spineGrad = ctx.createLinearGradient(w / 2 - 48, 0, w / 2 + 48, 0);
+  spineGrad.addColorStop(0, 'rgba(60, 45, 30, 0)');
+  spineGrad.addColorStop(0.46, 'rgba(60, 45, 30, 0.16)');
+  spineGrad.addColorStop(0.5, 'rgba(40, 28, 18, 0.36)');
+  spineGrad.addColorStop(0.54, 'rgba(60, 45, 30, 0.16)');
+  spineGrad.addColorStop(1, 'rgba(60, 45, 30, 0)');
+  ctx.fillStyle = spineGrad;
+  ctx.fillRect(w / 2 - 48, 0, 96, h);
+
+  // Horizontal ruled lines across both pages
+  ctx.strokeStyle = 'rgba(100, 116, 139, 0.30)';
+  ctx.lineWidth = 1.6;
+  const lineStep = 50;
+  for (let y = 136; y < h - 46; y += lineStep) {
+    ctx.beginPath();
+    ctx.moveTo(42, y);
+    ctx.lineTo(w / 2 - 20, y);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(w / 2 + 20, y);
+    ctx.lineTo(w - 42, y);
+    ctx.stroke();
+  }
+
+  // Vertical terracotta margin rules
+  ctx.strokeStyle = 'rgba(194, 65, 45, 0.42)';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(96, 36);
+  ctx.lineTo(96, h - 36);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(w / 2 + 80, 36);
+  ctx.lineTo(w / 2 + 80, h - 36);
+  ctx.stroke();
+
+  // Page headers (larger, bolder fountain-pen feel)
+  ctx.fillStyle = '#050811';
+  ctx.strokeStyle = '#050811';
+  ctx.lineWidth = 1.4;
+  ctx.font = '700 62px "Caveat", cursive';
+  ctx.fillText(PORTFOLIO_DATA.workspaceMeta.notebookLeftHeader, 118, 92);
+  ctx.strokeText(PORTFOLIO_DATA.workspaceMeta.notebookLeftHeader, 118, 92);
+  ctx.fillText(PORTFOLIO_DATA.workspaceMeta.notebookRightHeader, w / 2 + 102, 92);
+  ctx.strokeText(PORTFOLIO_DATA.workspaceMeta.notebookRightHeader, w / 2 + 102, 92);
+
+  // Subtle hand-drawn underlines under headers
+  ctx.strokeStyle = '#92400E';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.moveTo(116, 106);
+  ctx.quadraticCurveTo(360, 113, 620, 103);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#1E3A8A';
+  ctx.beginPath();
+  ctx.moveTo(w / 2 + 100, 106);
+  ctx.quadraticCurveTo(w / 2 + 340, 113, w / 2 + 600, 103);
+  ctx.stroke();
+
+  // Page numbers
+  ctx.fillStyle = '#334155';
+  ctx.font = '700 34px "Caveat", cursive';
+  ctx.fillText('p. 01', 42, h - 22);
+  ctx.fillText('p. 02', w - 116, h - 22);
+
+  const leftSkills = PORTFOLIO_DATA.skills.filter((s) => s.page === 'left');
+  const rightSkills = PORTFOLIO_DATA.skills.filter((s) => s.page === 'right');
+
+  const renderPageSkills = (
+    groups: typeof leftSkills,
+    startX: number,
+    muted: boolean,
+  ) => {
+    let cursorY = 174;
+    groups.forEach((group, gIdx) => {
+      ctx.save();
+      if (muted) ctx.globalAlpha = 0.36;
+
+      // Section heading with heavier fountain-pen ink stroke for high legibility
+      const headColor = gIdx % 2 === 0 ? '#050811' : '#172554';
+      ctx.fillStyle = headColor;
+      ctx.strokeStyle = headColor;
+      ctx.lineWidth = 1.3;
+      ctx.font = '700 50px "Caveat", cursive';
+      ctx.fillText(`${group.title}`, startX, cursorY);
+      ctx.strokeText(`${group.title}`, startX, cursorY);
+
+      // Hand-drawn margin arrow
+      ctx.fillStyle = '#92400E';
+      ctx.font = '700 42px "Caveat", cursive';
+      ctx.fillText('→', startX - 50, cursorY);
+
+      cursorY += 50;
+
+      // Items in crisp, roomy two-column handwritten rows with thickened ink
+      ctx.fillStyle = '#050811';
+      ctx.strokeStyle = '#050811';
+      ctx.lineWidth = 0.95;
+      ctx.font = '700 46px "Caveat", cursive';
+      const colWidth = 428;
+      group.items.forEach((item, i) => {
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        const ix = startX + 8 + col * colWidth;
+        const iy = cursorY + row * 50;
+        ctx.fillText(`• ${item}`, ix, iy);
+        ctx.strokeText(`• ${item}`, ix, iy);
+      });
+
+      const rows = Math.ceil(group.items.length / 2);
+      cursorY += rows * 50 + 46;
+      ctx.restore();
+    });
+  };
+
+  renderPageSkills(leftSkills, 118, highlightPage === 'right');
+  renderPageSkills(rightSkills, w / 2 + 102, highlightPage === 'left');
+
+  // Handwritten footnote
+  ctx.fillStyle = '#1E293B';
+  ctx.font = '700 34px "Caveat", cursive';
+  ctx.fillText(PORTFOLIO_DATA.workspaceMeta.notebookFootnote, w / 2 + 106, h - 42);
+}
+
+export function createNotebookPagesTexture(anisotropy: number) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 2048;
+  canvas.height = 1440;
+  drawNotebookSpreadCanvas(canvas, 'all');
+  const tex = configureColorTexture(canvas, anisotropy, 1, 1);
+
+  const refresh = (highlight: 'all' | 'left' | 'right' = 'all') => {
+    drawNotebookSpreadCanvas(canvas, highlight);
+    tex.needsUpdate = true;
+  };
+
+  if (typeof document !== 'undefined' && 'fonts' in document) {
+    document.fonts.ready.then(() => {
+      refresh('all');
+    });
+  }
+
+  return { texture: tex, refresh };
+}
+
+export function drawStickyNoteCanvas(
+  canvas: HTMLCanvasElement,
+  note: AchievementNote,
+  isSelected: boolean,
+) {
+  const s = canvas.width;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = note.noteColor;
+  ctx.fillRect(0, 0, s, s);
+
+  // Subtle adhesive top band
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.045)';
+  ctx.fillRect(0, 0, s, 64);
+
+  // Subtle paper texture flecks
+  for (let i = 0; i < 600; i++) {
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.fillRect(Math.random() * s, Math.random() * s, 2, 2);
+  }
+
+  if (isSelected) {
+    ctx.strokeStyle = note.inkColor;
+    ctx.lineWidth = 10;
+    ctx.strokeRect(10, 10, s - 20, s - 20);
+  }
+
+  // Year & category header
+  ctx.fillStyle = note.inkColor;
+  ctx.globalAlpha = 0.9;
+  ctx.font = '700 26px "JetBrains Mono", monospace';
+  ctx.fillText(`${note.year} · ${note.category}`, 38, 108);
+  ctx.globalAlpha = 1;
+
+  // Handwritten main title
+  ctx.fillStyle = '#111827';
+  ctx.font = '700 56px "Caveat", cursive';
+  const words = note.title.split(' ');
+  let line = '';
+  let ty = 186;
+  for (const word of words) {
+    const test = line ? `${line} ${word}` : word;
+    if (ctx.measureText(test).width > s - 76 && line) {
+      ctx.fillText(line, 38, ty);
+      line = word;
+      ty += 56;
+    } else {
+      line = test;
+    }
+  }
+  if (line) ctx.fillText(line, 38, ty);
+
+  // Subtitle
+  ctx.font = '700 38px "Caveat", cursive';
+  ctx.fillText(note.subtitle, 38, ty + 62);
+
+  // Short readable summary lines
+  ctx.globalAlpha = 0.88;
+  ctx.font = '500 22px "Plus Jakarta Sans", sans-serif';
+  const descWords = note.description.split(' ');
+  let dLine = '';
+  let dy = ty + 116;
+  for (const w of descWords) {
+    const test = dLine ? `${dLine} ${w}` : w;
+    if (ctx.measureText(test).width > s - 76 && dLine) {
+      ctx.fillText(dLine, 38, dy);
+      dLine = w;
+      dy += 30;
+    } else {
+      dLine = test;
+    }
+  }
+  if (dLine && dy < s - 32) ctx.fillText(dLine, 38, dy);
+  ctx.globalAlpha = 1;
+}
+
+export function createStickyNoteTexture(
+  note: AchievementNote,
+  anisotropy: number,
+) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  drawStickyNoteCanvas(canvas, note, false);
+  const tex = configureColorTexture(canvas, anisotropy, 1, 1);
+
+  const redraw = (selected: boolean) => {
+    drawStickyNoteCanvas(canvas, note, selected);
+    tex.needsUpdate = true;
+  };
+
+  if (typeof document !== 'undefined' && 'fonts' in document) {
+    document.fonts.ready.then(() => redraw(false));
+  }
+
+  return { texture: tex, redraw };
+}
+
+export function createLinenFabricTextures(
+  anisotropy: number,
+  baseHex = '#D7D0C4',
+) {
+  const size = 256;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d')!;
+
+  const b = document.createElement('canvas');
+  b.width = size;
+  b.height = size;
+  const bCtx = b.getContext('2d')!;
+
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, size, size);
+  bCtx.fillStyle = '#808080';
+  bCtx.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < size; i += 4) {
+    ctx.fillStyle = 'rgba(0,0,0,0.03)';
+    ctx.fillRect(i, 0, 1, size);
+    ctx.fillRect(0, i, size, 1);
+
+    bCtx.fillStyle = 'rgba(165,165,165,0.22)';
+    bCtx.fillRect(i, 0, 1, size);
+    bCtx.fillRect(0, i, size, 1);
+  }
+
+  return {
+    map: configureColorTexture(c, anisotropy, 4, 4),
+    bumpMap: configureDataTexture(b, anisotropy, 4, 4),
+  };
+}
+
+/**
+ * Generates crisp diamond/Y-patterned matte black rubber side-grip textures
+ * matching the ergonomic wireless mouse in the reference image.
+ */
+export function createMouseGripTextures(anisotropy: number) {
+  const size = 128;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d')!;
+
+  const b = document.createElement('canvas');
+  b.width = size;
+  b.height = size;
+  const bCtx = b.getContext('2d')!;
+
+  ctx.fillStyle = '#14161A';
+  ctx.fillRect(0, 0, size, size);
+  bCtx.fillStyle = '#686868';
+  bCtx.fillRect(0, 0, size, size);
+
+  const step = 16;
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ctx.lineWidth = 1.6;
+  bCtx.strokeStyle = '#C8C8C8';
+  bCtx.lineWidth = 2.0;
+
+  for (let row = 0; row < size / step + 1; row++) {
+    for (let col = 0; col < size / step + 1; col++) {
+      const cx = col * step + (row % 2 === 0 ? 0 : step / 2);
+      const cy = row * step;
+      // Subtle tri-spoke / Y micro-cell matching reference mouse grip
+      [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3].forEach((ang) => {
+        const dx = Math.cos(ang) * 4.5;
+        const dy = Math.sin(ang) * 4.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + dx, cy + dy);
+        ctx.stroke();
+
+        bCtx.beginPath();
+        bCtx.moveTo(cx, cy);
+        bCtx.lineTo(cx + dx, cy + dy);
+        bCtx.stroke();
+      });
+    }
+  }
+
+  return {
+    map: configureColorTexture(c, anisotropy, 3, 2),
+    bumpMap: configureDataTexture(b, anisotropy, 3, 2),
+  };
+}
+
+/**
+ * Generates a perforated matte-black steel mesh alpha + bump texture for a realistic
+ * architectural wire-mesh wastebasket.
+ */
+export function createMeshBinTextures(anisotropy: number) {
+  const size = 256;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d')!;
+
+  const a = document.createElement('canvas');
+  a.width = size;
+  a.height = size;
+  const aCtx = a.getContext('2d')!;
+
+  const b = document.createElement('canvas');
+  b.width = size;
+  b.height = size;
+  const bCtx = b.getContext('2d')!;
+
+  // Painted steel mesh base
+  ctx.fillStyle = '#20242C';
+  ctx.fillRect(0, 0, size, size);
+  aCtx.fillStyle = '#FFFFFF';
+  aCtx.fillRect(0, 0, size, size);
+  bCtx.fillStyle = '#B8B8B8';
+  bCtx.fillRect(0, 0, size, size);
+
+  // Subtle brushed metal highlight lines
+  ctx.fillStyle = 'rgba(255,255,255,0.035)';
+  for (let y = 0; y < size; y += 8) {
+    ctx.fillRect(0, y, size, 1);
+  }
+
+  // Staggered circular perforations cut cleanly via alphaMap
+  const stepX = 16;
+  const stepY = 14;
+  for (let row = 0; row <= size / stepY; row++) {
+    for (let col = 0; col <= size / stepX; col++) {
+      const cx = col * stepX + (row % 2 === 0 ? 0 : stepX / 2);
+      const cy = row * stepY;
+
+      aCtx.fillStyle = '#000000';
+      aCtx.beginPath();
+      aCtx.arc(cx, cy, 4.3, 0, Math.PI * 2);
+      aCtx.fill();
+
+      bCtx.fillStyle = '#383838';
+      bCtx.beginPath();
+      bCtx.arc(cx, cy, 4.7, 0, Math.PI * 2);
+      bCtx.fill();
+    }
+  }
+
+  return {
+    map: configureColorTexture(c, anisotropy, 6, 4),
+    alphaMap: configureDataTexture(a, anisotropy, 6, 4),
+    bumpMap: configureDataTexture(b, anisotropy, 6, 4),
+  };
+}
+
+/**
+ * Generates a subtle ruled-paper texture for discarded notebook scraps inside the recycle bin.
+ */
+export function createPaperScrapTexture(anisotropy: number): THREE.CanvasTexture {
+  const size = 256;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#F5F0E5';
+  ctx.fillRect(0, 0, size, size);
+  ctx.strokeStyle = 'rgba(59, 130, 246, 0.25)';
+  ctx.lineWidth = 1.5;
+  for (let y = 24; y < size; y += 22) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(size, y);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(220, 38, 38, 0.28)';
+  ctx.beginPath();
+  ctx.moveTo(34, 0);
+  ctx.lineTo(34, size);
+  ctx.stroke();
+  return configureColorTexture(c, anisotropy, 1, 1);
+}
+
+/**
+ * Draws crisp white & blue keycap legends matching the full-size wireless aluminum
+ * keyboard reference (mapped cleanly over the 3D sculpted island keys).
+ */
+export function createKeyboardLegendTexture(anisotropy: number): THREE.CanvasTexture {
+  const w = 1536;
+  const h = 480;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d')!;
+
+  ctx.clearRect(0, 0, w, h);
+
+  // Key grid helper mapped to 22.3 total width units x 6 rows inside padded frame
+  const padX = 30;
+  const topY = 82;
+  const rowH = 58;
+  const gap = 7;
+  const uW = (w - padX * 2) / 22.6;
+
+  const drawKeyLegend = (
+    gx: number,
+    row: number,
+    spanW: number,
+    label: string,
+    sub?: string,
+    blueSub?: boolean,
+    spanH = 1,
+  ) => {
+    const x = padX + gx * uW + gap * 0.5;
+    const y = topY + row * rowH + gap * 0.5;
+    const kw = spanW * uW - gap;
+    const kh = spanH * rowH - gap;
+
+    // Crisp black rounded keycap top highlight (makes key tops cohesive under any angle)
+    ctx.fillStyle = '#181A1F';
+    ctx.beginPath();
+    ctx.roundRect(x, y, kw, kh, 6);
+    ctx.fill();
+
+    ctx.fillStyle = label === 'Fn' ? '#60A5FA' : '#E5E7EB';
+    ctx.font =
+      label.length > 2
+        ? '600 13px "Plus Jakarta Sans", system-ui, sans-serif'
+        : '600 17px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    if (label) {
+      ctx.fillText(label, x + 8, y + 7);
+    }
+    if (sub) {
+      ctx.fillStyle = blueSub ? '#60A5FA' : '#9CA3AF';
+      ctx.font = '600 11px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText(sub, x + kw - ctx.measureText(sub).width - 7, y + kh - 18);
+    }
+  };
+
+  // Row 0: Function row + shortcuts
+  const fnRow = [
+    { lbl: 'Esc', sub: 'Fn', blue: true },
+    { lbl: 'F1', sub: '♪', blue: true },
+    { lbl: 'F2', sub: '▾', blue: true },
+    { lbl: 'F3', sub: '▴', blue: true },
+    { lbl: 'F4', sub: '×', blue: true },
+    { lbl: 'F5', sub: '⏮', blue: true },
+    { lbl: 'F6', sub: '⏭', blue: true },
+    { lbl: 'F7', sub: '⏯', blue: true },
+    { lbl: 'F8', sub: '■', blue: true },
+    { lbl: 'F9', sub: '⌂', blue: true },
+    { lbl: 'F10', sub: '✉', blue: true },
+    { lbl: 'F11', sub: '⌕', blue: true },
+    { lbl: 'F12', sub: '◫', blue: true },
+  ];
+  fnRow.forEach((k, i) => {
+    const x = i === 0 ? 0 : 1.55 + (i - 1) * 1.07;
+    const sw = i === 0 ? 1.45 : 1.02;
+    drawKeyLegend(x, 0, sw, k.lbl, k.sub, k.blue);
+  });
+  ['PrtSc', 'ScrLk', 'Pause'].forEach((k, i) => drawKeyLegend(15.0 + i * 1.05, 0, 1.0, k));
+  ['⊞', '📄', '🗑', '✂'].forEach((k, i) => drawKeyLegend(18.45 + i * 1.02, 0, 0.98, k));
+
+  // Row 1: Number row
+  const numRow = [
+    ['~', '`'],
+    ['!', '1'],
+    ['@', '2'],
+    ['#', '3'],
+    ['$', '4'],
+    ['%', '5'],
+    ['^', '6'],
+    ['&', '7'],
+    ['*', '8'],
+    ['(', '9'],
+    [')', '0'],
+    ['_', '-'],
+    ['+', '='],
+  ];
+  numRow.forEach(([top, bot], i) => drawKeyLegend(i * 0.98, 1, 0.96, top, bot));
+  drawKeyLegend(12.74, 1, 1.9, '←BackSpace');
+  ['Ins', 'Home', 'PgUp'].forEach((k, i) => drawKeyLegend(15.0 + i * 1.05, 1, 1.0, k));
+  ['Num', '/', '*', '-'].forEach((k, i) => drawKeyLegend(18.45 + i * 1.02, 1, 0.98, k));
+
+  // Row 2: QWERTY
+  drawKeyLegend(0, 2, 1.45, 'Tab');
+  ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '{', '}', '|'].forEach((k, i) =>
+    drawKeyLegend(1.45 + i * 0.98, 2, 0.96, k),
+  );
+  ['Del', 'End', 'PgDn'].forEach((k, i) => drawKeyLegend(15.0 + i * 1.05, 2, 1.0, k));
+  ['7', '8', '9'].forEach((k, i) => drawKeyLegend(18.45 + i * 1.02, 2, 0.98, k));
+  drawKeyLegend(18.45 + 3 * 1.02, 2, 0.98, '+', undefined, false, 2);
+
+  // Row 3: ASDF
+  drawKeyLegend(0, 3, 1.72, 'Caps Lock');
+  ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ':', '"'].forEach((k, i) =>
+    drawKeyLegend(1.72 + i * 0.98, 3, 0.96, k),
+  );
+  drawKeyLegend(12.5, 3, 2.14, 'Enter ↵');
+  ['4', '5', '6'].forEach((k, i) => drawKeyLegend(18.45 + i * 1.02, 3, 0.98, k));
+
+  // Row 4: ZXCV
+  drawKeyLegend(0, 4, 2.15, '⇧ Shift');
+  ['Z', 'X', 'C', 'V', 'B', 'N', 'M', '<', '>', '?'].forEach((k, i) =>
+    drawKeyLegend(2.15 + i * 0.98, 4, 0.96, k),
+  );
+  drawKeyLegend(11.95, 4, 2.69, '⇧ Shift');
+  drawKeyLegend(16.05, 4, 1.0, '▲');
+  ['1', '2', '3'].forEach((k, i) => drawKeyLegend(18.45 + i * 1.02, 4, 0.98, k));
+  drawKeyLegend(18.45 + 3 * 1.02, 4, 0.98, 'Enter', undefined, false, 2);
+
+  // Row 5: Bottom modifiers + spacebar + arrows + numpad 0
+  drawKeyLegend(0, 5, 1.25, 'Ctrl');
+  drawKeyLegend(1.25, 5, 1.05, 'Fn');
+  drawKeyLegend(2.3, 5, 1.05, 'Win');
+  drawKeyLegend(3.35, 5, 1.2, 'Alt');
+  drawKeyLegend(4.55, 5, 5.7, ''); // Clean wide spacebar
+  drawKeyLegend(10.25, 5, 1.1, 'Alt');
+  drawKeyLegend(11.35, 5, 1.05, 'Win');
+  drawKeyLegend(12.4, 5, 1.0, '▤');
+  drawKeyLegend(13.4, 5, 1.24, 'Ctrl');
+  ['◀', '▼', '▶'].forEach((k, i) => drawKeyLegend(15.0 + i * 1.05, 5, 1.0, k));
+  drawKeyLegend(18.45, 5, 2.0, '0', 'Ins');
+  drawKeyLegend(20.49, 5, 0.98, '.', 'Del');
+
+  return configureColorTexture(c, anisotropy, 1, 1);
+}
+
+
+
