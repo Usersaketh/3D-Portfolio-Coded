@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { PORTFOLIO_DATA } from '../../data/portfolio';
 import type { ObjectBoundsInfo } from '../cameraMath';
 import {
   createContactShadowTexture,
@@ -15,6 +16,14 @@ import type { InteractiveRegistration } from '../types';
 export interface DevicesBuildResult {
   group: THREE.Group;
   interactives: InteractiveRegistration[];
+  monitorGroup: THREE.Group;
+  laptopGroup: THREE.Group;
+  tabletGroup: THREE.Group;
+  phoneGroup: THREE.Group;
+  kbGroup: THREE.Group;
+  mouseGroup: THREE.Group;
+  cpuGroup: THREE.Group;
+  cablingGroup: THREE.Group;
   monitorScreenAnchor: THREE.Object3D;
   laptopScreenAnchor: THREE.Object3D;
   tabletScreenAnchor: THREE.Object3D;
@@ -161,9 +170,10 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
     metalness: 0.36,
   });
   const bezelFrameMat = new THREE.MeshStandardMaterial({
-    color: 0x1a2223,
-    roughness: 0.42,
-    metalness: 0.14,
+    color: 0x16181c,
+    roughness: 0.96,
+    metalness: 0.0,
+    envMapIntensity: 0.14,
   });
   const champagneBrassMat = new THREE.MeshStandardMaterial({
     color: 0xc6a15b,
@@ -354,10 +364,10 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
   monBezel.castShadow = true;
   monPanelGroup.add(monBezel);
 
-  // Tiny center webcam lens + brass accent pin on top bezel
+  // Tiny center matte webcam lens on top bezel
   const camDot = new THREE.Mesh(
     new THREE.CylinderGeometry(0.16, 0.16, 0.08, 14),
-    graphiteMat,
+    bezelFrameMat,
   );
   camDot.rotation.x = Math.PI / 2;
   camDot.position.set(0, monOuterH / 2 - 0.36, 0.21);
@@ -391,8 +401,7 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
   interactives.push({
     id: 'monitor',
     kind: 'monitor',
-    label: 'Monitor · Windows Desktop',
-    sublabel: 'About Me, CMD, File Explorer & Chrome',
+    label: PORTFOLIO_DATA.hoverLabels.monitor,
     group: monitorGroup,
     hitProxies: [monitorProxy],
     getFocusInfo: () =>
@@ -650,8 +659,7 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
   interactives.push({
     id: 'laptop',
     kind: 'laptop',
-    label: 'Laptop · Projects',
-    sublabel: 'Open macOS interactive project showcase',
+    label: PORTFOLIO_DATA.hoverLabels.laptop,
     group: laptopGroup,
     hitProxies: [laptopProxy],
     getFocusInfo: () =>
@@ -1161,12 +1169,12 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
   });
 
   const tabSpec = SCREEN_SPECS.tablet;
-  const tabOuterW = tabSpec.worldWidthCm + 1.5; // 25.18 cm
-  const tabOuterH = tabSpec.worldHeightCm + 1.5; // 16.30 cm
+  const tabOuterW = tabSpec.worldWidthCm + 1.8; // 25.48 cm (crisp slim matte bezel)
+  const tabOuterH = tabSpec.worldHeightCm + 1.8; // 16.60 cm
 
   // Anodized Titanium (#4F5661) smoothly beveled tablet unibody (z in [-0.52, +0.14])
   const tabBodyGeo = new THREE.ExtrudeGeometry(
-    createRoundedRectShape(tabOuterW - 0.2, tabOuterH - 0.2, 0.85),
+    createRoundedRectShape(tabOuterW - 0.2, tabOuterH - 0.2, 0.9),
     {
       depth: 0.42,
       bevelEnabled: true,
@@ -1182,11 +1190,11 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
   tabletChassis.receiveShadow = true;
   tabletTiltPivot.add(tabletChassis);
 
-  // Dark slim bezel with cutout hole (z in [+0.14, +0.32])
+  // Dark slim non-shiny matte bezel with cutout hole (z in [+0.14, +0.32])
   const tabBezelGeo = createBezelWithCutout({
-    outerW: tabOuterW - 0.28,
-    outerH: tabOuterH - 0.28,
-    outerR: 0.78,
+    outerW: tabOuterW - 0.24,
+    outerH: tabOuterH - 0.24,
+    outerR: 0.84,
     innerW: tabSpec.worldWidthCm - 0.08,
     innerH: tabSpec.worldHeightCm - 0.08,
     innerR: tabSpec.cornerRadiusCm,
@@ -1199,10 +1207,10 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
 
   const tabletCam = new THREE.Mesh(
     new THREE.CylinderGeometry(0.14, 0.14, 0.06, 12),
-    graphiteMat,
+    bezelFrameMat,
   );
   tabletCam.rotation.x = Math.PI / 2;
-  tabletCam.position.set(0, tabOuterH / 2 - 0.44, 0.3);
+  tabletCam.position.set(0, tabOuterH / 2 - 0.48, 0.3);
   tabletTiltPivot.add(tabletCam);
 
   // Coplanar WebGL cutout + CSS3D anchor inside bezel recess (strictly ahead of +0.14 backplate)
@@ -1258,8 +1266,7 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
   interactives.push({
     id: 'tablet',
     kind: 'tablet',
-    label: 'Tablet · Resume & Docs',
-    sublabel: 'Resume PDF & verified credentials',
+    label: PORTFOLIO_DATA.hoverLabels.tablet,
     group: tabletGroup,
     hitProxies: [tabletProxy],
     getFocusInfo: () =>
@@ -1411,8 +1418,7 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
   interactives.push({
     id: 'phone',
     kind: 'phone',
-    label: 'Phone · Contact',
-    sublabel: 'Email, LinkedIn, GitHub & Web',
+    label: PORTFOLIO_DATA.hoverLabels.phone,
     group: phoneGroup,
     hitProxies: [phoneProxy],
     getFocusInfo: () =>
@@ -1433,25 +1439,25 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
 
   const pcMatteBodyMat = new THREE.MeshStandardMaterial({
     color: 0x262a2e,
-    roughness: 0.56,
-    metalness: 0.22,
+    roughness: 0.58,
+    metalness: 0.2,
   });
   const pcBevelSatinMat = new THREE.MeshStandardMaterial({
     color: 0x2c3136,
-    roughness: 0.44,
-    metalness: 0.28,
+    roughness: 0.48,
+    metalness: 0.24,
   });
   const pcRecessDarkMat = new THREE.MeshStandardMaterial({
     color: 0x15181b,
-    roughness: 0.72,
-    metalness: 0.2,
+    roughness: 0.74,
+    metalness: 0.18,
   });
   const pcGlossyBlockMat = new THREE.MeshPhysicalMaterial({
-    color: 0x16181c,
-    roughness: 0.14,
+    color: 0x181b20,
+    roughness: 0.28,
     metalness: 0.12,
-    clearcoat: 0.85,
-    clearcoatRoughness: 0.14,
+    clearcoat: 0.42,
+    clearcoatRoughness: 0.22,
   });
 
   // Grounded low-profile rubberized chassis feet (h = 0.55 cm)
@@ -1472,10 +1478,10 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
     cpuGroup.add(foot);
   });
 
-  // Primary softly-rounded matte-charcoal enclosure shell (18.8 W x 39.2 H x 33.4 D)
-  // Top height reaches y = 39.75 cm
+  // Softly sculpted pebble-chamfered matte-charcoal enclosure shell (18.8 W x 39.2 H x 33.4 D)
+  // Generous 1.85 cm rounded corners remove harsh straight boxy edges
   const mainBody = new THREE.Mesh(
-    new RoundedBoxGeometry(18.8, 39.2, 33.4, 5, 0.58),
+    new RoundedBoxGeometry(18.8, 39.2, 33.4, 7, 1.85),
     pcMatteBodyMat,
   );
   mainBody.position.set(0, 20.15, -0.4);
@@ -1483,25 +1489,25 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
   mainBody.receiveShadow = true;
   cpuGroup.add(mainBody);
 
-  // Subtle top recessed panel groove framing the top deck (like photo's crisp top seam)
+  // Smooth rounded top recessed deck pad
   const topInsetPanel = new THREE.Mesh(
-    new RoundedBoxGeometry(15.4, 0.22, 29.8, 3, 0.1),
+    new RoundedBoxGeometry(14.8, 0.26, 28.6, 4, 0.95),
     pcBevelSatinMat,
   );
-  topInsetPanel.position.set(0, 39.72, -0.8);
+  topInsetPanel.position.set(0, 39.68, -0.8);
   cpuGroup.add(topInsetPanel);
 
   // -------------------------------------------------------------------------
-  // Left Side Panel: Softly beveled raised expansion bulge + square vent grille + screws
+  // Left Side Panel: Softly pillowed expansion bulge + square vent grille + screws
   // -------------------------------------------------------------------------
-  const bulgeShape = createRoundedRectShape(26.4, 30.8, 1.35);
+  const bulgeShape = createRoundedRectShape(26.0, 30.2, 2.6);
   const bulgeGeo = new THREE.ExtrudeGeometry(bulgeShape, {
     depth: 0.42,
     bevelEnabled: true,
-    bevelThickness: 0.58,
-    bevelSize: 0.62,
-    bevelSegments: 5,
-    curveSegments: 16,
+    bevelThickness: 0.72,
+    bevelSize: 0.75,
+    bevelSegments: 6,
+    curveSegments: 20,
   });
   bulgeGeo.center();
 
@@ -1512,12 +1518,12 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
   sidePanelBulge.receiveShadow = true;
   cpuGroup.add(sidePanelBulge);
 
-  // Centered recessed dark cavity behind the square side vent grille (outer face of bulge is at x = -10.07)
+  // Centered recessed dark cavity behind the square side vent grille (outer face of bulge is at x = -10.21)
   const sideVentBacking = new THREE.Mesh(
-    new RoundedBoxGeometry(0.14, 13.6, 13.6, 2, 0.16),
+    new RoundedBoxGeometry(0.14, 13.6, 13.6, 3, 0.72),
     pcRecessDarkMat,
   );
-  sideVentBacking.position.set(-10.06, 21.6, -0.2);
+  sideVentBacking.position.set(-10.18, 21.6, -0.2);
   cpuGroup.add(sideVentBacking);
 
   // Square perforated ventilation grille on the raised left panel
@@ -1533,7 +1539,7 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
   });
   const sideVentMesh = new THREE.Mesh(new THREE.PlaneGeometry(13.0, 13.0), sideMeshMat);
   sideVentMesh.rotation.y = -Math.PI / 2;
-  sideVentMesh.position.set(-10.16, 21.6, -0.2);
+  sideVentMesh.position.set(-10.28, 21.6, -0.2);
   cpuGroup.add(sideVentMesh);
 
   // 4 subtle machined corner mounting screws on the square ventilation grille
@@ -1550,7 +1556,7 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
       satinAlumMat,
     );
     screw.rotation.z = Math.PI / 2;
-    screw.position.set(-10.22, 21.6 + dy, -0.2 + dz);
+    screw.position.set(-10.34, 21.6 + dy, -0.2 + dz);
     cpuGroup.add(screw);
   });
 
@@ -1566,83 +1572,85 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
     cpuBottomSpecsMat,
   );
   cpuSpecsPrintPlane.rotation.y = -Math.PI / 2;
-  cpuSpecsPrintPlane.position.set(-10.15, 10.6, 1.2);
+  cpuSpecsPrintPlane.position.set(-10.27, 10.6, 1.2);
   cpuGroup.add(cpuSpecsPrintPlane);
 
   // -------------------------------------------------------------------------
-  // Front Fascia: Beveled left & right wings framing central glossy + glowing mesh channel
+  // Front Fascia: Smooth curved wings framing central satin + glowing mesh channel
   // -------------------------------------------------------------------------
   // Back recessed channel core spanning the central front bay (x = -3.4 .. +2.2)
   const frontChannelBack = new THREE.Mesh(
-    new RoundedBoxGeometry(6.8, 37.8, 1.4, 3, 0.2),
+    new RoundedBoxGeometry(6.8, 36.8, 1.4, 4, 0.45),
     pcRecessDarkMat,
   );
   frontChannelBack.position.set(-0.6, 20.2, 16.0);
   cpuGroup.add(frontChannelBack);
 
-  // Chamfered left front wing (smoothly angled face framing the central bay)
+  // Smoothly curved left front wing
   const leftWingShape = new THREE.Shape();
-  leftWingShape.moveTo(0, 0);
-  leftWingShape.lineTo(5.6, 0);
-  leftWingShape.lineTo(6.35, 1.6);
-  leftWingShape.lineTo(5.05, 2.75);
-  leftWingShape.lineTo(0.45, 2.5);
-  leftWingShape.quadraticCurveTo(0, 2.45, 0, 1.9);
-  leftWingShape.closePath();
+  leftWingShape.moveTo(0.4, 0);
+  leftWingShape.lineTo(5.2, 0);
+  leftWingShape.quadraticCurveTo(6.1, 0.4, 6.25, 1.45);
+  leftWingShape.quadraticCurveTo(6.0, 2.45, 4.9, 2.65);
+  leftWingShape.lineTo(0.85, 2.5);
+  leftWingShape.quadraticCurveTo(0.05, 2.35, 0.05, 1.4);
+  leftWingShape.quadraticCurveTo(0.05, 0.2, 0.4, 0);
 
   const leftWingGeo = new THREE.ExtrudeGeometry(leftWingShape, {
-    depth: 38.0,
+    depth: 36.0,
     bevelEnabled: true,
-    bevelThickness: 0.35,
-    bevelSize: 0.3,
-    bevelSegments: 4,
+    bevelThickness: 0.72,
+    bevelSize: 0.62,
+    bevelSegments: 6,
+    curveSegments: 16,
   });
   leftWingGeo.rotateX(-Math.PI / 2);
   const leftFrontWing = new THREE.Mesh(leftWingGeo, pcMatteBodyMat);
-  leftFrontWing.position.set(-9.15, 1.25, 15.8);
+  leftFrontWing.position.set(-9.05, 2.1, 15.6);
   leftFrontWing.castShadow = true;
   leftFrontWing.receiveShadow = true;
   cpuGroup.add(leftFrontWing);
 
-  // Right front wing (housing the tactile vertical front I/O column beside the central bay)
+  // Smoothly curved right front wing (housing tactile vertical front I/O column)
   const rightWingShape = new THREE.Shape();
-  rightWingShape.moveTo(0, 0);
-  rightWingShape.lineTo(6.5, 0);
-  rightWingShape.lineTo(6.5, 2.3);
-  rightWingShape.quadraticCurveTo(6.5, 2.75, 5.9, 2.75);
-  rightWingShape.lineTo(0.8, 2.75);
-  rightWingShape.lineTo(-0.35, 1.5);
-  rightWingShape.closePath();
+  rightWingShape.moveTo(0.25, 0);
+  rightWingShape.lineTo(5.9, 0);
+  rightWingShape.quadraticCurveTo(6.5, 0.35, 6.5, 1.35);
+  rightWingShape.quadraticCurveTo(6.45, 2.55, 5.65, 2.68);
+  rightWingShape.lineTo(0.95, 2.68);
+  rightWingShape.quadraticCurveTo(-0.15, 2.35, -0.25, 1.35);
+  rightWingShape.quadraticCurveTo(-0.1, 0.25, 0.25, 0);
 
   const rightWingGeo = new THREE.ExtrudeGeometry(rightWingShape, {
-    depth: 38.0,
+    depth: 36.0,
     bevelEnabled: true,
-    bevelThickness: 0.35,
-    bevelSize: 0.3,
-    bevelSegments: 4,
+    bevelThickness: 0.72,
+    bevelSize: 0.62,
+    bevelSegments: 6,
+    curveSegments: 16,
   });
   rightWingGeo.rotateX(-Math.PI / 2);
   const rightFrontWing = new THREE.Mesh(rightWingGeo, pcMatteBodyMat);
-  rightFrontWing.position.set(2.6, 1.25, 15.8);
+  rightFrontWing.position.set(2.55, 2.1, 15.6);
   rightFrontWing.castShadow = true;
   rightFrontWing.receiveShadow = true;
   cpuGroup.add(rightFrontWing);
 
-  // Bottom chin trim bridging front wings subtly above the feet
+  // Soft curved bottom chin trim bridging front wings above feet
   const frontChin = new THREE.Mesh(
-    new RoundedBoxGeometry(18.0, 1.1, 2.4, 3, 0.28),
+    new RoundedBoxGeometry(16.8, 1.4, 2.2, 5, 0.62),
     pcMatteBodyMat,
   );
-  frontChin.position.set(0, 1.05, 16.9);
+  frontChin.position.set(0, 1.22, 16.75);
   frontChin.castShadow = true;
   cpuGroup.add(frontChin);
 
-  // Upper central protruding glossy/satin vertical block (y = 20.6 .. 37.8)
+  // Upper central smoothly rounded satin block (y = 20.6 .. 37.8)
   const frontGlossyBlock = new THREE.Mesh(
-    new RoundedBoxGeometry(5.1, 17.2, 2.45, 5, 0.45),
+    new RoundedBoxGeometry(5.1, 17.0, 2.45, 6, 1.05),
     pcGlossyBlockMat,
   );
-  frontGlossyBlock.position.set(-0.55, 29.2, 17.35);
+  frontGlossyBlock.position.set(-0.55, 29.1, 17.25);
   frontGlossyBlock.castShadow = true;
   cpuGroup.add(frontGlossyBlock);
 
@@ -1821,7 +1829,7 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
   cpuGroup.add(cpuProxy);
 
   const cpuFocusAnchor = new THREE.Object3D();
-  cpuFocusAnchor.position.set(-1.5, 20.6, 4.2);
+  cpuFocusAnchor.position.set(-1.2, 20.1, 3.8);
   cpuGroup.add(cpuFocusAnchor);
 
   group.add(cpuGroup);
@@ -1829,19 +1837,258 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
   interactives.push({
     id: 'cpu',
     kind: 'cpu',
-    label: 'PC Tower · Studio Rig',
-    sublabel: 'Ryzen 7 · 16GB RAM · 512GB · RTX 2050',
+    label: PORTFOLIO_DATA.hoverLabels.cpu,
     group: cpuGroup,
     hitProxies: [cpuProxy],
     getFocusInfo: () => ({
-      ...getAnchorFocusInfo(cpuFocusAnchor, 28.0, 41.5, 0.74, 0.17, -0.35),
-      azimuthOffsetRad: -0.46,
+      ...getAnchorFocusInfo(cpuFocusAnchor, 31.0, 44.0, 0.66, 0.16, -0.35),
+      azimuthOffsetRad: -0.44,
     }),
   });
+
+  // =========================================================================
+  // 8. STRUCTURED POWER & DISPLAY CABLING (Keyboard & Mouse stay 100% wireless!)
+  //    - Clean matte switchboard strip behind Monitor stand (x=2.5, z=-39.5)
+  //    - Clean Laptop power adapter brick (x=-60.5, z=-32.5, rotY=0.25)
+  //    - Tidy rear trunk cables connecting Laptop <-> Adapter <-> Switchboard,
+  //      Monitor <-> Switchboard, Monitor <-> PC Tower, and PC Tower <-> Switchboard
+  // =========================================================================
+  const cablingGroup = new THREE.Group();
+  const cableMat = new THREE.MeshStandardMaterial({
+    color: 0x1a1e24,
+    roughness: 0.72,
+    metalness: 0.08,
+  });
+  const cableSleeveMat = new THREE.MeshStandardMaterial({
+    color: 0x262c34,
+    roughness: 0.64,
+    metalness: 0.16,
+  });
+  const plugBodyMat = new THREE.MeshStandardMaterial({
+    color: 0x2b313a,
+    roughness: 0.56,
+    metalness: 0.18,
+  });
+
+  const addTidyCable = (points: THREE.Vector3[], radius = 0.19, mat = cableMat) => {
+    const curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.25);
+    const tube = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, Math.max(24, points.length * 8), radius, 10, false),
+      mat,
+    );
+    tube.castShadow = true;
+    tube.receiveShadow = true;
+    cablingGroup.add(tube);
+  };
+
+  // 8a. Behind-Monitor Matte Surge-Protector Switchboard (x=2.5, z=-39.5)
+  const switchboardGroup = new THREE.Group();
+  switchboardGroup.position.set(2.5, 0, -39.5);
+  addContactShadow(switchboardGroup, contactTex, 21.5, 7.2, 0.02, 0.34);
+
+  const sbBody = new THREE.Mesh(
+    new RoundedBoxGeometry(19.2, 2.2, 5.2, 4, 0.55),
+    cableSleeveMat,
+  );
+  sbBody.position.y = 1.15;
+  sbBody.castShadow = true;
+  sbBody.receiveShadow = true;
+  switchboardGroup.add(sbBody);
+
+  // Subtle top recessed well + 4 AC outlet blocks + power rocker switch
+  const sbWell = new THREE.Mesh(
+    new RoundedBoxGeometry(15.2, 0.16, 3.2, 2, 0.18),
+    pcRecessDarkMat,
+  );
+  sbWell.position.set(-1.1, 2.22, 0);
+  switchboardGroup.add(sbWell);
+
+  const outletXs = [-6.2, -2.5, 1.2, 4.9];
+  outletXs.forEach((ox) => {
+    const outletRecess = new THREE.Mesh(
+      new RoundedBoxGeometry(2.3, 0.24, 2.3, 2, 0.16),
+      plugBodyMat,
+    );
+    outletRecess.position.set(ox, 2.28, 0);
+    switchboardGroup.add(outletRecess);
+
+    const plugCap = new THREE.Mesh(
+      new RoundedBoxGeometry(1.75, 0.95, 1.75, 2, 0.26),
+      cableMat,
+    );
+    plugCap.position.set(ox, 2.75, 0);
+    plugCap.castShadow = true;
+    switchboardGroup.add(plugCap);
+  });
+
+  const sbSwitch = new THREE.Mesh(
+    new RoundedBoxGeometry(1.5, 0.42, 1.8, 2, 0.16),
+    terracottaKeyMat,
+  );
+  sbSwitch.position.set(7.8, 2.34, 0);
+  sbSwitch.rotation.z = -0.14;
+  switchboardGroup.add(sbSwitch);
+
+  const sbLed = new THREE.Mesh(
+    new THREE.SphereGeometry(0.18, 10, 10),
+    new THREE.MeshStandardMaterial({
+      color: 0x34d399,
+      emissive: new THREE.Color(0x10b981),
+      emissiveIntensity: 1.4,
+      roughness: 0.3,
+    }),
+  );
+  sbLed.position.set(7.8, 2.32, 1.5);
+  switchboardGroup.add(sbLed);
+
+  cablingGroup.add(switchboardGroup);
+
+  // Switchboard main AC drop cord running cleanly off rear edge of desk
+  addTidyCable([
+    new THREE.Vector3(12.0, 1.15, -39.5),
+    new THREE.Vector3(14.5, 0.45, -42.5),
+    new THREE.Vector3(15.2, 0.22, -45.2),
+    new THREE.Vector3(15.6, -12.0, -46.8),
+  ], 0.23, cableMat);
+
+  // 8b. Clean Laptop Power Adapter Brick (x=-60.5, z=-32.5, rotY=0.25)
+  const adapterGroup = new THREE.Group();
+  adapterGroup.position.set(-60.5, 0, -32.5);
+  adapterGroup.rotation.y = 0.25;
+  addContactShadow(adapterGroup, contactTex, 9.2, 5.8, 0.02, 0.34);
+
+  const adapterBrick = new THREE.Mesh(
+    new RoundedBoxGeometry(7.0, 2.0, 3.6, 5, 0.56),
+    cableSleeveMat,
+  );
+  adapterBrick.position.y = 1.02;
+  adapterBrick.castShadow = true;
+  adapterBrick.receiveShadow = true;
+  adapterGroup.add(adapterBrick);
+
+  const adapterSeam = new THREE.Mesh(
+    new RoundedBoxGeometry(7.04, 0.1, 3.64, 2, 0.04),
+    pcRecessDarkMat,
+  );
+  adapterSeam.position.y = 1.02;
+  adapterGroup.add(adapterSeam);
+
+  const adapterLed = new THREE.Mesh(
+    new THREE.SphereGeometry(0.14, 10, 10),
+    new THREE.MeshStandardMaterial({
+      color: 0xfbbf24,
+      emissive: new THREE.Color(0xf59e0b),
+      emissiveIntensity: 1.3,
+      roughness: 0.3,
+    }),
+  );
+  adapterLed.position.set(2.4, 2.03, 0.9);
+  adapterGroup.add(adapterLed);
+
+  // Strain-relief grommets on left & right ends of adapter
+  [-3.65, 3.65].forEach((ax) => {
+    const collar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.3, 0.36, 0.85, 12),
+      cableMat,
+    );
+    collar.rotation.z = Math.PI / 2;
+    collar.position.set(ax, 1.0, 0);
+    adapterGroup.add(collar);
+  });
+  cablingGroup.add(adapterGroup);
+
+  // Compute exact world positions of laptop MagSafe port & PC Tower rear ports
+  laptopGroup.updateMatrixWorld(true);
+  lapBodyPivot.updateMatrixWorld(true);
+  adapterGroup.updateMatrixWorld(true);
+  cpuGroup.updateMatrixWorld(true);
+
+  const laptopPortWorld = lapBodyPivot.localToWorld(new THREE.Vector3(-16.65, 0.52, -7.2));
+  const adapterDcOutWorld = adapterGroup.localToWorld(new THREE.Vector3(-3.9, 0.95, 0));
+  const adapterAcInWorld = adapterGroup.localToWorld(new THREE.Vector3(3.9, 0.95, 0));
+  const cpuDisplayPortWorld = cpuGroup.localToWorld(new THREE.Vector3(-1.4, 11.2, -17.0));
+  const cpuPsuPortWorld = cpuGroup.localToWorld(new THREE.Vector3(0.8, 5.2, -17.0));
+
+  // Laptop MagSafe plug collar seated neatly in Laptop side charging port
+  const laptopDcPlug = new THREE.Mesh(
+    new RoundedBoxGeometry(0.85, 0.42, 0.95, 2, 0.14),
+    satinAlumMat,
+  );
+  laptopDcPlug.position.copy(laptopPortWorld);
+  laptopDcPlug.rotation.y = 0.36;
+  cablingGroup.add(laptopDcPlug);
+
+  // Cable 1: Laptop DC Port -> Power Adapter Brick
+  addTidyCable([
+    laptopPortWorld.clone(),
+    laptopPortWorld.clone().add(new THREE.Vector3(-3.2, -0.4, -1.5)),
+    new THREE.Vector3(-66.5, 0.25, -24.5),
+    new THREE.Vector3(-66.2, 0.22, -29.8),
+    adapterDcOutWorld.clone(),
+  ], 0.16, cableMat);
+
+  // Cable 2: Laptop Power Adapter Brick -> Switchboard Outlet 1 (via clean rear corridor)
+  addTidyCable([
+    adapterAcInWorld.clone(),
+    new THREE.Vector3(-53.5, 0.24, -36.5),
+    new THREE.Vector3(-38.0, 0.22, -39.2),
+    new THREE.Vector3(-16.0, 0.22, -39.5),
+    new THREE.Vector3(-3.7, 2.75, -39.5),
+  ], 0.19, cableMat);
+
+  // Cable 3: Monitor Power -> Switchboard Outlet 2
+  addTidyCable([
+    new THREE.Vector3(2.5, 2.6, -29.8),
+    new THREE.Vector3(1.2, 0.3, -34.2),
+    new THREE.Vector3(0.0, 0.35, -37.6),
+    new THREE.Vector3(0.0, 2.85, -39.5),
+  ], 0.19, cableMat);
+
+  // Cable 4: Monitor <-> PC Tower DisplayPort Cable (cleanly clipped along rear channel)
+  addTidyCable([
+    new THREE.Vector3(4.2, 3.4, -29.6),
+    new THREE.Vector3(6.8, 0.32, -35.8),
+    new THREE.Vector3(18.0, 0.22, -37.2),
+    new THREE.Vector3(36.0, 0.22, -37.2),
+    new THREE.Vector3(54.0, 0.22, -37.2),
+    new THREE.Vector3(67.5, 2.2, -36.4),
+    cpuDisplayPortWorld.clone(),
+  ], 0.2, cableSleeveMat);
+
+  // Cable 5: PC Tower PSU Power -> Switchboard Outlet 4 (clean rear corridor)
+  addTidyCable([
+    cpuPsuPortWorld.clone(),
+    new THREE.Vector3(68.5, 0.55, -38.8),
+    new THREE.Vector3(54.0, 0.22, -40.2),
+    new THREE.Vector3(32.0, 0.22, -40.2),
+    new THREE.Vector3(13.0, 0.35, -40.0),
+    new THREE.Vector3(7.4, 2.85, -39.5),
+  ], 0.21, cableMat);
+
+  // Minimalist matte desk cable-organizer clips pinning rear trunk cables cleanly
+  [18.0, 36.0, 54.0].forEach((cx) => {
+    const clip = new THREE.Mesh(
+      new RoundedBoxGeometry(2.0, 0.56, 4.2, 2, 0.18),
+      plugBodyMat,
+    );
+    clip.position.set(cx, 0.28, -38.7);
+    clip.castShadow = true;
+    cablingGroup.add(clip);
+  });
+
+  group.add(cablingGroup);
 
   return {
     group,
     interactives,
+    monitorGroup,
+    laptopGroup,
+    tabletGroup,
+    phoneGroup,
+    kbGroup,
+    mouseGroup,
+    cpuGroup,
+    cablingGroup,
     monitorScreenAnchor,
     laptopScreenAnchor,
     tabletScreenAnchor,

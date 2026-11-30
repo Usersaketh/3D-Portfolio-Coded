@@ -110,146 +110,30 @@ const WALLPAPERS: Record<
 };
 
 const ProjectMiniPreview: React.FC<{ project: ProjectItem }> = ({ project }) => {
-  switch (project.id) {
-    case 'grit-interview-hub':
-      return (
-        <div className="w-full h-full bg-[#0F172A] text-white p-1.5 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-[5.5px] text-slate-400">
-            <span className="font-semibold text-blue-400">GRIT HUB</span>
-            <span>DSA · SD</span>
-          </div>
-          <div>
-            <div className="text-[7.5px] font-bold leading-tight text-white">
-              Master Tech Interviews.
-            </div>
-            <div className="mt-0.5 flex gap-1">
-              <span className="px-1 py-0.2 rounded bg-blue-600 text-[5px] font-semibold">
-                Start Drill
-              </span>
-              <span className="px-1 py-0.2 rounded bg-slate-800 text-[5px] text-slate-300">
-                92%
-              </span>
-            </div>
-          </div>
-        </div>
-      );
-    case 'resumegpt':
-      return (
-        <div className="w-full h-full bg-[#F8FAFC] text-slate-900 p-1.5 flex gap-1 items-center border-b border-slate-100">
-          <div className="flex-1 min-w-0">
-            <div className="text-[6.5px] font-bold leading-tight">AI Resume & ATS</div>
-            <div className="text-[5px] text-slate-500 mt-0.5">Gemini 2.5</div>
-            <span className="inline-block mt-0.5 px-1 py-0.2 rounded bg-amber-600 text-white text-[5px] font-semibold">
-              Optimize
-            </span>
-          </div>
-          <div className="w-6 h-8 rounded bg-white border border-slate-200 p-0.5 flex flex-col gap-0.5 shrink-0">
-            <div className="h-0.5 w-4 bg-slate-800 rounded-xs" />
-            <div className="h-0.5 w-4 bg-slate-300 rounded-xs" />
-            <div className="mt-auto text-[4.5px] font-bold text-emerald-700">96 ATS</div>
-          </div>
-        </div>
-      );
-    case 'worknix':
-      return (
-        <div className="w-full h-full bg-gradient-to-br from-[#062C22] to-[#0B1721] text-white p-1.5 flex flex-col justify-between">
-          <span className="inline-flex items-center gap-1 self-start px-1 py-0.2 rounded-full bg-white/95 text-slate-900 text-[5px] font-semibold">
-            <span className="w-1 h-1 rounded-full bg-emerald-500" />
-            Active
-          </span>
-          <div>
-            <div className="text-[7.5px] font-bold leading-tight">Next Role Portal</div>
-            <div className="text-[5px] text-emerald-300/90">Private + Govt</div>
-          </div>
-        </div>
-      );
-    case 'mas':
-      return (
-        <div className="w-full h-full bg-[#F5F7FA] text-slate-900 p-1.5 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-[5px] text-slate-500">
-            <span className="font-bold text-violet-700">MAS Graph</span>
-            <span>FAISS</span>
-          </div>
-          <div className="flex items-center justify-between gap-1 my-auto">
-            <div className="px-1 py-0.2 rounded bg-violet-600 text-white text-[5px] font-semibold">
-              Router
-            </div>
-            <div className="h-px flex-1 bg-violet-300" />
-            <div className="px-1 py-0.2 rounded bg-white border border-slate-200 text-[5px] font-semibold">
-              FAISS
-            </div>
-          </div>
-          <div className="text-[5.5px] text-slate-600 font-medium truncate">
-            Multi-Agent
-          </div>
-        </div>
-      );
-    case 'friday':
-      return (
-        <div className="w-full h-full bg-[#111318] text-white p-1.5 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-[5px] text-sky-400 font-mono-code">
-            <span>F.R.I.D.A.Y</span>
-            <span>ASYNC</span>
-          </div>
-          <div>
-            <div className="text-[7px] font-bold leading-tight text-amber-300">
-              PLANNER → EXEC
-            </div>
-            <div className="text-[5px] text-slate-300 mt-0.5">
-              Voice · Sandbox
-            </div>
-          </div>
-        </div>
-      );
-    case 'stockpulse':
-      return (
-        <div className="w-full h-full bg-[#ECFDF5] text-slate-900 p-1.5 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-[5px]">
-            <span className="font-bold text-teal-800">NSE / BSE</span>
-            <span className="text-teal-700 font-semibold">63+ Cos</span>
-          </div>
-          <div className="flex items-end gap-0.5 h-5 pt-0.5">
-            {[45, 68, 52, 85, 74, 95].map((h, i) => (
-              <div
-                key={i}
-                className="flex-1 rounded-t-xs bg-teal-600/85"
-                style={{ height: `${h}%` }}
-              />
-            ))}
-          </div>
-        </div>
-      );
-    case 'odyssey':
-      return (
-        <div className="w-full h-full bg-[#F7F3EE] text-slate-900 p-1.5 flex flex-col justify-between">
-          <div className="text-[5px] uppercase tracking-wider text-rose-700 font-semibold">
-            Travel Log
-          </div>
-          <div className="text-[7px] font-bold leading-tight">
-            Captured journeys.
-          </div>
-          <div className="text-[5px] text-slate-500">Spring Boot · MySQL</div>
-        </div>
-      );
-    case 'fake-news-detection':
-    default:
-      return (
-        <div className="w-full h-full bg-white text-slate-900 p-1.5 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-[5px]">
-            <span className="font-bold text-indigo-700">ICRISD 2026</span>
-            <span className="px-1 rounded bg-indigo-100 text-indigo-800 font-bold">
-              88.87%
-            </span>
-          </div>
-          <div>
-            <div className="text-[7px] font-bold leading-tight">
-              DeBERTa-v3 Verifier
-            </div>
-            <div className="text-[5px] text-slate-500">Evidence RAG</div>
-          </div>
-        </div>
-      );
+  const [imgFailed, setImgFailed] = useState(false);
+
+  if (project.thumbnail && !imgFailed) {
+    return (
+      <img
+        src={project.thumbnail}
+        alt={`${project.name} thumbnail`}
+        onError={() => setImgFailed(true)}
+        className="w-full h-full object-cover object-center bg-slate-900"
+      />
+    );
   }
+
+  return (
+    <div
+      className="w-full h-full p-2 flex flex-col justify-between text-white"
+      style={{ backgroundColor: project.accent }}
+    >
+      <span className="text-[6px] font-mono-code uppercase tracking-wider opacity-80">
+        {project.category}
+      </span>
+      <div className="text-[8px] font-bold leading-tight">{project.name}</div>
+    </div>
+  );
 };
 
 export const LaptopScreen: React.FC<LaptopScreenProps> = ({
@@ -379,7 +263,7 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = ({
   const rightRailItems = [
     {
       id: 'work',
-      label: 'Work',
+      label: 'Projects',
       icon: Folder,
       color: 'text-blue-600',
       bg: isDark ? 'bg-[#1D2432]' : 'bg-white',
@@ -529,7 +413,7 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = ({
             onClick={() => openFinderSection('all')}
             className="cursor-pointer hover:opacity-70"
           >
-            Work
+            Projects
           </button>
           <button
             type="button"
@@ -1090,12 +974,12 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = ({
 
               <div className="text-[10.5px] font-medium opacity-85 truncate px-2">
                 {activeProject
-                  ? `Finder · Work / ${activeProject.name}`
+                  ? `Finder · Projects / ${activeProject.name}`
                   : sidebarFilter === 'folders'
                     ? 'Finder · Project Folders'
                     : sidebarFilter === 'documents'
                       ? 'Finder · Documents'
-                      : 'Finder · Work'}
+                      : 'Finder · Projects'}
               </div>
 
               {activeProject ? (
@@ -1179,7 +1063,7 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = ({
                     </div>
                     {(
                       [
-                        { id: 'all', label: `All Work (${projects.length})` },
+                        { id: 'all', label: `Projects (${projects.length})` },
                         { id: 'folders', label: 'Project Folders' },
                         { id: 'AI & Agents', label: 'AI & Agents' },
                         { id: 'Full-Stack', label: 'Full-Stack' },
@@ -1281,14 +1165,17 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = ({
                           key={proj.id}
                           type="button"
                           onClick={() => onOpenProject(proj.id)}
-                          className={`p-2 rounded-xl border text-center cursor-pointer transition-transform hover:-translate-y-0.5 ${
+                          className={`p-1.5 rounded-xl border text-left cursor-pointer transition-transform hover:-translate-y-0.5 ${
                             isDark
-                              ? 'bg-[#19202E]/80 border-zinc-800 hover:border-blue-500'
+                              ? 'bg-[#19202E]/85 border-zinc-800 hover:border-blue-500'
                               : 'bg-[#F9FAFC] border-zinc-200 hover:border-blue-400'
                           }`}
                         >
-                          <div className="w-9 h-7 mx-auto rounded-md bg-gradient-to-b from-sky-400 to-blue-600 text-white flex items-center justify-center shadow-2xs">
-                            <FolderOpen className="w-4 h-4" />
+                          <div className="relative w-full aspect-[16/10] rounded-lg overflow-hidden border border-black/10 dark:border-white/10">
+                            <ProjectMiniPreview project={proj} />
+                            <span className="absolute top-1 left-1 w-4 h-4 rounded bg-blue-600/90 text-white flex items-center justify-center shadow-2xs">
+                              <FolderOpen className="w-2.5 h-2.5" />
+                            </span>
                           </div>
                           <div className="font-display font-semibold text-[9.5px] truncate mt-1.5">
                             {proj.name}
@@ -1304,7 +1191,7 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = ({
                   <div className="flex-1 px-3 py-2.5 overflow-y-auto device-scroll">
                     <h2 className="font-display text-[13.5px] font-bold tracking-tight leading-snug">
                       {sidebarFilter === 'all'
-                        ? 'Eight projects, all running.'
+                        ? `Projects (${filteredProjects.length})`
                         : `${sidebarFilter} Builds (${filteredProjects.length})`}
                     </h2>
                     <p className="text-[9.5px] opacity-65 mt-0.5">
@@ -1342,16 +1229,21 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = ({
               ) : (
                 <div className="flex-1 px-3.5 py-2.5 overflow-y-auto device-scroll">
                   <div className="flex items-start justify-between gap-2 pb-2 border-b border-zinc-200 dark:border-zinc-800">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 text-[9.5px] opacity-65">
-                        <span>{activeProject.category}</span>
-                        <span>·</span>
-                        <span className="tabular-nums">{activeProject.duration}</span>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-14 h-9 rounded-md overflow-hidden border border-black/10 dark:border-white/15 shrink-0">
+                        <ProjectMiniPreview project={activeProject} />
                       </div>
-                      <h2 className="font-display text-base font-bold tracking-tight">
-                        {activeProject.name}
-                      </h2>
-                      <p className="text-[10.5px] opacity-80">{activeProject.tagline}</p>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 text-[9.5px] opacity-65">
+                          <span>{activeProject.category}</span>
+                          <span>·</span>
+                          <span className="tabular-nums">{activeProject.duration}</span>
+                        </div>
+                        <h2 className="font-display text-base font-bold tracking-tight truncate">
+                          {activeProject.name}
+                        </h2>
+                        <p className="text-[10.5px] opacity-80 truncate">{activeProject.tagline}</p>
+                      </div>
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -1524,13 +1416,16 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = ({
                     key={proj.id}
                     type="button"
                     onClick={() => onOpenProject(proj.id)}
-                    className="group p-2 rounded-xl hover:bg-white/25 dark:hover:bg-white/10 backdrop-blur-xs text-center cursor-pointer transition-transform hover:-translate-y-0.5"
+                    className="group p-1.5 rounded-xl hover:bg-white/25 dark:hover:bg-white/10 backdrop-blur-xs text-center cursor-pointer transition-transform hover:-translate-y-0.5"
                   >
-                    <div className="w-10 h-8 mx-auto rounded-lg bg-gradient-to-b from-sky-400 to-blue-600 text-white flex items-center justify-center shadow-md">
-                      <Folder className="w-4 h-4" />
+                    <div className="relative w-full aspect-[16/10] rounded-lg overflow-hidden shadow-md border border-white/30">
+                      <ProjectMiniPreview project={proj} />
+                      <span className="absolute top-1 left-1 w-4 h-4 rounded bg-blue-600/90 text-white flex items-center justify-center shadow">
+                        <Folder className="w-2.5 h-2.5" />
+                      </span>
                     </div>
                     <div
-                      className={`text-[9.5px] font-semibold mt-1 truncate ${
+                      className={`text-[9px] font-semibold mt-1 truncate ${
                         isDark ? 'text-white drop-shadow' : 'text-zinc-900'
                       }`}
                     >

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AmbientAudioController } from './audio/ambientAudio';
+import { LoadingScreen } from './components/LoadingScreen';
 import { MonitorScreen } from './components/screens/MonitorScreen';
 import { LaptopScreen } from './components/screens/LaptopScreen';
 import { PhoneScreen } from './components/screens/PhoneScreen';
@@ -11,6 +12,7 @@ import {
   WorkspaceEngine,
   type CompanionScreenPos,
   type HoverPayload,
+  type SelectObjectMeta,
 } from './scene/WorkspaceEngine';
 import type { InteractiveKind } from './scene/types';
 import {
@@ -53,7 +55,15 @@ function createScreenElement(
   return el;
 }
 
+function shouldSkipLoadingScreen(): boolean {
+  if (typeof window === 'undefined') return false;
+  return new URLSearchParams(window.location.search).get('autostart') === '1';
+}
+
 export default function App() {
+  const skipBoot = shouldSkipLoadingScreen();
+  const [loadingDone, setLoadingDone] = useState<boolean>(skipBoot);
+  const [introReady, setIntroReady] = useState<boolean>(skipBoot);
   const [state, setState] = useState<WorkspaceState>(INITIAL_WORKSPACE_STATE);
   const [hover, setHover] = useState<HoverPayload | null>(null);
   const [companionPos, setCompanionPos] = useState<CompanionScreenPos>({
@@ -115,7 +125,7 @@ export default function App() {
   }, [state.audioPlaying, state.audioVolume]);
 
   const handleSelect3DObject = useCallback(
-    (kind: InteractiveKind, noteId?: string) => {
+    (kind: InteractiveKind, meta?: SelectObjectMeta) => {
       if (kind === 'lamp') {
         setState((prev) => toggleDeskLamp(prev));
         return;
@@ -140,7 +150,7 @@ export default function App() {
       }
       if (kind === 'note') {
         setState((prev) =>
-          focusWorkspaceTarget(prev, 'board', { noteId: noteId ?? null }),
+          focusWorkspaceTarget(prev, 'board', { noteId: meta?.noteId ?? null }),
         );
         return;
       }
@@ -158,12 +168,18 @@ export default function App() {
     const screenEls = screenElsRef.current;
     if (!webglEl || !cssEl || !screenEls) return;
 
-    const engine = new WorkspaceEngine(webglEl, cssEl, screenEls, {
-      onSelectObject: (kind, noteId) => selectCallbackRef.current(kind, noteId),
-      onHoverChange: (payload) => setHover(payload),
-      onCompanionScreenPos: (pos) => setCompanionPos(pos),
-      onCactusScreenPos: (pos) => setCactusPos(pos),
-    });
+    const engine = new WorkspaceEngine(
+      webglEl,
+      cssEl,
+      screenEls,
+      {
+        onSelectObject: (kind, meta) => selectCallbackRef.current(kind, meta),
+        onHoverChange: (payload) => setHover(payload),
+        onCompanionScreenPos: (pos) => setCompanionPos(pos),
+        onCactusScreenPos: (pos) => setCactusPos(pos),
+      },
+      { skipIntro: skipBoot },
+    );
     engineRef.current = engine;
     setScreensReady(true);
 
@@ -171,13 +187,24 @@ export default function App() {
       engine.dispose();
       engineRef.current = null;
     };
-  }, []);
+  }, [skipBoot]);
 
   useEffect(() => {
     if (screensReady) {
       engineRef.current?.requestRender();
     }
   }, [screensReady]);
+
+  const handleLoadingBeginTransition = useCallback(() => {
+    engineRef.current?.startIntroReveal();
+    window.setTimeout(() => {
+      setIntroReady(true);
+    }, 160);
+  }, []);
+
+  const handleLoadingComplete = useCallback(() => {
+    setLoadingDone(true);
+  }, []);
 
   useEffect(() => {
     engineRef.current?.focusTarget(state.focusedTarget, state.selectedNoteId);
@@ -204,11 +231,10 @@ export default function App() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setState((prev) =>
-          prev.shareModalOpen
-            ? setShareModalOpen(prev, false)
-            : exitToDeskOverview(prev),
-        );
+        setState((prev) => {
+          if (prev.shareModalOpen) return setShareModalOpen(prev, false);
+          return exitToDeskOverview(prev);
+        });
       } else if (
         (e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
         state.focusedTarget === 'board' &&
@@ -386,6 +412,7 @@ export default function App() {
 
       <WorkspaceHUD
         state={state}
+        introReady={introReady}
         hover={hover}
         companionPos={companionPos}
         cactusPos={cactusPos}
@@ -408,6 +435,13 @@ export default function App() {
         isDark={isDark}
         onClose={() => setState((prev) => setShareModalOpen(prev, false))}
       />
+
+      {!loadingDone && (
+        <LoadingScreen
+          onBeginTransition={handleLoadingBeginTransition}
+          onComplete={handleLoadingComplete}
+        />
+      )}
     </main>
   );
 }

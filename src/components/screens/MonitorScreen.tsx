@@ -120,7 +120,7 @@ export const MonitorScreen: React.FC<MonitorScreenProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Multi-window manager state
+  // Multi-window manager state (Chrome About Me open by default)
   const [windows, setWindows] = useState<Record<WindowId, WindowMeta>>({
     chrome: { open: true, minimized: false, maximized: false, z: 3 },
     explorer: { open: false, minimized: false, maximized: false, z: 2 },
@@ -132,7 +132,7 @@ export const MonitorScreen: React.FC<MonitorScreenProps> = ({
   const [tabs, setTabs] = useState<ChromeTab[]>([
     {
       id: 'tab-portfolio',
-      title: `${personal.shortName} — Portfolio`,
+      title: `${personal.shortName} — About Me`,
       url: PORTFOLIO_URLS[activeSection],
       kind: 'portfolio',
       section: activeSection,

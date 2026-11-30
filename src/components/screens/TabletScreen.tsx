@@ -43,7 +43,7 @@ interface TabletScreenProps {
 type TabletApp = 'launcher' | 'resume' | 'drive' | 'projects';
 
 const DOC_PDF_PATHS: Record<string, string> = {
-  'resume-pdf': '/documents/Resume/Dussa_Pranay_Saketh_Resume.pdf',
+  'resume-pdf': PORTFOLIO_DATA.workspaceMeta.resumePdfPath,
   'oracle-cert': '/documents/Certifications/Oracle_Foundations_Associate.pdf',
   'icrisd-paper': '/documents/Publications/ICRISD_2026_Acceptance.pdf',
   'oneplus-bounty': '/documents/Certifications/OnePlus_Research_Recognition.pdf',
@@ -95,7 +95,7 @@ export const TabletScreen: React.FC<TabletScreenProps> = ({
     const pdf = files.find((c) => c.ext?.toLowerCase() === 'pdf') ?? files[0];
     return {
       url: pdf?.url ?? DOC_PDF_PATHS['resume-pdf'],
-      name: pdf?.name ?? 'Dussa_Pranay_Saketh_Resume.pdf',
+      name: pdf?.name ?? workspaceMeta.resumePdfName,
     };
   }, []);
 
@@ -233,20 +233,44 @@ export const TabletScreen: React.FC<TabletScreenProps> = ({
               </button>
               <span className="font-display text-xs font-semibold truncate">
                 {activeApp === 'resume'
-                  ? 'Resume Reader'
+                  ? 'Resume'
                   : activeApp === 'projects'
                     ? 'Projects & GitHub Source'
                     : activeDiskFile
                       ? activeDiskFile.name
                       : activeDoc
                         ? activeDoc.label
-                        : 'Drive · Files & Credentials'}
+                        : 'Drive · Certs & Files'}
               </span>
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">
               {activeApp === 'resume' && (
                 <>
+                  <button
+                    type="button"
+                    onClick={openDriveApp}
+                    className={`px-2 py-1 rounded-full text-[10px] font-semibold flex items-center gap-1 cursor-pointer transition-colors ${
+                      isDark
+                        ? 'bg-[#252E3E] text-sky-300 hover:bg-[#313C50]'
+                        : 'bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100'
+                    }`}
+                  >
+                    <FolderOpen className="w-3 h-3" />
+                    Drive &amp; Certs
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openProjectsApp}
+                    className={`px-2 py-1 rounded-full text-[10px] font-semibold flex items-center gap-1 cursor-pointer transition-colors ${
+                      isDark
+                        ? 'bg-[#252E3E] text-zinc-200 hover:bg-[#313C50]'
+                        : 'bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200'
+                    }`}
+                  >
+                    <Code2 className="w-3 h-3" />
+                    Projects
+                  </button>
                   <div
                     className={`flex items-center rounded-full border px-1 py-0.5 text-[10px] ${
                       isDark
@@ -287,7 +311,7 @@ export const TabletScreen: React.FC<TabletScreenProps> = ({
                   <a
                     href={codebaseResumeFile.url}
                     download={codebaseResumeFile.name}
-                    className="px-2.5 py-1 rounded-full text-[10px] font-semibold flex items-center gap-1 bg-emerald-600 text-white hover:bg-emerald-700"
+                    className="px-2.5 py-1 rounded-full text-[10px] font-semibold flex items-center gap-1 bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs"
                   >
                     <Download className="w-3 h-3" />
                     Download PDF
@@ -697,7 +721,7 @@ export const TabletScreen: React.FC<TabletScreenProps> = ({
               isDark ? 'bg-[#0A0E16]' : 'bg-[#EAECEF]'
             }`}
           >
-            {['png', 'jpg', 'jpeg', 'webp'].includes(activeDiskFile.ext ?? '') ? (
+            {['png', 'jpg', 'jpeg', 'webp', 'avif'].includes(activeDiskFile.ext ?? '') ? (
               <div className="h-full rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 flex items-center justify-center p-3">
                 <img
                   src={activeDiskFile.url}
@@ -887,7 +911,7 @@ export const TabletScreen: React.FC<TabletScreenProps> = ({
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {diskFiles.map((file) => {
-                  const isImg = ['png', 'jpg', 'jpeg', 'webp'].includes(
+                  const isImg = ['png', 'jpg', 'jpeg', 'webp', 'avif'].includes(
                     file.ext ?? '',
                   );
                   return (

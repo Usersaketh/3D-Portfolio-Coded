@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  ArrowLeft,
   Award,
   BookOpen,
   ChevronLeft,
@@ -19,7 +20,6 @@ import {
   X,
 } from 'lucide-react';
 import { PORTFOLIO_DATA } from '../data/portfolio';
-import { getFocusLabel } from '../scene/cameraMath';
 import type { CompanionScreenPos, HoverPayload } from '../scene/WorkspaceEngine';
 import type {
   FocusTarget,
@@ -28,6 +28,7 @@ import type {
 
 interface WorkspaceHUDProps {
   state: WorkspaceState;
+  introReady: boolean;
   hover: HoverPayload | null;
   companionPos: CompanionScreenPos;
   cactusPos: CompanionScreenPos;
@@ -47,6 +48,7 @@ interface WorkspaceHUDProps {
 
 export const WorkspaceHUD: React.FC<WorkspaceHUDProps> = ({
   state,
+  introReady,
   hover,
   companionPos,
   cactusPos,
@@ -95,36 +97,85 @@ export const WorkspaceHUD: React.FC<WorkspaceHUDProps> = ({
   return (
     <div className="pointer-events-none fixed inset-0 z-20 select-none">
 
-      {/* Restored Overview Header & Intro */}
+      {/* Upgraded Animated Editorial Studio Header */}
       {isOverview && (
-        <header className="pointer-events-none absolute top-5 left-6 max-w-md pr-4">
-          <div
-            className={`inline-block text-[11px] font-mono-code uppercase tracking-[0.18em] ${
-              isDark ? 'text-amber-300/90' : 'text-amber-800/85'
-            }`}
-          >
-            {PORTFOLIO_DATA.personal.title}
+        <header
+          data-testid="workspace-header"
+          className="pointer-events-none absolute top-5 left-5 sm:left-7 max-w-lg pr-4"
+        >
+          <div className="flex items-stretch gap-3.5">
+            <div
+              className={`w-[3px] rounded-full transition-all duration-700 ease-out origin-top ${
+                introReady ? 'scale-y-100 opacity-100' : 'scale-y-0 opacity-0'
+              } ${
+                isDark
+                  ? 'bg-gradient-to-b from-sky-400 via-teal-400 to-transparent'
+                  : 'bg-gradient-to-b from-zinc-900 via-amber-600 to-transparent'
+              }`}
+            />
+            <div className="min-w-0">
+              <div
+                style={{ transitionDelay: '80ms' }}
+                className={`text-[10px] font-mono-code uppercase tracking-[0.24em] transition-all duration-500 ease-out ${
+                  introReady
+                    ? 'opacity-100 translate-y-0'
+                    : 'opacity-0 translate-y-2'
+                } ${isDark ? 'text-sky-300/90' : 'text-amber-800/90'}`}
+              >
+                {PORTFOLIO_DATA.header.eyebrow}
+              </div>
+
+              <h1
+                style={{ transitionDelay: '180ms' }}
+                className={`font-display text-2xl sm:text-[32px] font-extrabold tracking-[-0.03em] leading-[1.05] mt-1 transition-all duration-500 ease-out ${
+                  introReady
+                    ? 'opacity-100 translate-y-0'
+                    : 'opacity-0 translate-y-3'
+                } ${isDark ? 'text-zinc-50' : 'text-zinc-950'}`}
+              >
+                {PORTFOLIO_DATA.personal.name}
+              </h1>
+
+              <div
+                style={{ transitionDelay: '280ms' }}
+                className={`mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs transition-all duration-500 ease-out ${
+                  introReady
+                    ? 'opacity-100 translate-y-0'
+                    : 'opacity-0 translate-y-2'
+                } ${isDark ? 'text-zinc-300' : 'text-zinc-700'}`}
+              >
+                <span className="font-semibold">
+                  {PORTFOLIO_DATA.personal.title}
+                </span>
+                <span className="opacity-35">•</span>
+                <span className="opacity-80">
+                  {PORTFOLIO_DATA.header.availability}
+                </span>
+              </div>
+
+              <p
+                style={{ transitionDelay: '380ms' }}
+                className={`text-[11px] mt-1.5 font-medium transition-all duration-500 ease-out ${
+                  introReady
+                    ? 'opacity-70 translate-y-0'
+                    : 'opacity-0 translate-y-2'
+                } ${isDark ? 'text-zinc-400' : 'text-zinc-600'}`}
+              >
+                {PORTFOLIO_DATA.header.hint}
+              </p>
+            </div>
           </div>
-          <h1
-            className={`font-display text-2xl sm:text-3xl font-bold tracking-tight mt-0.5 leading-tight ${
-              isDark ? 'text-zinc-100' : 'text-zinc-900'
-            }`}
-          >
-            {PORTFOLIO_DATA.personal.name}
-          </h1>
-          <p
-            className={`text-xs sm:text-[13px] leading-relaxed mt-1.5 ${
-              isDark ? 'text-zinc-300/85' : 'text-zinc-700/90'
-            }`}
-          >
-            {PORTFOLIO_DATA.personal.tagline}
-          </p>
         </header>
       )}
 
       {/* Subtle Top-Right Social & Share Controls (Overview only) */}
       {isOverview && (
-        <div className="pointer-events-auto absolute top-4 right-4 hidden sm:flex items-center gap-1.5">
+        <div
+          style={{ transitionDelay: '240ms' }}
+          className={`pointer-events-auto absolute top-4 right-4 hidden sm:flex items-center gap-1.5 transition-all duration-500 ease-out ${
+            introReady ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2'
+          }`}
+        >
           <a
             href={PORTFOLIO_DATA.personal.linkedin}
             target="_blank"
@@ -177,33 +228,28 @@ export const WorkspaceHUD: React.FC<WorkspaceHUDProps> = ({
         </div>
       )}
 
-      {/* Focused View Top Return Bar */}
+      {/* Focused View Top Return Bar — Button Only (No Current Object Label) */}
       {!isOverview && (
         <div className="pointer-events-auto absolute top-4 left-4 right-4 flex flex-wrap items-center justify-between gap-3">
-          <div
-            className={`inline-flex items-center gap-3 px-3.5 py-2 rounded-xl border shadow-sm ${surfaceClass}`}
+          <button
+            type="button"
+            onClick={onExitFocus}
+            data-testid="back-to-desk-btn"
+            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shadow-md ${
+              isDark
+                ? 'bg-zinc-100 text-zinc-900 border-white hover:bg-white'
+                : 'bg-zinc-900 text-white border-zinc-950 hover:bg-zinc-800'
+            }`}
           >
-            <button
-              type="button"
-              onClick={onExitFocus}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                isDark
-                  ? 'bg-zinc-100 text-zinc-900 hover:bg-white'
-                  : 'bg-zinc-900 text-white hover:bg-zinc-800'
-              }`}
-            >
-              Back to Desk
-            </button>
-            <span className="text-xs font-medium opacity-80 whitespace-nowrap">
-              {getFocusLabel(state.focusedTarget)}
-            </span>
-          </div>
+            <ArrowLeft className="w-3.5 h-3.5" />
+            {PORTFOLIO_DATA.hud.backToDesk}
+          </button>
 
           {state.focusedTarget === 'board' && !selectedNote && (
             <div
               className={`px-3 py-1.5 rounded-xl border shadow-sm text-xs opacity-85 ${surfaceClass}`}
             >
-              Click any sticky note or use the arrows below to browse
+              {PORTFOLIO_DATA.hud.boardHint}
             </div>
           )}
 
@@ -211,13 +257,102 @@ export const WorkspaceHUD: React.FC<WorkspaceHUDProps> = ({
             <div
               className={`px-3.5 py-2 rounded-xl border shadow-sm text-xs ${surfaceClass}`}
             >
-              <span className="font-semibold">Empty Trash Can</span>
+              <span className="font-semibold">
+                {PORTFOLIO_DATA.hud.binLabel}
+              </span>
               <span className="opacity-65 ml-2 font-mono-code">
-                “I never make mistakes”
+                {PORTFOLIO_DATA.hud.binEasterEgg}
               </span>
             </div>
           )}
         </div>
+      )}
+
+      {/* Workstation System Info Card (CPU Tower Focus) */}
+      {state.focusedTarget === 'cpu' && (
+        <aside
+          aria-label="Workstation System Information"
+          data-testid="cpu-system-info"
+          className={`pointer-events-auto fixed top-16 right-4 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border p-4 shadow-xl ${surfaceClass}`}
+        >
+          <div className="flex items-start justify-between gap-3 border-b pb-3 border-current/10">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div
+                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                  isDark
+                    ? 'bg-sky-500/15 text-sky-300'
+                    : 'bg-sky-50 text-sky-700'
+                }`}
+              >
+                <Cpu className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[10px] font-mono-code uppercase tracking-wider opacity-65">
+                  System Information
+                </div>
+                <h2 className="font-display text-sm font-bold leading-tight truncate">
+                  {PORTFOLIO_DATA.systemSpecs.workstationName}
+                </h2>
+              </div>
+            </div>
+            <span
+              className={`px-2 py-0.5 rounded-md text-[10px] font-mono-code font-semibold shrink-0 ${
+                isDark
+                  ? 'bg-emerald-500/15 text-emerald-300'
+                  : 'bg-emerald-100 text-emerald-800'
+              }`}
+            >
+              Online
+            </span>
+          </div>
+
+          <p className="text-[11px] opacity-75 mt-2.5">
+            {PORTFOLIO_DATA.systemSpecs.chassis}
+          </p>
+
+          <dl className="mt-3 space-y-1.5 text-xs">
+            {[
+              ['Processor', PORTFOLIO_DATA.systemSpecs.processor],
+              ['Graphics', PORTFOLIO_DATA.systemSpecs.graphics],
+              ['Memory', PORTFOLIO_DATA.systemSpecs.memory],
+              ['Storage', PORTFOLIO_DATA.systemSpecs.storage],
+              ['Cooling', PORTFOLIO_DATA.systemSpecs.cooling],
+              ['Operating System', PORTFOLIO_DATA.systemSpecs.os],
+            ].map(([label, value]) => (
+              <div
+                key={label}
+                className={`flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg border ${
+                  isDark
+                    ? 'bg-zinc-900/70 border-zinc-800'
+                    : 'bg-white/80 border-zinc-200/80'
+                }`}
+              >
+                <dt className="text-[11px] opacity-65 shrink-0">{label}</dt>
+                <dd className="font-mono-code text-[11px] font-semibold text-right truncate">
+                  {value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+
+          <div className="mt-3 pt-3 border-t border-current/10 flex items-center justify-between gap-2">
+            <span className="text-[10px] font-mono-code opacity-60">
+              Wired via DisplayPort → Monitor
+            </span>
+            <button
+              type="button"
+              onClick={() => onFocusTarget('monitor')}
+              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 ${
+                isDark
+                  ? 'bg-zinc-100 text-zinc-900 hover:bg-white'
+                  : 'bg-zinc-900 text-white hover:bg-zinc-800'
+              }`}
+            >
+              <Monitor className="w-3 h-3" />
+              Open Studio Monitor
+            </button>
+          </div>
+        </aside>
       )}
 
       {/* Bottom Sticky-Note Traversal Arrows (Wall Board Focus) */}
@@ -345,23 +480,17 @@ export const WorkspaceHUD: React.FC<WorkspaceHUDProps> = ({
         </div>
       )}
 
-      {/* Minimal Hover Tooltip */}
+      {/* Compact Solid Black Opaque Hover Popup */}
       {hover && (isOverview || hover.kind === 'note') && (
         <div
-          className={`pointer-events-none fixed z-30 px-2.5 py-1.5 rounded-lg border shadow-sm text-xs ${surfaceClass}`}
+          data-testid="hover-popup"
+          className="pointer-events-none fixed z-30 bg-[#090A0D] text-white border border-zinc-800 px-2.5 py-1 rounded-md shadow-lg text-[11.5px] font-medium whitespace-nowrap"
           style={{
-            left: Math.min(hover.x + 14, window.innerWidth - 220),
-            top: Math.max(hover.y - 36, 12),
+            left: Math.min(hover.x + 14, window.innerWidth - 230),
+            top: Math.max(hover.y - 34, 12),
           }}
         >
-          <div className="font-display font-semibold leading-tight whitespace-nowrap">
-            {hover.label}
-          </div>
-          {hover.sublabel && (
-            <div className="text-[11px] opacity-65 whitespace-nowrap">
-              {hover.sublabel}
-            </div>
-          )}
+          {hover.label}
         </div>
       )}
 
@@ -466,22 +595,26 @@ export const WorkspaceHUD: React.FC<WorkspaceHUDProps> = ({
                 onClick={onToggleLamp}
                 title={
                   state.isLampOn
-                    ? 'Switch to Dark Mode (Desk Lamp primary lighting)'
-                    : 'Switch to Light Mode (Room lighting on)'
+                    ? 'Switch to Dark Mode (Turns Desk Lamp On)'
+                    : 'Switch to Light Mode (Turns Desk Lamp Off)'
                 }
-                aria-label={state.isLampOn ? 'Lamp On' : 'Lamp Off'}
+                aria-label={
+                  state.isLampOn
+                    ? 'Switch to Dark Mode (Desk Lamp Off)'
+                    : 'Switch to Light Mode (Desk Lamp On)'
+                }
                 className={`px-2 sm:px-2.5 py-1.5 rounded-full text-xs font-medium flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   state.isLampOn
-                    ? 'bg-amber-100 text-amber-900 hover:bg-amber-200'
+                    ? 'bg-zinc-200/80 text-zinc-900 hover:bg-zinc-300/80'
                     : 'bg-amber-500/20 text-amber-300 hover:bg-amber-500/30'
                 }`}
               >
                 <LampDesk className="w-3.5 h-3.5 shrink-0" />
                 <span className="sm:hidden text-[11px] whitespace-nowrap">
-                  {state.isLampOn ? 'On' : 'Off'}
+                  {state.isLampOn ? 'Light' : 'Lamp'}
                 </span>
                 <span className="hidden sm:inline whitespace-nowrap">
-                  {state.isLampOn ? 'Lamp On' : 'Lamp Off'}
+                  {state.isLampOn ? 'Light · Lamp Off' : 'Dark · Lamp On'}
                 </span>
               </button>
 

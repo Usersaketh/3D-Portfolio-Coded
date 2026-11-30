@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { PORTFOLIO_DATA } from '../../data/portfolio';
 import {
   createBinBottomTextTexture,
   createContactShadowTexture,
@@ -87,9 +88,13 @@ function normalizeHorizontalPlanarUVs(
 
 export interface StudioEnvironmentResult {
   group: THREE.Group;
+  deskStructureGroup: THREE.Group;
+  bedGroup: THREE.Group;
   interactives: InteractiveRegistration[];
   wallMaterial: THREE.MeshStandardMaterial;
   floorMaterial: THREE.MeshStandardMaterial;
+  baseboardMaterial: THREE.MeshStandardMaterial;
+  baseboardCapMaterial: THREE.MeshStandardMaterial;
   deskMatMaterial: THREE.MeshStandardMaterial;
   beddingMaterial: THREE.MeshStandardMaterial;
   pillowMaterial: THREE.MeshStandardMaterial;
@@ -182,10 +187,14 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
   tabletopGeo.translate(0, -0.32, 0);
   normalizeHorizontalPlanarUVs(tabletopGeo, DESK_DIMENSIONS.width, DESK_DIMENSIONS.depth);
 
+  const deskStructureGroup = new THREE.Group();
+  deskStructureGroup.name = 'DeskStructure';
+  group.add(deskStructureGroup);
+
   const tabletop = new THREE.Mesh(tabletopGeo, deskMat);
   tabletop.castShadow = true;
   tabletop.receiveShadow = true;
-  group.add(tabletop);
+  deskStructureGroup.add(tabletop);
 
   // Subtle recessed champagne-brass reveal inlay rim beneath walnut slab
   const brassInlayMat = new THREE.MeshStandardMaterial({
@@ -198,7 +207,7 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
     brassInlayMat,
   );
   revealTrim.position.set(0, -4.45, -2);
-  group.add(revealTrim);
+  deskStructureGroup.add(revealTrim);
 
   // Deep Graphite (#303B3B) powder-coated steel trestle frame & tapered architectural legs
   const legMetalMat = new THREE.MeshStandardMaterial({
@@ -209,7 +218,7 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
   const apron = new THREE.Mesh(new RoundedBoxGeometry(156, 2.7, 64, 3, 0.5), legMetalMat);
   apron.position.set(0, -5.85, -2);
   apron.castShadow = true;
-  group.add(apron);
+  deskStructureGroup.add(apron);
 
   const legGeo = new THREE.CylinderGeometry(2.15, 1.42, 62, 22);
   const ferruleGeo = new THREE.CylinderGeometry(1.48, 1.38, 5.2, 22);
@@ -232,16 +241,16 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
     leg.position.set(lx, -37.2, lz);
     leg.castShadow = true;
     leg.receiveShadow = true;
-    group.add(leg);
+    deskStructureGroup.add(leg);
 
     const brassFerrule = new THREE.Mesh(ferruleGeo, brassInlayMat);
     brassFerrule.position.set(lx, -70.6, lz);
     brassFerrule.castShadow = true;
-    group.add(brassFerrule);
+    deskStructureGroup.add(brassFerrule);
 
     const footPad = new THREE.Mesh(footGeo, footMat);
     footPad.position.set(lx, -73.6, lz);
-    group.add(footPad);
+    deskStructureGroup.add(footPad);
   });
 
   // 2. Sculpted Asymmetric Charcoal-Slate Felt Desk Mat with Topographic Contours (62 x 34 x 0.36 cm)
@@ -271,7 +280,7 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
   const matMesh = new THREE.Mesh(matGeo, deskMatMaterial);
   matMesh.position.set(DESK_MAT_BOUNDS.x, 0, DESK_MAT_BOUNDS.z);
   matMesh.receiveShadow = true;
-  group.add(matMesh);
+  deskStructureGroup.add(matMesh);
 
   // 3. Textured Architectural Studio Wall & Wide-Plank Floor (distinct contrast in Light & Dark Mode)
   const wallMaterial = new THREE.MeshStandardMaterial({
@@ -294,28 +303,48 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
   leftWall.receiveShadow = true;
   group.add(leftWall);
 
-  // Subtle architectural baseboard trim separating wall from floor cleanly
+  // Thickened architectural baseboard border & stepped lip separating wall from floor cleanly
   const baseboardMat = new THREE.MeshStandardMaterial({
     color: 0xd9cfbe,
-    roughness: 0.78,
-    metalness: 0.03,
+    roughness: 0.72,
+    metalness: 0.04,
   });
-  const baseboard = new THREE.Mesh(new THREE.BoxGeometry(620, 6.0, 1.6), baseboardMat);
-  baseboard.position.set(-10, -71.0, -47.2);
+  const baseboardCapMat = new THREE.MeshStandardMaterial({
+    color: 0xe7dfd1,
+    roughness: 0.65,
+    metalness: 0.05,
+  });
+
+  const baseboard = new THREE.Mesh(new THREE.BoxGeometry(620, 9.6, 2.8), baseboardMat);
+  baseboard.position.set(-10, -69.2, -46.6);
+  baseboard.castShadow = true;
   baseboard.receiveShadow = true;
   group.add(baseboard);
 
-  const leftBaseboard = new THREE.Mesh(new THREE.BoxGeometry(1.6, 6.0, 400), baseboardMat);
-  leftBaseboard.position.set(-217.2, -71.0, 40);
+  const baseboardCap = new THREE.Mesh(new THREE.BoxGeometry(620, 1.8, 3.4), baseboardCapMat);
+  baseboardCap.position.set(-10, -64.1, -46.3);
+  baseboardCap.castShadow = true;
+  baseboardCap.receiveShadow = true;
+  group.add(baseboardCap);
+
+  const leftBaseboard = new THREE.Mesh(new THREE.BoxGeometry(2.8, 9.6, 400), baseboardMat);
+  leftBaseboard.position.set(-216.6, -69.2, 40);
+  leftBaseboard.castShadow = true;
   leftBaseboard.receiveShadow = true;
   group.add(leftBaseboard);
+
+  const leftBaseboardCap = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.8, 400), baseboardCapMat);
+  leftBaseboardCap.position.set(-216.3, -64.1, 40);
+  leftBaseboardCap.castShadow = true;
+  leftBaseboardCap.receiveShadow = true;
+  group.add(leftBaseboardCap);
 
   const floorMaterial = new THREE.MeshStandardMaterial({
     color: 0xbda98f,
     map: floorTex.map,
     bumpMap: floorTex.bumpMap,
-    bumpScale: 0.04,
-    roughness: 0.86,
+    bumpScale: 0.095,
+    roughness: 0.84,
     metalness: 0.02,
   });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(720, 480), floorMaterial);
@@ -507,11 +536,11 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
   group.add(bedGroup);
 
   // =========================================================================
-  // 5. INTEGRATED BUILT-IN 3-DRAWER DESK CABINET (Joined flush to desk underside!)
-  //    x=53, y=-74, z=-2 -> total height 69.8cm joins directly into tabletop y=-4.2
+  // 5. INTEGRATED BUILT-IN 3-DRAWER DESK CABINET (Static Closed Architectural Pedestal)
+  //    x=53, y=-74, z=10
   // =========================================================================
   const drawerGroup = new THREE.Group();
-  drawerGroup.position.set(53, -74, -2);
+  drawerGroup.position.set(53, -74, 10);
 
   const pedShadow = new THREE.Mesh(
     new THREE.PlaneGeometry(46, 62),
@@ -537,7 +566,7 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
     metalness: 0.82,
   });
 
-  // Recessed built-in plinth base on the floor (height 3.5cm -> no rolling casters)
+  // Recessed built-in plinth base on the floor (height 3.5cm)
   const pedPlinth = new THREE.Mesh(
     new RoundedBoxGeometry(34.5, 3.5, 52.0, 2, 0.3),
     legMetalMat,
@@ -546,27 +575,26 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
   pedPlinth.castShadow = true;
   drawerGroup.add(pedPlinth);
 
-  // Full-height built-in cabinet carcass (38W x 66.3H x 56D -> top sits flush at 69.8 -> y=-4.2!)
-  const pedCarcass = new THREE.Mesh(
-    new RoundedBoxGeometry(38.0, 66.3, 56.0, 3, 0.4),
+  // Solid architectural cabinet carcass (38 x 66.3 x 56 cm) joining desk underside
+  const cabinetBody = new THREE.Mesh(
+    new RoundedBoxGeometry(38.0, 66.3, 56.0, 3, 0.45),
     cabinetBodyMat,
   );
-  pedCarcass.position.set(0, 36.65, 0);
-  pedCarcass.castShadow = true;
-  pedCarcass.receiveShadow = true;
-  drawerGroup.add(pedCarcass);
+  cabinetBody.position.set(0, 36.65, 0);
+  cabinetBody.castShadow = true;
+  cabinetBody.receiveShadow = true;
+  drawerGroup.add(cabinetBody);
 
   // Subtle joiner rail connecting cabinet carcass cleanly into desk underside
   const deskJoinerTrim = new THREE.Mesh(
     new THREE.BoxGeometry(38.4, 1.4, 56.4),
     deskMat,
   );
-  deskJoinerTrim.position.set(0, 69.1, 0);
+  deskJoinerTrim.position.set(0, 69.3, 0);
   drawerGroup.add(deskJoinerTrim);
 
-  // 3 integrated full-height natural oak drawer fronts with clean pulls
-  const drawerYs = [14.8, 36.2, 57.6];
-  drawerYs.forEach((dy) => {
+  // 3 static closed oak drawer fronts + brass pulls
+  [57.6, 36.2, 14.8].forEach((dy) => {
     const dFront = new THREE.Mesh(
       new RoundedBoxGeometry(35.4, 19.6, 1.5, 3, 0.28),
       deskMat,
@@ -584,7 +612,7 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
     drawerGroup.add(pull);
   });
 
-  group.add(drawerGroup);
+  deskStructureGroup.add(drawerGroup);
 
   // =========================================================================
   // 6. EMPTY PERFORATED STEEL-MESH TRASH BIN (Slides out on click!)
@@ -702,13 +730,12 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
   binProxy.position.y = 15.0;
   binGroup.add(binProxy);
 
-  group.add(binGroup);
+  deskStructureGroup.add(binGroup);
 
   interactives.push({
     id: 'bin',
     kind: 'bin',
-    label: 'Trash Can · Empty',
-    sublabel: 'Click anywhere on bin to slide out',
+    label: PORTFOLIO_DATA.hoverLabels.bin,
     group: binGroup,
     hitProxies: [
       binProxy,
@@ -718,6 +745,7 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
       binUpperBand,
       binRim,
     ],
+    hoverLiftCm: 1.1,
     getFocusInfo: () => ({
       center: { x: 12, y: -70, z: 58 },
       size: { x: 22, y: 28, z: 22 },
@@ -730,9 +758,13 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
 
   return {
     group,
+    deskStructureGroup,
+    bedGroup,
     interactives,
     wallMaterial,
     floorMaterial,
+    baseboardMaterial: baseboardMat,
+    baseboardCapMaterial: baseboardCapMat,
     deskMatMaterial,
     beddingMaterial,
     pillowMaterial,

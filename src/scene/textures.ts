@@ -1,5 +1,8 @@
 import * as THREE from 'three';
-import { PORTFOLIO_DATA, type AchievementNote } from '../data/portfolio';
+import {
+  PORTFOLIO_DATA,
+  type AchievementNote,
+} from '../data/portfolio';
 
 function configureColorTexture(
   canvas: HTMLCanvasElement,
@@ -835,39 +838,66 @@ export function createStudioFloorTextures(anisotropy: number) {
   b.height = h;
   const bCtx = b.getContext('2d')!;
 
-  ctx.fillStyle = '#FFFFFF';
+  ctx.fillStyle = '#F2ECE2';
   ctx.fillRect(0, 0, w, h);
-  bCtx.fillStyle = '#848484';
+  bCtx.fillStyle = '#8A8A8A';
   bCtx.fillRect(0, 0, w, h);
 
   const planks = 6;
   const pH = h / planks;
   for (let p = 0; p < planks; p++) {
     const y0 = p * pH;
-    const tint = 236 + ((p * 7) % 16) - 8;
-    ctx.fillStyle = `rgb(${tint}, ${tint - 4}, ${tint - 9})`;
+    const tint = 228 + ((p * 11) % 22) - 11;
+    ctx.fillStyle = `rgb(${tint}, ${tint - 6}, ${tint - 13})`;
     ctx.fillRect(0, y0, w, pH);
 
-    // Plank seam
-    ctx.fillStyle = 'rgba(0,0,0,0.14)';
-    ctx.fillRect(0, y0, w, 2);
-    bCtx.fillStyle = '#484848';
-    bCtx.fillRect(0, y0, w, 2);
-
-    // Cross joint staggered
-    const jointX = ((p * 173 + 90) % (w - 80)) + 40;
-    ctx.fillRect(jointX, y0, 2, pH);
-    bCtx.fillRect(jointX, y0, 2, pH);
-
-    for (let g = 0; g < 42; g++) {
-      const gy = y0 + Math.random() * pH;
-      ctx.strokeStyle = `rgba(0,0,0,${0.025 + Math.random() * 0.035})`;
-      ctx.lineWidth = 1;
+    // Richer, thicker plank grain & subtle cathedral rings
+    for (let g = 0; g < 52; g++) {
+      const gy = y0 + 5 + Math.random() * (pH - 10);
+      const isDarkStreak = g % 3 !== 0;
+      ctx.strokeStyle = isDarkStreak
+        ? `rgba(42, 26, 14, ${0.065 + Math.random() * 0.085})`
+        : `rgba(255, 246, 234, ${0.04 + Math.random() * 0.05})`;
+      ctx.lineWidth = 1.4 + Math.random() * 1.8;
       ctx.beginPath();
       ctx.moveTo(0, gy);
-      ctx.lineTo(w, gy + (Math.random() - 0.5) * 4);
+      const wave = (Math.random() - 0.5) * 6;
+      ctx.bezierCurveTo(
+        w * 0.33,
+        gy + wave,
+        w * 0.66,
+        gy - wave,
+        w,
+        gy + (Math.random() - 0.5) * 4,
+      );
       ctx.stroke();
+
+      bCtx.strokeStyle = 'rgba(110, 110, 110, 0.25)';
+      bCtx.lineWidth = 1.4;
+      bCtx.beginPath();
+      bCtx.moveTo(0, gy);
+      bCtx.lineTo(w, gy);
+      bCtx.stroke();
     }
+
+    // Thickened horizontal plank seam & recessed shadow groove
+    ctx.fillStyle = 'rgba(28, 17, 9, 0.44)';
+    ctx.fillRect(0, y0, w, 4.5);
+    ctx.fillStyle = 'rgba(255, 250, 240, 0.16)';
+    ctx.fillRect(0, y0 + 4.5, w, 1.5);
+
+    bCtx.fillStyle = '#202020';
+    bCtx.fillRect(0, y0, w, 5);
+
+    // Thickened staggered cross joint between floorboards
+    const jointX = ((p * 173 + 90) % (w - 80)) + 40;
+    ctx.fillStyle = 'rgba(28, 17, 9, 0.40)';
+    ctx.fillRect(jointX, y0, 4, pH);
+    ctx.fillStyle = 'rgba(255, 250, 240, 0.14)';
+    ctx.fillRect(jointX + 4, y0, 1.5, pH);
+
+    bCtx.fillStyle = '#242424';
+    bCtx.fillRect(jointX, y0, 4.5, pH);
   }
 
   return {

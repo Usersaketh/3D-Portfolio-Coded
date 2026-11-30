@@ -20,7 +20,6 @@ export interface HoverPayload {
   id: string;
   kind: InteractiveKind;
   label: string;
-  sublabel?: string;
   x: number;
   y: number;
 }
@@ -31,11 +30,19 @@ export interface CompanionScreenPos {
   visible: boolean;
 }
 
+export interface SelectObjectMeta {
+  noteId?: string;
+}
+
 export interface WorkspaceEngineCallbacks {
-  onSelectObject: (kind: InteractiveKind, noteId?: string) => void;
+  onSelectObject: (kind: InteractiveKind, meta?: SelectObjectMeta) => void;
   onHoverChange: (hover: HoverPayload | null) => void;
   onCompanionScreenPos: (pos: CompanionScreenPos) => void;
   onCactusScreenPos: (pos: CompanionScreenPos) => void;
+}
+
+export interface WorkspaceEngineOptions {
+  skipIntro?: boolean;
 }
 
 export interface ScreenMountElements {
@@ -53,17 +60,21 @@ const _deskPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
 const _tmpBgColor = new THREE.Color();
 const _lightBg = new THREE.Color(0xf2ece2);
-const _darkBg = new THREE.Color(0x1d2026);
+const _darkBg = new THREE.Color(0x10151e);
 const _lightWall = new THREE.Color(0xf1ece2);
-const _darkWall = new THREE.Color(0x23252c);
+const _darkWall = new THREE.Color(0x131a26);
 const _lightFloor = new THREE.Color(0xc5b299);
-const _darkFloor = new THREE.Color(0x27282e);
+const _darkFloor = new THREE.Color(0x6a4b35);
+const _baseboardLight = new THREE.Color(0xd9cfbe);
+const _baseboardDark = new THREE.Color(0x3b475c);
+const _baseboardCapLight = new THREE.Color(0xe7dfd1);
+const _baseboardCapDark = new THREE.Color(0x4b5972);
 const _hemiSkyLight = new THREE.Color(0xfffbf4);
-const _hemiSkyDark = new THREE.Color(0x5c606a);
+const _hemiSkyDark = new THREE.Color(0x3b4252);
 const _hemiGroundLight = new THREE.Color(0xded5c5);
-const _hemiGroundDark = new THREE.Color(0x322a24);
+const _hemiGroundDark = new THREE.Color(0x2d241e);
 const _keyLightCol = new THREE.Color(0xfff6e8);
-const _keyDarkCol = new THREE.Color(0x8e929a);
+const _keyDarkCol = new THREE.Color(0x687285);
 
 function detectSoftwareWebGL(): boolean {
   try {
@@ -117,6 +128,12 @@ export class WorkspaceEngine {
   private targetThemeMix = 1;
   private binPullMix = 0; // 0 = under desk, 1 = slid out to show bottom interior
 
+  private baseGroupY = new Map<THREE.Group, number>();
+  private hoverLiftMix = new Map<string, number>();
+
+  private introStarted = false;
+  private introCompleted = false;
+
   private activeCameraGoal: CameraPose | null = null;
   private userInterruptedTransition = false;
   private hoveredId: string | null = null;
@@ -143,6 +160,7 @@ export class WorkspaceEngine {
     cssContainer: HTMLElement,
     screenEls: ScreenMountElements,
     callbacks: WorkspaceEngineCallbacks,
+    options?: WorkspaceEngineOptions,
   ) {
     this.container = webglContainer;
     this.cssContainer = cssContainer;
@@ -160,11 +178,20 @@ export class WorkspaceEngine {
 
     this.camera = new THREE.PerspectiveCamera(45, aspect, 1, 700);
     const initialPose = computeOverviewPose(aspect);
-    this.camera.position.set(
-      initialPose.position.x,
-      initialPose.position.y,
-      initialPose.position.z,
-    );
+    if (options?.skipIntro) {
+      this.camera.position.set(
+        initialPose.position.x,
+        initialPose.position.y,
+        initialPose.position.z,
+      );
+    } else {
+      // Slightly elevated/pulled-back starting pose so the desk glides gently into frame during fade-in
+      this.camera.position.set(
+        initialPose.position.x,
+        initialPose.position.y + 7,
+        initialPose.position.z + 18,
+      );
+    }
 
     this.renderer = new THREE.WebGLRenderer({
       alpha: true,
@@ -247,10 +274,18 @@ export class WorkspaceEngine {
       ...this.accessories.interactives,
     ];
     this.interactives.forEach((item) => {
+      this.baseGroupY.set(item.group, item.group.position.y);
+      this.hoverLiftMix.set(item.id, 0);
       item.hitProxies.forEach((proxy) => {
         this.hitProxyToInteractive.set(proxy, item);
       });
     });
+
+    // Entire workspace starts visible at full scale (no staggered object pop-up)
+    if (options?.skipIntro) {
+      this.introStarted = true;
+      this.introCompleted = true;
+    }
 
     // Attach 2x HiDPI CSS3DObject screens directly onto their 3D anchors
     this.monitorCssObj = new CSS3DObject(screenEls.monitorEl);
@@ -333,14 +368,23 @@ export class WorkspaceEngine {
     _ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
   }
 
+  private getAllowedInteractiveProxies(): THREE.Object3D[] {
+    if (this.focusedTarget === 'board') {
+      return this.interactives
+        .filter((i) => i.kind === 'note')
+        .flatMap((i) => i.hitProxies);
+    }
+    if (this.focusedTarget === 'overview') {
+      return this.interactives.flatMap((i) => i.hitProxies);
+    }
+    return [];
+  }
+
   private raycastInteractives(): InteractiveRegistration | null {
+    if (!this.introStarted) return null;
+    const proxies = this.getAllowedInteractiveProxies();
+    if (proxies.length === 0) return null;
     this.raycaster.setFromCamera(_ndc, this.camera);
-    const proxies =
-      this.focusedTarget === 'board'
-        ? this.interactives
-            .filter((i) => i.kind === 'note')
-            .flatMap((i) => i.hitProxies)
-        : Array.from(this.hitProxyToInteractive.keys());
     const hits = this.raycaster.intersectObjects(proxies, false);
     if (hits.length === 0) return null;
     return this.hitProxyToInteractive.get(hits[0].object) ?? null;
@@ -361,32 +405,29 @@ export class WorkspaceEngine {
     const hit = this.raycastInteractives();
     if (!hit) return;
 
-    // While focused on an object, keep focus locked (except inspecting sticky notes on board)
-    if (this.focusedTarget === 'board') {
-      if (hit.kind === 'note') {
-        this.hoveredId = null;
-        this.callbacks.onHoverChange(null);
-        this.callbacks.onSelectObject(hit.kind, hit.noteId);
-      }
-      return;
-    }
+    const isSubInteractive =
+      this.focusedTarget === 'overview' ||
+      (this.focusedTarget === 'board' && hit.kind === 'note');
 
-    if (this.focusedTarget !== 'overview') {
-      return;
-    }
+    if (!isSubInteractive) return;
 
     this.hoveredId = null;
     this.callbacks.onHoverChange(null);
-    this.callbacks.onSelectObject(hit.kind, hit.noteId);
+    this.callbacks.onSelectObject(hit.kind, {
+      noteId: hit.noteId,
+    });
   };
 
   private handlePointerMove = (e: PointerEvent) => {
     const now = performance.now();
-    if (now - this.lastHoverCheck < 32) return;
+    if (now - this.lastHoverCheck < 24) return;
     this.lastHoverCheck = now;
 
-    // In locked device view, keep cursor clean & skip overview hover tooltip
-    if (this.focusedTarget !== 'overview' && this.focusedTarget !== 'board') {
+    const interactiveFocus =
+      this.focusedTarget === 'overview' ||
+      this.focusedTarget === 'board';
+
+    if (!interactiveFocus) {
       this.renderer.domElement.style.cursor = 'default';
       if (this.hoveredId !== null) {
         this.hoveredId = null;
@@ -401,7 +442,7 @@ export class WorkspaceEngine {
 
     const showHover =
       hit &&
-      (this.focusedTarget === 'overview' ||
+      (this.focusedTarget !== 'board' ||
         (hit.kind === 'note' && hit.noteId !== this.focusedNoteId));
 
     if (showHover && hit) {
@@ -414,7 +455,6 @@ export class WorkspaceEngine {
         id: hit.id,
         kind: hit.kind,
         label: hit.label,
-        sublabel: hit.sublabel,
         x: e.clientX,
         y: e.clientY,
       });
@@ -596,6 +636,16 @@ export class WorkspaceEngine {
       this.focusedTarget === 'phone' ? 'auto' : 'none';
   }
 
+  public startIntroReveal() {
+    if (this.introStarted) return;
+    this.introStarted = true;
+    this.introCompleted = true;
+    this.userInterruptedTransition = false;
+    this.activeCameraGoal = computeOverviewPose(this.camera.aspect);
+    this.lastTime = performance.now();
+    this.requestRender();
+  }
+
   public setLampOn(on: boolean) {
     this.isLampOn = on;
     this.targetThemeMix = on ? 1 : 0;
@@ -665,17 +715,21 @@ export class WorkspaceEngine {
   }
 
   private updateCss3dBackfaceVisibility() {
-    const checkObj = (anchor: THREE.Object3D, cssObj: CSS3DObject) => {
+    const checkObj = (anchor: THREE.Object3D, cssObj: CSS3DObject, groupVisible: boolean) => {
+      if (!groupVisible) {
+        cssObj.visible = false;
+        return;
+      }
       anchor.getWorldPosition(_v3A);
       anchor.getWorldQuaternion(_quat);
       _v3B.set(0, 0, 1).applyQuaternion(_quat);
       _v3A.subVectors(this.camera.position, _v3A).normalize();
       cssObj.visible = _v3A.dot(_v3B) > 0.04;
     };
-    checkObj(this.devices.monitorScreenAnchor, this.monitorCssObj);
-    checkObj(this.devices.laptopScreenAnchor, this.laptopCssObj);
-    checkObj(this.devices.tabletScreenAnchor, this.tabletCssObj);
-    checkObj(this.devices.phoneScreenAnchor, this.phoneCssObj);
+    checkObj(this.devices.monitorScreenAnchor, this.monitorCssObj, this.devices.monitorGroup.visible);
+    checkObj(this.devices.laptopScreenAnchor, this.laptopCssObj, this.devices.laptopGroup.visible);
+    checkObj(this.devices.tabletScreenAnchor, this.tabletCssObj, this.devices.tabletGroup.visible);
+    checkObj(this.devices.phoneScreenAnchor, this.phoneCssObj, this.devices.phoneGroup.visible);
   }
 
   private applyThemeMix(dt: number): boolean {
@@ -684,7 +738,7 @@ export class WorkspaceEngine {
       this.syncThemeValues();
       return false;
     }
-    const lambda = this.isSoftwareGl ? 6.5 : 4.8;
+    const lambda = this.isSoftwareGl ? 9.5 : 5.2;
     this.themeMix = THREE.MathUtils.damp(
       this.themeMix,
       this.targetThemeMix,
@@ -697,7 +751,7 @@ export class WorkspaceEngine {
 
   private syncThemeValues() {
     // t = 1: Light Mode (Warm neutral studio daylight)
-    // t = 0: Dark Mode (Deep studio charcoal #202B2B with warm lamp & bias-light pools)
+    // t = 0: Dark Mode (Deep midnight slate wall vs warm smoked oak floor + desk lamp focus)
     const t = this.themeMix;
 
     _tmpBgColor.lerpColors(_darkBg, _lightBg, t);
@@ -706,25 +760,33 @@ export class WorkspaceEngine {
       this.scene.fog.color.copy(_tmpBgColor);
     }
 
-    this.scene.environmentIntensity = THREE.MathUtils.lerp(0.42, 0.94, t);
+    this.scene.environmentIntensity = THREE.MathUtils.lerp(0.28, 0.94, t);
 
     this.envMaterials.wallMaterial.color.lerpColors(_darkWall, _lightWall, t);
     this.envMaterials.floorMaterial.color.lerpColors(_darkFloor, _lightFloor, t);
+    this.envMaterials.baseboardMaterial.color.lerpColors(_baseboardDark, _baseboardLight, t);
+    this.envMaterials.baseboardCapMaterial.color.lerpColors(_baseboardCapDark, _baseboardCapLight, t);
 
     this.hemiLight.color.lerpColors(_hemiSkyDark, _hemiSkyLight, t);
     this.hemiLight.groundColor.lerpColors(_hemiGroundDark, _hemiGroundLight, t);
-    this.hemiLight.intensity = THREE.MathUtils.lerp(0.56, 1.05, t);
+    this.hemiLight.intensity = THREE.MathUtils.lerp(0.34, 1.05, t);
 
     this.keyLight.color.lerpColors(_keyDarkCol, _keyLightCol, t);
-    this.keyLight.intensity = THREE.MathUtils.lerp(0.32, 1.02, t);
+    this.keyLight.intensity = THREE.MathUtils.lerp(0.18, 1.02, t);
 
-    this.rimLight.intensity = THREE.MathUtils.lerp(0.44, 0.42, t);
+    this.rimLight.intensity = THREE.MathUtils.lerp(0.26, 0.42, t);
 
-    // Warm 2700K-3000K lamp pool & visible directional light beam toward keyboard & notebook
-    this.accessories.lampSpotLight.intensity = THREE.MathUtils.lerp(4600, 720, t);
-    this.accessories.lampBounceLight.intensity = THREE.MathUtils.lerp(760, 48, t);
-    this.accessories.lampBulbMat.emissiveIntensity = THREE.MathUtils.lerp(3.4, 1.8, t);
-    this.accessories.lampBeamMat.opacity = THREE.MathUtils.lerp(0.11, 0.012, t);
+    // Desk Lamp is completely OFF in Light Mode (t=1) and warmly illuminating in Dark Mode (t=0)
+    const spotIntensity = THREE.MathUtils.lerp(4800, 0, t);
+    const bounceIntensity = THREE.MathUtils.lerp(820, 0, t);
+    const beamOpacity = THREE.MathUtils.lerp(0.11, 0, t);
+    this.accessories.lampSpotLight.intensity = spotIntensity;
+    this.accessories.lampSpotLight.visible = spotIntensity > 0.5;
+    this.accessories.lampBounceLight.intensity = bounceIntensity;
+    this.accessories.lampBounceLight.visible = bounceIntensity > 0.5;
+    this.accessories.lampBulbMat.emissiveIntensity = THREE.MathUtils.lerp(3.4, 0, t);
+    this.accessories.lampBeamMat.opacity = beamOpacity;
+    this.accessories.lampLightConeMesh.visible = beamOpacity > 0.002;
     this.accessories.lampSwitchCap.position.y = THREE.MathUtils.lerp(2.08, 2.2, t);
 
     // Subtle warm monitor rear bias halo & compact keyboard plate glow
@@ -841,11 +903,8 @@ export class WorkspaceEngine {
       } else {
         this.binPullMix = targetBinMix;
       }
-      this.envMaterials.binGroup.position.set(
-        THREE.MathUtils.lerp(15, 12, this.binPullMix),
-        -74,
-        THREE.MathUtils.lerp(6, 58, this.binPullMix),
-      );
+      this.envMaterials.binGroup.position.x = THREE.MathUtils.lerp(15, 12, this.binPullMix);
+      this.envMaterials.binGroup.position.z = THREE.MathUtils.lerp(6, 58, this.binPullMix);
 
       // Smoothly lift & tilt mug for a sip, draining black coffee at apex & auto-refilling when empty
       if (this.mugSipProgress >= 0) {
@@ -933,15 +992,34 @@ export class WorkspaceEngine {
       }
 
       this.interactives.forEach((item) => {
+        const hovered = this.introCompleted && this.hoveredId === item.id;
         if (item.kind === 'note') {
-          const hovered = this.hoveredId === item.id;
           const targetScale = hovered ? 1.06 : 1.0;
-          const cur = item.group.scale.x;
-          if (Math.abs(cur - targetScale) > 0.002) {
-            const next = THREE.MathUtils.damp(cur, targetScale, 10, animDt);
+          const curScale = item.group.scale.x;
+          if (Math.abs(curScale - targetScale) > 0.002) {
+            const next = THREE.MathUtils.damp(curScale, targetScale, 10, animDt);
             item.group.scale.setScalar(next);
             needsNextFrame = true;
           }
+        }
+
+        // Tactile Hover Lift Effect: smoothly lift any hovered clickable 3D object slightly (+Y)
+        const baseY = this.baseGroupY.get(item.group) ?? item.group.position.y;
+        const curLift = this.hoverLiftMix.get(item.id) ?? 0;
+        const targetLift = hovered ? 1 : 0;
+        if (Math.abs(curLift - targetLift) > 0.003) {
+          const nextLift = THREE.MathUtils.damp(
+            curLift,
+            targetLift,
+            this.isSoftwareGl ? 13 : 11,
+            animDt,
+          );
+          this.hoverLiftMix.set(item.id, nextLift);
+          item.group.position.y = baseY + nextLift * (item.hoverLiftCm ?? 1.75);
+          needsNextFrame = true;
+        } else {
+          this.hoverLiftMix.set(item.id, targetLift);
+          item.group.position.y = baseY + targetLift * (item.hoverLiftCm ?? 1.75);
         }
       });
 

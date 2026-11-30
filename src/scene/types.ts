@@ -19,5 +19,6 @@ export interface InteractiveRegistration {
   group: THREE.Group;
   hitProxies: THREE.Object3D[];
   noteId?: string;
+  hoverLiftCm?: number;
   getFocusInfo?: () => ObjectBoundsInfo;
 }

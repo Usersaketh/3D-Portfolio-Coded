@@ -76,23 +76,25 @@ export const SCREEN_SPECS: Record<ScreenSpec['id'], ScreenSpec> = {
 
 export const DESK_LAYOUT_FOOTPRINTS: DeskRectFootprint[] = [
   // Asymmetric creative atelier zoning (varied depths, elevations & inward focus angles)
-  { id: 'lamp', x: -81, z: -6, halfW: 5.2, halfD: 5.2, surface: 'desk' },
+  { id: 'lamp', x: -75.2, z: -15.5, halfW: 5.2, halfD: 5.2, surface: 'desk' },
+  { id: 'laptopAdapter', x: -60.5, z: -32.5, halfW: 3.8, halfD: 2.0, rotY: 0.25, surface: 'desk' },
   { id: 'laptop', x: -49.5, z: -9.5, halfW: 16.5, halfD: 11.4, rotY: 0.36, surface: 'desk' },
+  { id: 'switchboard', x: 2.5, z: -39.5, halfW: 9.8, halfD: 2.8, surface: 'desk' },
   { id: 'monitor', x: 2.5, z: -27, halfW: 31.0, halfD: 8.2, surface: 'desk' },
   { id: 'tablet', x: 48.5, z: -14, halfW: 12.6, halfD: 7.5, rotY: -0.30, surface: 'desk' },
   { id: 'cpu', x: 78, z: -19, halfW: 9.6, halfD: 17.2, rotY: -0.24, surface: 'desk' },
 
-  // Mid-ground working zone & visible collectibles
-  { id: 'cactus', x: -81, z: 12.5, halfW: 4.2, halfD: 4.2, surface: 'desk' },
+  // Mid-ground working zone & prominently visible collectibles
   { id: 'keyboard', x: -4, z: 10, halfW: 16.2, halfD: 6.8, rotY: 0.03, surface: 'mat' },
   { id: 'mouse', x: 20.5, z: 11.5, halfW: 3.9, halfD: 6.1, rotY: -0.09, surface: 'mat' },
   { id: 'phone', x: 58.5, z: 15.5, halfW: 4.2, halfD: 4.5, rotY: -0.34, surface: 'desk' },
-  { id: 'headphones', x: 76, z: 23, halfW: 6.2, halfD: 5.0, rotY: -0.48, surface: 'desk' },
+  { id: 'headphones', x: 78.5, z: 22.5, halfW: 6.2, halfD: 5.0, rotY: -0.48, surface: 'desk' },
 
-  // Foreground tactile stationery, collectible & coffee ritual
-  { id: 'companion', x: -80, z: 32, halfW: 4.8, halfD: 4.8, rotY: 0.42, surface: 'desk' },
+  // Foreground tactile stationery, collectibles & coffee ritual
+  { id: 'companion', x: -79.5, z: 22.0, halfW: 4.8, halfD: 4.8, rotY: 0.44, surface: 'desk' },
   { id: 'notebook', x: -51, z: 26, halfW: 18.5, halfD: 10.9, rotY: 0.16, surface: 'desk' },
   { id: 'mug', x: 41, z: 29.5, halfW: 4.3, halfD: 4.3, rotY: -0.24, surface: 'desk' },
+  { id: 'cactus', x: 60.5, z: 34.5, halfW: 4.2, halfD: 4.2, surface: 'desk' },
 ];
 
 export function getRotatedAabb(fp: DeskRectFootprint): {

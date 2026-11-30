@@ -17,10 +17,18 @@ import type { InteractiveRegistration } from '../types';
 export interface AccessoriesBuildResult {
   group: THREE.Group;
   interactives: InteractiveRegistration[];
+  lampGroup: THREE.Group;
+  notebookGroup: THREE.Group;
+  boardGroup: THREE.Group;
+  companionGroup: THREE.Group;
+  cactusGroup: THREE.Group;
+  hpGroup: THREE.Group;
+  mugGroup: THREE.Group;
   lampSpotLight: THREE.SpotLight;
   lampBounceLight: THREE.PointLight;
   lampBulbMat: THREE.MeshStandardMaterial;
   lampBeamMat: THREE.MeshBasicMaterial;
+  lampLightConeMesh: THREE.Mesh;
   lampSwitchCap: THREE.Mesh;
   companionRightArmPivot: THREE.Group;
   companionHeadPivot: THREE.Group;
@@ -90,22 +98,22 @@ export function buildWorkspaceAccessories(
   });
 
   // =========================================================================
-  // 1. ARCHITECTURAL SPRING-BALANCED SWING-ARM DESK LAMP - Theme Controller
-  //    x=-81, y=0, z=-6 (Head positioned ABOVE monitor height, aimed toward keyboard & notebook)
+  // 1. SOFT SCULPTED ARCHITECTURAL CURVED DESK LAMP - Theme Controller
+  //    x=-75.2, y=0, z=-15.5 (Positioned closer to laptop with soft curves & bell dome)
   // =========================================================================
   const lampGroup = new THREE.Group();
-  lampGroup.position.set(-81, 0, -6);
-  addContactShadow(lampGroup, contactTex, 14.5, 14.5, 0.03, 0.42);
+  lampGroup.position.set(-75.2, 0, -15.5);
+  addContactShadow(lampGroup, contactTex, 14.0, 14.0, 0.03, 0.42);
 
   const lampBlackMat = new THREE.MeshStandardMaterial({
-    color: 0x24292c,
-    roughness: 0.42,
-    metalness: 0.28,
+    color: 0x262b30,
+    roughness: 0.46,
+    metalness: 0.22,
   });
   const lampChromeMat = new THREE.MeshStandardMaterial({
     color: 0xdce1e7,
-    roughness: 0.22,
-    metalness: 0.88,
+    roughness: 0.24,
+    metalness: 0.84,
   });
   const lampCordMat = new THREE.MeshStandardMaterial({
     color: 0x181b1e,
@@ -113,295 +121,136 @@ export function buildWorkspaceAccessories(
     metalness: 0.08,
   });
 
-  // Heavy smooth flat-topped circular matte charcoal base (r=5.4, h=1.85)
+  // Softly domed circular weighted base (smooth organic curve, zero sharp corners)
   const baseProfile = [
     new THREE.Vector2(0, 0),
-    new THREE.Vector2(5.45, 0),
-    new THREE.Vector2(5.45, 1.55),
-    new THREE.Vector2(5.22, 1.85),
-    new THREE.Vector2(0, 1.85),
+    new THREE.Vector2(5.2, 0),
+    new THREE.Vector2(5.25, 0.65),
+    new THREE.Vector2(4.95, 1.35),
+    new THREE.Vector2(4.05, 1.92),
+    new THREE.Vector2(2.4, 2.25),
+    new THREE.Vector2(0, 2.32),
   ];
   const lampBaseMesh = new THREE.Mesh(
-    new THREE.LatheGeometry(baseProfile, 44),
+    new THREE.LatheGeometry(baseProfile, 48),
     lampBlackMat,
   );
   lampBaseMesh.castShadow = true;
   lampBaseMesh.receiveShadow = true;
   lampGroup.add(lampBaseMesh);
 
-  // Polished chrome tapered stem mounted toward rear-left of circular base + thumb-screw knob
-  const stemBasePos = new THREE.Vector3(-2.1, 1.82, -1.2);
-  const lampChromeStem = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.76, 1.18, 2.75, 24),
-    lampChromeMat,
+  // Warm brass base accent ring
+  const baseAccentRing = new THREE.Mesh(
+    new THREE.TorusGeometry(4.92, 0.11, 12, 42),
+    brassMat,
   );
-  lampChromeStem.position.set(stemBasePos.x, stemBasePos.y + 1.35, stemBasePos.z);
-  lampChromeStem.castShadow = true;
-  lampGroup.add(lampChromeStem);
+  baseAccentRing.rotation.x = Math.PI / 2;
+  baseAccentRing.position.y = 1.36;
+  lampGroup.add(baseAccentRing);
 
-  const thumbScrewPost = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.22, 0.22, 0.9, 14),
-    lampChromeMat,
-  );
-  thumbScrewPost.rotation.z = Math.PI / 2;
-  thumbScrewPost.position.set(stemBasePos.x + 1.05, stemBasePos.y + 1.75, stemBasePos.z);
-  lampGroup.add(thumbScrewPost);
-
-  const thumbScrewKnob = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.46, 0.46, 0.44, 18),
-    lampBlackMat,
-  );
-  thumbScrewKnob.rotation.z = Math.PI / 2;
-  thumbScrewKnob.position.set(stemBasePos.x + 1.55, stemBasePos.y + 1.75, stemBasePos.z);
-  lampGroup.add(thumbScrewKnob);
-
-  // Tactile base power button on front-right of base
+  // Tactile rounded base power button on front-right slope
   const lampSwitchRing = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.68, 0.76, 0.22, 22),
+    new THREE.CylinderGeometry(0.66, 0.76, 0.22, 24),
     lampChromeMat,
   );
-  lampSwitchRing.position.set(2.1, 1.9, 2.0);
+  lampSwitchRing.position.set(1.9, 2.02, 2.1);
   lampGroup.add(lampSwitchRing);
 
   const lampSwitchCap = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.48, 0.48, 0.34, 22),
-    new THREE.MeshStandardMaterial({ color: 0xc96f4d, roughness: 0.32, metalness: 0.16 }),
+    new THREE.CylinderGeometry(0.48, 0.48, 0.34, 24),
+    new THREE.MeshStandardMaterial({ color: 0xc96f4d, roughness: 0.36, metalness: 0.14 }),
   );
-  lampSwitchCap.position.set(2.1, 2.2, 2.0);
+  lampSwitchCap.position.set(1.9, 2.2, 2.1);
   lampGroup.add(lampSwitchCap);
 
-  // Helper to orient a cylindrical rod cleanly between two local 3D points
-  const addArticulatedStrut = (
-    p1: THREE.Vector3,
-    p2: THREE.Vector3,
-    radius: number,
-    mat: THREE.Material,
-  ) => {
-    const dir = new THREE.Vector3().subVectors(p2, p1);
-    const len = dir.length();
-    const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
-    const mesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(radius, radius, len, 14),
-      mat,
-    );
-    mesh.position.copy(mid);
-    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
-    mesh.castShadow = true;
-    lampGroup.add(mesh);
-    return mesh;
-  };
+  // Smooth continuous curved cantilever neck arching gently over laptop toward keyboard/notebook
+  const stemStart = new THREE.Vector3(-1.4, 2.15, -1.2);
+  const elbowSoftPos = new THREE.Vector3(-3.6, 25.5, -3.4);
+  const headCenterLocal = new THREE.Vector3(11.6, 40.8, 5.4);
 
-  // Helper to build realistic helical coil tension springs along the articulated arms
-  const addHelicalSpring = (
-    pStart: THREE.Vector3,
-    pEnd: THREE.Vector3,
-    coilRadius: number,
-    turns: number,
-  ) => {
-    const dir = new THREE.Vector3().subVectors(pEnd, pStart);
-    const len = dir.length();
-    const springStart = pStart.clone().addScaledVector(dir, 0.22);
-    const springEnd = pStart.clone().addScaledVector(dir, 0.78);
-    const coilLen = springStart.distanceTo(springEnd);
-
-    // End hook wires
-    addArticulatedStrut(pStart, springStart, 0.08, lampChromeMat);
-    addArticulatedStrut(springEnd, pEnd, 0.08, lampChromeMat);
-
-    // Helical coil barrel
-    const axis = new THREE.Vector3().subVectors(springEnd, springStart).normalize();
-    const refPerp = new THREE.Vector3(0, 0, 1);
-    const uVec = new THREE.Vector3().crossVectors(axis, refPerp).normalize();
-    if (uVec.lengthSq() < 0.01) uVec.set(1, 0, 0);
-    const vVec = new THREE.Vector3().crossVectors(axis, uVec).normalize();
-
-    const pts: THREE.Vector3[] = [];
-    const steps = turns * 10;
-    for (let i = 0; i <= steps; i++) {
-      const f = i / steps;
-      const a = f * turns * Math.PI * 2;
-      const pt = springStart
-        .clone()
-        .addScaledVector(axis, f * coilLen)
-        .addScaledVector(uVec, Math.cos(a) * coilRadius)
-        .addScaledVector(vVec, Math.sin(a) * coilRadius);
-      pts.push(pt);
-    }
-    const springGeo = new THREE.TubeGeometry(
-      new THREE.CatmullRomCurve3(pts),
-      steps,
-      0.09,
-      6,
-      false,
-    );
-    const springMesh = new THREE.Mesh(springGeo, lampBlackMat);
-    springMesh.castShadow = true;
-    lampGroup.add(springMesh);
-    void len;
-  };
-
-  // Smooth rounded triangular pivot bracket with brushed-silver rivet pins
-  const addPivotBracket = (
-    pos: THREE.Vector3,
-    width: number,
-    height: number,
-    rotZ: number,
-    rotY = 0.24,
-  ) => {
-    const bGroup = new THREE.Group();
-    bGroup.position.copy(pos);
-    bGroup.rotation.set(0, rotY, rotZ);
-
-    const cheekShape = new THREE.Shape();
-    cheekShape.moveTo(-width * 0.45, -height * 0.42);
-    cheekShape.quadraticCurveTo(0, -height * 0.62, width * 0.45, -height * 0.35);
-    cheekShape.quadraticCurveTo(width * 0.56, 0.2, 0.2, height * 0.55);
-    cheekShape.quadraticCurveTo(-width * 0.52, height * 0.42, -width * 0.45, -height * 0.42);
-
-    const cheekGeo = new THREE.ExtrudeGeometry(cheekShape, {
-      depth: 0.26,
-      bevelEnabled: true,
-      bevelThickness: 0.08,
-      bevelSize: 0.08,
-      bevelSegments: 3,
-      curveSegments: 14,
-    });
-    cheekGeo.rotateY(Math.PI / 2);
-
-    [-0.68, 0.44].forEach((ox) => {
-      const cheek = new THREE.Mesh(cheekGeo, lampBlackMat);
-      cheek.position.x = ox;
-      cheek.castShadow = true;
-      bGroup.add(cheek);
-    });
-
-    // Chrome pivot pins
-    [
-      [0, 0],
-      [0.32 * width, -0.22 * height],
-      [-0.25 * width, 0.26 * height],
-    ].forEach(([pz, py]) => {
-      const pin = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.22, 0.22, 1.56, 14),
-        lampChromeMat,
-      );
-      pin.rotation.z = Math.PI / 2;
-      pin.position.set(0, py, pz);
-      bGroup.add(pin);
-    });
-
-    lampGroup.add(bGroup);
-  };
-
-  // Articulated arm coordinates: head rises ABOVE monitor height (y_monitor_top ~ 36.7 cm)
-  const anklePos = new THREE.Vector3(-2.1, 4.95, -1.2);
-  const elbowPos = new THREE.Vector3(-5.8, 26.6, -4.4);
-  const wristPos = new THREE.Vector3(10.6, 44.8, 4.4);
-
-  addPivotBracket(anklePos, 2.2, 2.5, 0.16, 0.32);
-
-  // Twin parallel lower arm rods + parallel helical spring
-  const armSep = new THREE.Vector3(0.44, 0, -0.32);
-  addArticulatedStrut(
-    anklePos.clone().add(armSep),
-    elbowPos.clone().add(armSep),
-    0.26,
-    lampBlackMat,
-  );
-  addArticulatedStrut(
-    anklePos.clone().sub(armSep),
-    elbowPos.clone().sub(armSep),
-    0.26,
-    lampBlackMat,
-  );
-  addHelicalSpring(
-    anklePos.clone().add(new THREE.Vector3(0.85, 0.75, 0.45)),
-    elbowPos.clone().add(new THREE.Vector3(0.7, -0.5, 0.45)),
-    0.34,
-    14,
-  );
-
-  // Rounded triangular middle elbow bracket + looped cord at elbow
-  addPivotBracket(elbowPos, 2.8, 3.0, -0.45, 0.32);
-  const elbowCordCurve = new THREE.CatmullRomCurve3([
-    elbowPos.clone().add(new THREE.Vector3(0.5, -1.5, 0.3)),
-    elbowPos.clone().add(new THREE.Vector3(-1.8, -0.4, -1.2)),
-    elbowPos.clone().add(new THREE.Vector3(-1.9, 1.4, -1.3)),
-    elbowPos.clone().add(new THREE.Vector3(0.4, 1.7, 0.4)),
+  const archCurve = new THREE.CatmullRomCurve3([
+    stemStart,
+    new THREE.Vector3(-2.8, 12.5, -2.5),
+    elbowSoftPos,
+    new THREE.Vector3(2.8, 36.8, 0.2),
+    new THREE.Vector3(9.8, 42.4, 4.2),
+    headCenterLocal.clone().add(new THREE.Vector3(-0.9, 2.4, -0.5)),
   ]);
-  lampGroup.add(
-    new THREE.Mesh(new THREE.TubeGeometry(elbowCordCurve, 18, 0.14, 8, false), lampCordMat),
-  );
-
-  // Twin parallel upper arm rods reaching up above monitor + helical spring
-  const upperSep = new THREE.Vector3(-0.36, 0.32, 0.22);
-  addArticulatedStrut(
-    elbowPos.clone().add(upperSep),
-    wristPos.clone().add(upperSep),
-    0.26,
+  const archMesh = new THREE.Mesh(
+    new THREE.TubeGeometry(archCurve, 56, 0.44, 18, false),
     lampBlackMat,
   );
-  addArticulatedStrut(
-    elbowPos.clone().sub(upperSep),
-    wristPos.clone().sub(upperSep),
-    0.26,
-    lampBlackMat,
-  );
-  addHelicalSpring(
-    elbowPos.clone().add(new THREE.Vector3(0.8, 0.9, 0.4)),
-    wristPos.clone().add(new THREE.Vector3(-0.75, 0.85, -0.35)),
-    0.34,
-    14,
-  );
+  archMesh.castShadow = true;
+  lampGroup.add(archMesh);
 
-  // Desk power cord trailing neatly from lower joint behind base
-  const tailCordCurve = new THREE.CatmullRomCurve3([
-    anklePos.clone().add(new THREE.Vector3(-0.4, 0.4, -0.4)),
-    new THREE.Vector3(-4.2, 1.4, -4.6),
-    new THREE.Vector3(-6.8, 0.2, -7.2),
-    new THREE.Vector3(-8.2, 0.16, -12.5),
+  // Secondary slender curved parallel balance tube for refined studio detail
+  const innerArchCurve = new THREE.CatmullRomCurve3([
+    stemStart.clone().add(new THREE.Vector3(1.0, 0, 0.5)),
+    new THREE.Vector3(-1.6, 13.0, -1.7),
+    elbowSoftPos.clone().add(new THREE.Vector3(1.15, -0.8, 0.65)),
+    new THREE.Vector3(3.6, 35.6, 0.9),
+    new THREE.Vector3(10.0, 41.2, 4.5),
   ]);
-  lampGroup.add(
-    new THREE.Mesh(new THREE.TubeGeometry(tailCordCurve, 20, 0.14, 8, false), lampCordMat),
-  );
-
-  // Wrist pivot bracket + short polished silver swivel neck joining two-stage flared lamp hood
-  addPivotBracket(wristPos, 2.0, 2.1, 0.35, 0.32);
-
-  // Local target in lampGroup coords corresponding to midpoint between notebook (-51,0,26) and keyboard (-4,0,10)
-  // World target = (-27.5, 0.5, 18.0); lampGroup is at (-81, 0, -6) -> local target = (53.5, 0.5, 24.0)
-  const localAimTarget = new THREE.Vector3(53.5, 0.5, 24.0);
-  const headCenterLocal = new THREE.Vector3(13.0, 42.6, 5.2);
-  const aimDir = new THREE.Vector3().subVectors(localAimTarget, headCenterLocal).normalize();
-
-  addArticulatedStrut(
-    wristPos,
-    headCenterLocal.clone().add(new THREE.Vector3(-0.9, 0.8, -0.4)),
-    0.36,
+  const innerArchMesh = new THREE.Mesh(
+    new THREE.TubeGeometry(innerArchCurve, 48, 0.22, 14, false),
     lampChromeMat,
   );
+  innerArchMesh.castShadow = true;
+  lampGroup.add(innerArchMesh);
 
-  // Soft two-stage cylindrical-to-conical flared matte shade matching image_1f3417d9.png
+  // Soft rounded brass collar sleeves at base & mid-curve (zero sharp edges)
+  const baseCollar = new THREE.Mesh(
+    new THREE.SphereGeometry(0.86, 20, 16),
+    brassMat,
+  );
+  baseCollar.scale.set(1.0, 1.35, 1.0);
+  baseCollar.position.copy(stemStart).add(new THREE.Vector3(0, 0.45, 0));
+  lampGroup.add(baseCollar);
+
+  const elbowSleeve = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.68, 1.4, 10, 18),
+    brassMat,
+  );
+  elbowSleeve.position.copy(elbowSoftPos).add(new THREE.Vector3(0.4, -0.2, 0.2));
+  elbowSleeve.rotation.set(0.18, 0.2, -0.34);
+  lampGroup.add(elbowSleeve);
+
+  // Soft curved power cord routed neatly from lamp base rear into rear desk channel
+  const tailCordCurve = new THREE.CatmullRomCurve3([
+    stemStart.clone().add(new THREE.Vector3(-0.3, 0.2, -0.5)),
+    new THREE.Vector3(-3.8, 1.0, -4.6),
+    new THREE.Vector3(-5.8, 0.18, -9.2),
+    new THREE.Vector3(-6.4, 0.16, -21.5),
+  ]);
+  lampGroup.add(
+    new THREE.Mesh(new THREE.TubeGeometry(tailCordCurve, 22, 0.14, 8, false), lampCordMat),
+  );
+
+  // Target world midpoint (-24.0, 0.5, 16.0) relative to lampGroup (-75.2, 0, -15.5) -> (51.2, 0.5, 31.5)
+  const localAimTarget = new THREE.Vector3(51.2, 0.5, 31.5);
+  const aimDir = new THREE.Vector3().subVectors(localAimTarget, headCenterLocal).normalize();
+
+  // Soft organic curved bell-dome shade (smooth rounded top & gentle flared brim)
   const shadeGroup = new THREE.Group();
   shadeGroup.position.copy(headCenterLocal);
   shadeGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), aimDir);
 
   const shadeProfile = [
-    new THREE.Vector2(0.0, 5.6),
-    new THREE.Vector2(2.05, 5.6),
-    new THREE.Vector2(2.22, 5.35),
-    new THREE.Vector2(2.22, 2.25),
-    new THREE.Vector2(2.45, 1.75),
-    new THREE.Vector2(4.95, -2.55),
-    new THREE.Vector2(5.1, -2.95),
-    new THREE.Vector2(4.85, -3.08),
-    new THREE.Vector2(4.65, -2.85),
-    new THREE.Vector2(2.2, 1.5),
-    new THREE.Vector2(1.9, 2.1),
-    new THREE.Vector2(0.0, 2.1),
+    new THREE.Vector2(0.0, 5.2),
+    new THREE.Vector2(1.4, 5.1),
+    new THREE.Vector2(2.35, 4.35),
+    new THREE.Vector2(2.95, 2.75),
+    new THREE.Vector2(3.75, 0.65),
+    new THREE.Vector2(4.95, -1.75),
+    new THREE.Vector2(5.2, -2.55),
+    new THREE.Vector2(4.95, -2.85),
+    new THREE.Vector2(4.62, -2.65),
+    new THREE.Vector2(3.45, 0.45),
+    new THREE.Vector2(2.3, 2.2),
+    new THREE.Vector2(0.0, 2.5),
   ];
   const shadeMesh = new THREE.Mesh(
-    new THREE.LatheGeometry(shadeProfile, 44),
+    new THREE.LatheGeometry(shadeProfile, 48),
     lampBlackMat,
   );
   shadeMesh.castShadow = true;
@@ -411,37 +260,38 @@ export function buildWorkspaceAccessories(
   // Soft matte cream inner reflector
   const reflectorMat = new THREE.MeshStandardMaterial({
     color: 0xf9f1df,
-    roughness: 0.45,
-    metalness: 0.05,
+    roughness: 0.48,
+    metalness: 0.04,
     side: THREE.DoubleSide,
   });
   const innerReflector = new THREE.Mesh(
-    new THREE.CylinderGeometry(2.05, 4.72, 4.3, 36, 1, true),
+    new THREE.CylinderGeometry(2.35, 4.72, 4.0, 36, 1, true),
     reflectorMat,
   );
-  innerReflector.position.y = -0.65;
+  innerReflector.position.y = -0.45;
   shadeGroup.add(innerReflector);
 
-  // Frosted warm LED bulb disc visible inside the hood mouth
+  // Frosted warm LED bulb dome inside hood mouth (starts off in Light Mode via WorkspaceEngine)
   const lampBulbMat = new THREE.MeshStandardMaterial({
-    color: 0xfff5dc,
+    color: 0xf5f0e6,
     emissive: new THREE.Color(0xffcc73),
-    emissiveIntensity: 2.1,
-    roughness: 0.22,
+    emissiveIntensity: 0,
+    roughness: 0.32,
   });
   const bulbDisc = new THREE.Mesh(
-    new THREE.CylinderGeometry(2.2, 2.55, 0.65, 32),
+    new THREE.SphereGeometry(2.25, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.55),
     lampBulbMat,
   );
-  bulbDisc.position.y = 0.25;
+  bulbDisc.rotation.x = Math.PI;
+  bulbDisc.position.y = 0.75;
   shadeGroup.add(bulbDisc);
 
-  // Subtle volumetric warm light-ray cone projecting from the shade toward keyboard & notebook
+  // Volumetric warm light-ray cone (hidden in Light Mode, glowing softly in Dark Mode)
   const lampBeamMat = new THREE.MeshBasicMaterial({
     map: createLampBeamTexture(),
     color: 0xffd794,
     transparent: true,
-    opacity: 0.05,
+    opacity: 0,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide,
@@ -450,26 +300,16 @@ export function buildWorkspaceAccessories(
     new THREE.CylinderGeometry(4.45, 21.0, 44.0, 36, 1, true),
     lampBeamMat,
   );
-  lightConeMesh.position.y = -24.4;
+  lightConeMesh.position.y = -24.0;
+  lightConeMesh.visible = false;
   shadeGroup.add(lightConeMesh);
-
-  // Looped power cord exiting rear barrel of shade into wrist bracket
-  const headCordCurve = new THREE.CatmullRomCurve3([
-    headCenterLocal.clone().add(new THREE.Vector3(-1.4, 3.2, -0.7)),
-    headCenterLocal.clone().add(new THREE.Vector3(-3.2, 4.6, -1.4)),
-    wristPos.clone().add(new THREE.Vector3(-1.8, 1.5, -0.7)),
-    wristPos.clone().add(new THREE.Vector3(0.2, -0.4, 0.2)),
-  ]);
-  lampGroup.add(
-    new THREE.Mesh(new THREE.TubeGeometry(headCordCurve, 18, 0.14, 8, false), lampCordMat),
-  );
 
   lampGroup.add(shadeGroup);
 
-  // Warm 2700K-3000K SpotLight placed at lamp shade and aimed directly toward keyboard & notebook
+  // Warm 2700K-3000K SpotLight (intensity synced to 0 in Light Mode, warm pool in Dark Mode)
   const lampSpotLight = new THREE.SpotLight(
     0xffd592,
-    980,
+    0,
     330,
     Math.PI / 2.2,
     0.88,
@@ -480,7 +320,8 @@ export function buildWorkspaceAccessories(
     headCenterLocal.y,
     lampGroup.position.z + headCenterLocal.z,
   );
-  lampSpotLight.target.position.set(-27.5, 0.5, 18.0);
+  lampSpotLight.target.position.set(-24.0, 0.5, 16.0);
+  lampSpotLight.visible = false;
   if (enableShadows) {
     lampSpotLight.castShadow = true;
     lampSpotLight.shadow.mapSize.width = 1024;
@@ -490,29 +331,29 @@ export function buildWorkspaceAccessories(
     lampSpotLight.shadow.bias = -0.0005;
   }
 
-  // Warm architectural bounce light preserving walnut, ivory & terracotta warmth in Dark Mode
-  const lampBounceLight = new THREE.PointLight(0xffcb80, 62, 340, 1.35);
+  // Warm architectural bounce light for Dark Mode (intensity 0 in Light Mode)
+  const lampBounceLight = new THREE.PointLight(0xffcb80, 0, 340, 1.35);
   lampBounceLight.position.set(-34, 48, 2);
+  lampBounceLight.visible = false;
 
   const lampProxy = new THREE.Mesh(
-    new THREE.BoxGeometry(20.0, 49.0, 16.0),
+    new THREE.BoxGeometry(20.0, 48.0, 16.0),
     new THREE.MeshBasicMaterial({ visible: false }),
   );
-  lampProxy.position.set(4.5, 24.5, 1.0);
+  lampProxy.position.set(4.5, 24.0, 1.0);
   lampGroup.add(lampProxy);
 
   group.add(lampGroup);
   interactives.push({
     id: 'lamp',
     kind: 'lamp',
-    label: 'Architect Lamp · Theme Switch',
-    sublabel: 'Click to toggle Light / Dark room lighting',
+    label: PORTFOLIO_DATA.hoverLabels.lamp,
     group: lampGroup,
     hitProxies: [lampProxy],
   });
 
   // =========================================================================
-  // 2. OPEN PHYSICAL NOTEBOOK & PEN - "Skills" (x=-51, y=0, z=26, rotY=0.16)
+  // 2. OPEN MATTE BLACK NOTEBOOK & PEN - "Skills" (x=-51, y=0, z=26, rotY=0.16)
   // =========================================================================
   const notebookGroup = new THREE.Group();
   notebookGroup.position.set(-51, 0, 26);
@@ -520,9 +361,9 @@ export function buildWorkspaceAccessories(
   addContactShadow(notebookGroup, contactTex, 36, 24, 0.02, 0.36);
 
   const coverMat = new THREE.MeshStandardMaterial({
-    color: 0xc96f4d,
+    color: 0x18191d,
     roughness: 0.72,
-    metalness: 0.04,
+    metalness: 0.05,
   });
   const coverMesh = new THREE.Mesh(
     new RoundedBoxGeometry(33.0, 0.55, 22.6, 3, 0.24),
@@ -581,7 +422,7 @@ export function buildWorkspaceAccessories(
 
   const ribbon = new THREE.Mesh(
     new THREE.BoxGeometry(0.65, 0.06, 5.2),
-    new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.62 }),
+    new THREE.MeshStandardMaterial({ color: 0xd49b4b, roughness: 0.56 }),
   );
   ribbon.position.set(0.5, 0.58, 12.1);
   ribbon.rotation.y = 0.12;
@@ -639,8 +480,7 @@ export function buildWorkspaceAccessories(
   interactives.push({
     id: 'notebook',
     kind: 'notebook',
-    label: 'Notebook · Skills',
-    sublabel: 'Handwritten technical notes',
+    label: PORTFOLIO_DATA.hoverLabels.notebook,
     group: notebookGroup,
     hitProxies: [notebookProxy],
     getFocusInfo: (): ObjectBoundsInfo => {
@@ -787,10 +627,10 @@ export function buildWorkspaceAccessories(
       id: `note-${note.id}`,
       kind: 'note',
       noteId: note.id,
-      label: note.title,
-      sublabel: `${note.year} · Click to zoom in`,
+      label: `${note.title} — ${note.year}`,
       group: nGroup,
       hitProxies: [noteMesh],
+      hoverLiftCm: 0.85,
       getFocusInfo: (): ObjectBoundsInfo => {
         noteAnchor.updateWorldMatrix(true, false);
         noteAnchor.getWorldPosition(_pos);
@@ -813,10 +653,10 @@ export function buildWorkspaceAccessories(
   interactives.push({
     id: 'board',
     kind: 'board',
-    label: 'Wall Board · Achievements',
-    sublabel: 'Click board, then pick any sticky note',
+    label: PORTFOLIO_DATA.hoverLabels.board,
     group: boardGroup,
     hitProxies: [boardProxy],
+    hoverLiftCm: 0.9,
     getFocusInfo: (): ObjectBoundsInfo => {
       boardAnchor.updateWorldMatrix(true, false);
       boardAnchor.getWorldPosition(_pos);
@@ -834,11 +674,11 @@ export function buildWorkspaceAccessories(
   });
 
   // =========================================================================
-  // 4. CHIBI IRON MAN ON COLLECTIBLE DISPLAY STAND (Front-left: x=-80, y=0, z=32, rotY=0.42)
+  // 4. CHIBI IRON MAN ON COLLECTIBLE DISPLAY STAND (Prominent front-left: x=-79.5, y=0, z=22.0, rotY=0.44)
   // =========================================================================
   const companionGroup = new THREE.Group();
-  companionGroup.position.set(-80, 0, 32);
-  companionGroup.rotation.y = 0.42;
+  companionGroup.position.set(-79.5, 0, 22.0);
+  companionGroup.rotation.y = 0.44;
   addContactShadow(companionGroup, contactTex, 11.2, 11.2, 0.03, 0.36);
 
   const ironRedMat = new THREE.MeshPhysicalMaterial({
@@ -1113,19 +953,18 @@ export function buildWorkspaceAccessories(
   interactives.push({
     id: 'companion',
     kind: 'companion',
-    label: 'Iron Man · Collectible Figure',
-    sublabel: 'Click for a wave & fun fact',
+    label: PORTFOLIO_DATA.hoverLabels.companion,
     group: companionGroup,
     hitProxies: [companionProxy],
   });
 
   // =========================================================================
   // 5. REALISTIC RIBBED DESERT CACTUS IN MATTE WHITE CERAMIC POT
-  //    x=-81, y=0, z=12.5 (Mid-left zone in front of lamp, dark speckled sand & spines)
+  //    x=60.5, y=0, z=34.5 (Unobstructed foreground right spot clear of Tablet & Phone)
   // =========================================================================
   const cactusGroup = new THREE.Group();
-  cactusGroup.position.set(-81, 0, 12.5);
-  cactusGroup.rotation.y = 0.28;
+  cactusGroup.position.set(60.5, 0, 34.5);
+  cactusGroup.rotation.y = -0.22;
   addContactShadow(cactusGroup, contactTex, 9.6, 9.6, 0.03, 0.34);
 
   // Matte off-white minimalist ceramic planter pot matching image_fdbd83e8.png
@@ -1407,18 +1246,17 @@ export function buildWorkspaceAccessories(
   interactives.push({
     id: 'cactus',
     kind: 'cactus',
-    label: 'Desk Cactus · Personality',
-    sublabel: 'Click for my low-maintenance motto',
+    label: PORTFOLIO_DATA.hoverLabels.cactus,
     group: cactusGroup,
     hitProxies: [cactusProxy, cactusPotBody, mainTrunk],
   });
 
   // =========================================================================
   // 6. WIRELESS OVER-EAR HEADPHONES ON ARCHED STAND - "Audio"
-  //    x=76, y=0, z=23, rotY=-0.48 (Interactive click toggles ambient sound)
+  //    x=78.5, y=0, z=22.5, rotY=-0.48 (Interactive click toggles ambient sound)
   // =========================================================================
   const hpGroup = new THREE.Group();
-  hpGroup.position.set(76, 0, 23);
+  hpGroup.position.set(78.5, 0, 22.5);
   hpGroup.rotation.y = -0.48;
   addContactShadow(hpGroup, contactTex, 14.5, 14.5, 0.03, 0.36);
 
@@ -1563,8 +1401,7 @@ export function buildWorkspaceAccessories(
   interactives.push({
     id: 'headphones',
     kind: 'headphones',
-    label: 'Studio Headphones · Audio',
-    sublabel: 'Click to toggle ambient studio audio',
+    label: PORTFOLIO_DATA.hoverLabels.headphones,
     group: hpGroup,
     hitProxies: [hpProxy],
   });
@@ -1661,8 +1498,7 @@ export function buildWorkspaceAccessories(
   interactives.push({
     id: 'mug',
     kind: 'mug',
-    label: 'Black Coffee · "S" Mug',
-    sublabel: 'Click to lift & take a sip',
+    label: PORTFOLIO_DATA.hoverLabels.mug,
     group: mugGroup,
     hitProxies: [mugProxy, mugMesh, coffeeSurface],
   });
@@ -1703,10 +1539,18 @@ export function buildWorkspaceAccessories(
   return {
     group,
     interactives,
+    lampGroup,
+    notebookGroup,
+    boardGroup,
+    companionGroup,
+    cactusGroup,
+    hpGroup,
+    mugGroup,
     lampSpotLight,
     lampBounceLight,
     lampBulbMat,
     lampBeamMat,
+    lampLightConeMesh: lightConeMesh,
     lampSwitchCap,
     companionRightArmPivot,
     companionHeadPivot,

@@ -36,12 +36,12 @@ export interface DeskBoundsConstraints {
 }
 
 export const DEFAULT_OVERVIEW_CONSTRAINTS: DeskBoundsConstraints = {
-  minZoomDistance: 134,
-  maxZoomDistance: 236,
-  minCameraY: 36,
-  maxCameraY: 112,
-  boundsMin: { x: -34, y: 36, z: -12 },
-  boundsMax: { x: 64, y: 112, z: 232 },
+  minZoomDistance: 106,
+  maxZoomDistance: 215,
+  minCameraY: 42,
+  maxCameraY: 120,
+  boundsMin: { x: -24, y: 42, z: -12 },
+  boundsMax: { x: 64, y: 120, z: 215 },
 };
 
 export function vec3Length(v: Vec3): number {
@@ -125,32 +125,32 @@ export function computeObjectFocusPose(
 export function getOverviewConstraints(aspect: number): DeskBoundsConstraints {
   if (aspect < 0.9) {
     return {
-      minZoomDistance: 142,
-      maxZoomDistance: 315,
-      minCameraY: 36,
+      minZoomDistance: 132,
+      maxZoomDistance: 270,
+      minCameraY: 42,
       maxCameraY: 132,
-      boundsMin: { x: -65, y: 36, z: -12 },
-      boundsMax: { x: 75, y: 132, z: 310 },
+      boundsMin: { x: -45, y: 42, z: -12 },
+      boundsMax: { x: 70, y: 132, z: 265 },
     };
   }
   return DEFAULT_OVERVIEW_CONSTRAINTS;
 }
 
 /**
- * Computes default overview pose tailored to desktop vs narrow mobile aspect ratios
- * so the desk is the clear primary subject while keeping full tabletop, legs, drawers, and accessories in frame.
+ * Computes default overview pose tailored to desktop vs narrow mobile aspect ratios:
+ * zoomed in closer and elevated so most of the side bed is ignored and the upper desk setup + devices fill the frame cleanly.
  */
 export function computeOverviewPose(aspect: number): CameraPose {
   const isNarrow = aspect < 0.9;
   if (isNarrow) {
     return {
-      position: { x: 1, y: 98, z: 250 },
-      target: { x: 1, y: 4, z: -8 },
+      position: { x: 8, y: 110, z: 212 },
+      target: { x: 4, y: 10, z: -10 },
     };
   }
   return {
-    position: { x: 1, y: 52, z: 185 },
-    target: { x: 0, y: -3, z: -5 },
+    position: { x: 2, y: 76, z: 146 },
+    target: { x: 0, y: 10, z: -12 },
   };
 }
 

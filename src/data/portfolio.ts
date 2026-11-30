@@ -17,6 +17,7 @@ export interface ProjectItem {
   duration: string;
   category: 'AI & Agents' | 'Full-Stack' | 'Data & Systems';
   accent: string;
+  thumbnail: string;
   description: string;
   problem: string;
   features: string[];
@@ -89,6 +90,36 @@ export interface DeviceSpecInfo {
 }
 
 export const PORTFOLIO_DATA = {
+  loadingScreen: {
+    headline: 'PRANAY SAKETH',
+    subtitle: 'LOADING EXPERIENCE...',
+  },
+  header: {
+    eyebrow: 'INTERACTIVE 3D DEVELOPER WORKSPACE',
+    availability: 'Open to Software & AI Engineering Roles',
+    hint: 'Click any device, sticky note, or accessory to inspect',
+  },
+  hoverLabels: {
+    monitor: 'Monitor — About Me',
+    laptop: 'Laptop — Projects',
+    tablet: 'Tablet — Resume',
+    phone: 'Mobile — Contact',
+    notebook: 'Notebook — Skills',
+    board: 'Wall Board — Achievements',
+    cpu: 'PC Tower — System Specs',
+    lamp: 'Desk Lamp — Light / Dark',
+    headphones: 'Headphones — Studio Audio',
+    mug: 'Coffee Mug — Take a Sip',
+    companion: 'Iron Man — Desk Buddy',
+    cactus: 'Cactus — Philosophy',
+    bin: 'Trash Bin — Easter Egg',
+  },
+  hud: {
+    backToDesk: 'Back to Desk',
+    binLabel: 'Empty Trash Can',
+    binEasterEgg: '“I never make mistakes”',
+    boardHint: 'Click any sticky note or use the arrows below to browse',
+  },
   personal: {
     name: 'Dussa Pranay Saketh',
     shortName: 'Pranay Saketh',
@@ -117,7 +148,9 @@ export const PORTFOLIO_DATA = {
     notebookRightHeader: 'AI, Data & Foundations',
     notebookFootnote: '“Measure twice, architect once, iterate with purpose.”',
     documentsFolderPath: '/Documents/Portfolio',
-    resumeFileName: 'Dussa_Pranay_Saketh_Resume.html',
+    resumeFileName: 'RESUME_SAKETH.html',
+    resumePdfName: 'RESUME_SAKETH.pdf',
+    resumePdfPath: '/documents/Resume/RESUME_SAKETH.pdf',
   },
   systemSpecs: {
     workstationName: 'Studio PC',
@@ -253,12 +286,12 @@ export const PORTFOLIO_DATA = {
   documents: [
     {
       id: 'resume-pdf',
-      title: 'Dussa_Pranay_Saketh_Resume.pdf',
+      title: 'RESUME_SAKETH.pdf',
       label: 'Resume · AI Full Stack Developer',
       kind: 'Resume PDF',
       updated: '2026',
       pages: 1,
-      size: '142 KB',
+      size: '95 KB',
       summary:
         'Complete academic, experience, project, skills, and achievement curriculum vitae.',
     },
@@ -342,6 +375,7 @@ export const PORTFOLIO_DATA = {
       duration: '2026',
       category: 'Full-Stack',
       accent: '#2563EB',
+      thumbnail: '/thumbnails/GRIT.png',
       description:
         'A focused interview readiness hub organizing DSA, system design, and behavioral rounds into structured practice tracks with topic mastery tracking.',
       problem:
@@ -369,6 +403,7 @@ export const PORTFOLIO_DATA = {
       duration: 'Jun 2026 - Present',
       category: 'AI & Agents',
       accent: '#D97706',
+      thumbnail: '/thumbnails/resume_enhancer.jpg',
       description:
         "An AI-powered resume platform that generates professional resumes, analyzes existing PDFs, and provides ATS-focused recommendations using Google's Gemini AI.",
       problem:
@@ -397,6 +432,7 @@ export const PORTFOLIO_DATA = {
       duration: 'May 2026 - Present',
       category: 'Full-Stack',
       accent: '#059669',
+      thumbnail: '/thumbnails/Worknix.jpg',
       description:
         'An enhanced fork of Worknix featuring improved job discovery, filtering, and administrative workflows for private and government job listings.',
       problem:
@@ -425,6 +461,7 @@ export const PORTFOLIO_DATA = {
       duration: 'Dec 2025 - Jan 2026',
       category: 'AI & Agents',
       accent: '#7C3AED',
+      thumbnail: '/thumbnails/multiagentsystem.jpeg',
       description:
         'An orchestrated multi-agent platform that routes customer queries through specialized AI agents, with semantic retrieval and a real-time operations dashboard.',
       problem:
@@ -453,6 +490,7 @@ export const PORTFOLIO_DATA = {
       duration: 'Jul 2026 - Present',
       category: 'AI & Agents',
       accent: '#0284C7',
+      thumbnail: '/thumbnails/Friday.jpg',
       description:
         'A modular agentic AI assistant featuring a Planner -> Executor -> Feedback architecture capable of reasoning, searching, code execution, image generation, and voice interaction.',
       problem:
@@ -481,6 +519,7 @@ export const PORTFOLIO_DATA = {
       duration: 'Jul 2026 - Present',
       category: 'Data & Systems',
       accent: '#0D9488',
+      thumbnail: '/thumbnails/Stockpulse.avif',
       description:
         'An end-to-end ETL platform that collects, processes, stores, and visualizes Indian stock market data with scalable pipelines and real-time analytics.',
       problem:
@@ -518,6 +557,7 @@ export const PORTFOLIO_DATA = {
       duration: 'Mar 2025 - Jul 2025',
       category: 'Full-Stack',
       accent: '#E11D48',
+      thumbnail: '/thumbnails/odyssey.jpg',
       description:
         'A secure travel journaling platform where users capture trips, photos, and memories with a performant full-stack architecture.',
       problem:
@@ -546,6 +586,7 @@ export const PORTFOLIO_DATA = {
       duration: 'Sep 2025 - Feb 2026',
       category: 'AI & Agents',
       accent: '#4F46E5',
+      thumbnail: '/thumbnails/fakenewsdetection.jpg',
       description:
         'A hybrid verification system that combines fine-tuned language models with evidence retrieval to assess news credibility.',
       problem:

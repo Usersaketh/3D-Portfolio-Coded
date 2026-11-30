@@ -120,12 +120,19 @@ test('focus labels include workstation cpu and empty trash bin', () => {
   assert.equal(getFocusLabel('bin'), 'Trash Bin · Empty');
 });
 
-test('overview pose frames trash can and max zoom-in keeps complete desk without bed', () => {
+test('overview pose zooms closer and elevated to focus desk over bed', () => {
   const overview = computeOverviewPose(16 / 10);
   const overviewDist = vec3Distance(overview.position, overview.target);
-  assert.ok(overviewDist >= 190, `Expected overview distance >= 190, got ${overviewDist}`);
   assert.ok(
-    DEFAULT_OVERVIEW_CONSTRAINTS.minZoomDistance >= 130,
-    `Expected minZoomDistance >= 130 to frame complete desk, got ${DEFAULT_OVERVIEW_CONSTRAINTS.minZoomDistance}`,
+    overviewDist >= 140 && overviewDist <= 185,
+    `Expected tighter elevated overview distance in [140..185], got ${overviewDist}`,
+  );
+  assert.ok(
+    overview.position.y >= 65 && overview.target.x >= 0,
+    `Expected camera elevated and centered away from bed, got y=${overview.position.y}, targetX=${overview.target.x}`,
+  );
+  assert.ok(
+    DEFAULT_OVERVIEW_CONSTRAINTS.minZoomDistance >= 100,
+    `Expected minZoomDistance >= 100 to prevent desk clipping, got ${DEFAULT_OVERVIEW_CONSTRAINTS.minZoomDistance}`,
   );
 });
