@@ -1,0 +1,190 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length 2132 >>
+stream
+BT
+/F1 18 Tf
+1 0 0 1 54 755 Tm
+(DUSSA PRANAY SAKETH) Tj
+/F2 10.5 Tf
+1 0 0 1 54 733 Tm
+(AI Full Stack Developer | Khammam, Telangana, India) Tj
+/F2 9.5 Tf
+1 0 0 1 54 718 Tm
+(Email: sakethdussa1234@gmail.com | Phone: +91 9398085750) Tj
+/F2 9.5 Tf
+1 0 0 1 54 705 Tm
+(Web: https://sakethdev.vercel.app | GitHub: github.com/Usersaketh | LinkedIn: linkedin.com/in/saketh190705) Tj
+/F1 12 Tf
+1 0 0 1 54 683 Tm
+(SUMMARY) Tj
+/F2 10 Tf
+1 0 0 1 54 667 Tm
+(Computer Science graduate specialized in full-stack development with strong backend foundations) Tj
+/F2 10 Tf
+1 0 0 1 54 653 Tm
+(and practical experience in frontend systems and AI-driven applications. Focused on clean) Tj
+/F2 10 Tf
+1 0 0 1 54 639 Tm
+(architecture, performance, and delivering user-centric products.) Tj
+/F1 12 Tf
+1 0 0 1 54 619 Tm
+(EDUCATION) Tj
+/F1 10 Tf
+1 0 0 1 54 603 Tm
+(B.Tech in Computer Science & Engineering \(AI & ML\)  \(Oct 2022 - May 2026\)) Tj
+/F2 10 Tf
+1 0 0 1 54 589 Tm
+(Kakatiya Institute of Technology & Science, Warangal  |  CGPA: 9.08 / 10) Tj
+/F1 12 Tf
+1 0 0 1 54 569 Tm
+(EXPERIENCE) Tj
+/F1 10 Tf
+1 0 0 1 54 553 Tm
+(GreenThicks — Tech Collaborator \(Startup MVP\)  \(Apr 2025 - Jun 2025\)) Tj
+/F2 9.5 Tf
+1 0 0 1 54 539 Tm
+(- Developed scalable REST APIs using Node.js and Express.js.) Tj
+/F2 9.5 Tf
+1 0 0 1 54 526 Tm
+(- Integrated frontend and backend modules for seamless communication.) Tj
+/F2 9.5 Tf
+1 0 0 1 54 513 Tm
+(- Designed efficient MongoDB data models for production MVP delivery.) Tj
+/F1 12 Tf
+1 0 0 1 54 493 Tm
+(TECHNICAL SKILLS) Tj
+/F2 9.5 Tf
+1 0 0 1 54 477 Tm
+(Languages: Java, Python, JavaScript, TypeScript, SQL) Tj
+/F2 9.5 Tf
+1 0 0 1 54 464 Tm
+(Frontend: React, Next.js, TypeScript, HTML5, CSS3, Tailwind CSS) Tj
+/F2 9.5 Tf
+1 0 0 1 54 451 Tm
+(Backend: Spring Boot, Node.js, Express, FastAPI, REST APIs, Microservices) Tj
+/F2 9.5 Tf
+1 0 0 1 54 438 Tm
+(Databases: MySQL, PostgreSQL, MongoDB, Supabase) Tj
+/F2 9.5 Tf
+1 0 0 1 54 425 Tm
+(AI & ML: PyTorch, Transformers \(DeBERTa-v3\), FAISS, LangGraph, RAG, Gemini AI, Groq) Tj
+/F2 9.5 Tf
+1 0 0 1 54 412 Tm
+(Tools: Git, GitHub, Docker, Postman, Chrome DevTools, CI/CD Workflows) Tj
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 2600 >>
+stream
+BT
+/F1 12 Tf
+1 0 0 1 54 755 Tm
+(DUSSA PRANAY SAKETH — SELECTED PROJECTS & ACHIEVEMENTS \(PAGE 2\)) Tj
+/F1 12 Tf
+1 0 0 1 54 733 Tm
+(SELECTED PROJECTS) Tj
+/F1 10 Tf
+1 0 0 1 54 717 Tm
+(1. GRIT Interview Hub \(2026\) — Structured Technical Interview Prep Platform) Tj
+/F2 9.5 Tf
+1 0 0 1 54 704 Tm
+(   Curated DSA, System Design & Core CS round tracks with React, TypeScript & Node.js.) Tj
+/F1 10 Tf
+1 0 0 1 54 688 Tm
+(2. ResumeGPT \(Jun 2026 - Present\) — AI Resume Builder & ATS Optimizer) Tj
+/F2 9.5 Tf
+1 0 0 1 54 675 Tm
+(   Gemini AI resume scoring, multi-template builder & PDF parsing \(Next.js, TypeScript\).) Tj
+/F1 10 Tf
+1 0 0 1 54 659 Tm
+(3. Worknix \(May 2026 - Present\) — Job Listings & Career Portal) Tj
+/F2 9.5 Tf
+1 0 0 1 54 646 Tm
+(   Private & government job discovery with admin workflows \(React, TypeScript, Supabase\).) Tj
+/F1 10 Tf
+1 0 0 1 54 630 Tm
+(4. MAS \(Dec 2025 - Jan 2026\) — Multi-Agent Customer Query System) Tj
+/F2 9.5 Tf
+1 0 0 1 54 617 Tm
+(   LangGraph + FAISS semantic retrieval with real-time FastAPI + React dashboard.) Tj
+/F1 10 Tf
+1 0 0 1 54 601 Tm
+(5. F.R.I.D.A.Y \(Jul 2026 - Present\) — Autonomous Agentic AI Assistant) Tj
+/F2 9.5 Tf
+1 0 0 1 54 588 Tm
+(   Planner-Executor loop with AsyncIO tools, vector memory & Python sandbox.) Tj
+/F1 10 Tf
+1 0 0 1 54 572 Tm
+(6. StockPulse \(Jul 2026 - Present\) — Enterprise Stock Market ETL Platform) Tj
+/F2 9.5 Tf
+1 0 0 1 54 559 Tm
+(   NSE/BSE ETL pipeline for 63+ companies across 10 sectors \(Python, PostgreSQL, Streamlit\).) Tj
+/F1 10 Tf
+1 0 0 1 54 543 Tm
+(7. Odyssey \(Mar 2025 - Jul 2025\) — Full-Stack Travel Journal Platform) Tj
+/F2 9.5 Tf
+1 0 0 1 54 530 Tm
+(   JWT-secured Spring Boot REST APIs, indexed MySQL, React & Docker.) Tj
+/F1 10 Tf
+1 0 0 1 54 514 Tm
+(8. Hybrid Fake News Detection \(Sep 2025 - Feb 2026\) — AI Hybrid Verification System) Tj
+/F2 9.5 Tf
+1 0 0 1 54 501 Tm
+(   Fine-tuned DeBERTa-v3 achieving 88.87% accuracy with evidence retrieval \(PyTorch, Flask\).) Tj
+/F1 12 Tf
+1 0 0 1 54 479 Tm
+(ACHIEVEMENTS, PUBLICATIONS & CERTIFICATIONS) Tj
+/F2 9.5 Tf
+1 0 0 1 54 463 Tm
+(- STACKATHON 2025 \(1st Place\): Winner at Intra-college Hackathon.) Tj
+/F2 9.5 Tf
+1 0 0 1 54 449 Tm
+(- OnePlus Student Research Challenge & Bug Bounty Recognition \(2025\).) Tj
+/F2 9.5 Tf
+1 0 0 1 54 435 Tm
+(- Oracle Certified Foundations Associate \(2025\).) Tj
+/F2 9.5 Tf
+1 0 0 1 54 421 Tm
+(- ICRISD 2026 Research Paper Acceptance: Hybrid AI Fake News Detection \(88.87% accuracy\).) Tj
+/F2 9.5 Tf
+1 0 0 1 54 407 Tm
+(- Nanogram Game: Shipped AI-developed puzzle game with 75,000+ plays and 500+ saves.) Tj
+ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000196 00000 n 
+0000000266 00000 n 
+0000002450 00000 n 
+0000002586 00000 n 
+0000005238 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R >>
+startxref
+5374
+%%EOF

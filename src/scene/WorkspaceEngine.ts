@@ -35,6 +35,7 @@ export interface WorkspaceEngineCallbacks {
   onSelectObject: (kind: InteractiveKind, noteId?: string) => void;
   onHoverChange: (hover: HoverPayload | null) => void;
   onCompanionScreenPos: (pos: CompanionScreenPos) => void;
+  onCactusScreenPos: (pos: CompanionScreenPos) => void;
 }
 
 export interface ScreenMountElements {
@@ -50,18 +51,18 @@ const _quat = new THREE.Quaternion();
 const _ndc = new THREE.Vector2();
 const _deskPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
-const _lightBg = new THREE.Color(0xece5d8);
-const _darkBg = new THREE.Color(0x0b0e14);
-const _lightWall = new THREE.Color(0xece4d6);
-const _darkWall = new THREE.Color(0x151922);
-const _lightFloor = new THREE.Color(0xd9d1c5);
-const _darkFloor = new THREE.Color(0x0e1218);
-const _hemiSkyLight = new THREE.Color(0xf8f6f0);
-const _hemiSkyDark = new THREE.Color(0x3b4d70);
-const _hemiGroundLight = new THREE.Color(0xd2c4ae);
-const _hemiGroundDark = new THREE.Color(0x090c12);
-const _keyLightCol = new THREE.Color(0xfff4e4);
-const _keyDarkCol = new THREE.Color(0x6d8cc2);
+const _lightBg = new THREE.Color(0xf4efe6);
+const _darkBg = new THREE.Color(0x1b2029);
+const _lightWall = new THREE.Color(0xf1ece2);
+const _darkWall = new THREE.Color(0x4e5768);
+const _lightFloor = new THREE.Color(0xbda98f);
+const _darkFloor = new THREE.Color(0x363432);
+const _hemiSkyLight = new THREE.Color(0xfffbf4);
+const _hemiSkyDark = new THREE.Color(0x64789c);
+const _hemiGroundLight = new THREE.Color(0xdcd3c4);
+const _hemiGroundDark = new THREE.Color(0x23262e);
+const _keyLightCol = new THREE.Color(0xfff5e4);
+const _keyDarkCol = new THREE.Color(0x7c98c8);
 
 function detectSoftwareWebGL(): boolean {
   try {
@@ -109,9 +110,11 @@ export class WorkspaceEngine {
   private screenEls: ScreenMountElements;
 
   private focusedTarget: FocusTarget = 'overview';
+  private focusedNoteId: string | null = null;
   private isLampOn = true;
   private themeMix = 1; // 1 = Light room, 0 = Dark room + spotlight focus
   private targetThemeMix = 1;
+  private binPullMix = 0; // 0 = under desk, 1 = slid out to show bottom interior
 
   private activeCameraGoal: CameraPose | null = null;
   private userInterruptedTransition = false;
@@ -119,8 +122,13 @@ export class WorkspaceEngine {
   private lastHoverCheck = 0;
 
   private waveProgress = -1;
-  private binBounceProgress = -1;
+  private cactusBounceProgress = -1;
   private blinkTimer = 0;
+  private coffeeFill = 1.0;
+  private coffeeTargetFill = 1.0;
+  private coffeeRefillDelay = 0;
+  private mugSipProgress = -1;
+  private mugSipDrained = false;
   private pointerDownPos = { x: 0, y: 0 };
 
   private frameId = 0;
@@ -168,7 +176,7 @@ export class WorkspaceEngine {
     );
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.96;
+    this.renderer.toneMappingExposure = 1.0;
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.domElement.style.display = 'block';
@@ -189,10 +197,10 @@ export class WorkspaceEngine {
     this.scene.environment = this.envRT.texture;
     pmrem.dispose();
 
-    this.hemiLight = new THREE.HemisphereLight(0xf8f6f0, 0xd2c4ae, 0.92);
+    this.hemiLight = new THREE.HemisphereLight(0xfffbf4, 0xdcd3c4, 1.05);
     this.scene.add(this.hemiLight);
 
-    this.keyLight = new THREE.DirectionalLight(0xfff4e4, 1.15);
+    this.keyLight = new THREE.DirectionalLight(0xfff5e4, 1.0);
     this.keyLight.position.set(68, 120, 82);
     if (!this.isSoftwareGl) {
       this.keyLight.castShadow = true;
@@ -209,7 +217,7 @@ export class WorkspaceEngine {
     }
     this.scene.add(this.keyLight);
 
-    this.rimLight = new THREE.DirectionalLight(0xa5c4ff, 0.52);
+    this.rimLight = new THREE.DirectionalLight(0xc8dcff, 0.42);
     this.rimLight.position.set(-75, 60, -70);
     this.scene.add(this.rimLight);
 
@@ -228,6 +236,7 @@ export class WorkspaceEngine {
     this.scene.add(this.accessories.group);
     this.scene.add(this.accessories.lampSpotLight);
     this.scene.add(this.accessories.lampSpotLight.target);
+    this.scene.add(this.accessories.lampBounceLight);
 
     this.interactives = [
       ...this.envMaterials.interactives,
@@ -240,21 +249,21 @@ export class WorkspaceEngine {
       });
     });
 
-    // Attach CSS3DObject screens directly onto their 3D anchors
+    // Attach 2x HiDPI CSS3DObject screens directly onto their 3D anchors
     this.monitorCssObj = new CSS3DObject(screenEls.monitorEl);
-    this.monitorCssObj.scale.setScalar(0.068); // 900px * 0.068 = 61.2 cm
+    this.monitorCssObj.scale.setScalar(0.034); // 1800px * 0.034 = 61.2 cm
     this.devices.monitorScreenAnchor.add(this.monitorCssObj);
 
     this.laptopCssObj = new CSS3DObject(screenEls.laptopEl);
-    this.laptopCssObj.scale.setScalar(0.05); // 636px * 0.05 = 31.8 cm
+    this.laptopCssObj.scale.setScalar(0.025); // 1272px * 0.025 = 31.8 cm
     this.devices.laptopScreenAnchor.add(this.laptopCssObj);
 
     this.tabletCssObj = new CSS3DObject(screenEls.tabletEl);
-    this.tabletCssObj.scale.setScalar(0.037); // 640px * 0.037 = 23.68 cm
+    this.tabletCssObj.scale.setScalar(0.0185); // 1280px * 0.0185 = 23.68 cm
     this.devices.tabletScreenAnchor.add(this.tabletCssObj);
 
     this.phoneCssObj = new CSS3DObject(screenEls.phoneEl);
-    this.phoneCssObj.scale.setScalar(0.0252); // 280px * 0.0252 = 7.056 cm
+    this.phoneCssObj.scale.setScalar(0.0126); // 560px * 0.0126 = 7.056 cm
     this.devices.phoneScreenAnchor.add(this.phoneCssObj);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -264,11 +273,11 @@ export class WorkspaceEngine {
       initialPose.target.z,
     );
     this.controls.enableDamping = !this.isSoftwareGl;
-    this.controls.dampingFactor = 0.07;
+    this.controls.dampingFactor = 0.065;
     this.controls.enablePan = false;
     this.controls.enableZoom = false;
-    this.controls.minPolarAngle = 0.25;
-    this.controls.maxPolarAngle = Math.PI / 2 - 0.16;
+    this.controls.minPolarAngle = 0.85;
+    this.controls.maxPolarAngle = 1.36;
     this.controls.minAzimuthAngle = -Math.PI / 5.5;
     this.controls.maxAzimuthAngle = Math.PI / 5.5;
     this.controls.rotateSpeed = 0.62;
@@ -323,7 +332,12 @@ export class WorkspaceEngine {
 
   private raycastInteractives(): InteractiveRegistration | null {
     this.raycaster.setFromCamera(_ndc, this.camera);
-    const proxies = Array.from(this.hitProxyToInteractive.keys());
+    const proxies =
+      this.focusedTarget === 'board'
+        ? this.interactives
+            .filter((i) => i.kind === 'note')
+            .flatMap((i) => i.hitProxies)
+        : Array.from(this.hitProxyToInteractive.keys());
     const hits = this.raycaster.intersectObjects(proxies, false);
     if (hits.length === 0) return null;
     return this.hitProxyToInteractive.get(hits[0].object) ?? null;
@@ -347,6 +361,8 @@ export class WorkspaceEngine {
     // While focused on an object, keep focus locked (except inspecting sticky notes on board)
     if (this.focusedTarget === 'board') {
       if (hit.kind === 'note') {
+        this.hoveredId = null;
+        this.callbacks.onHoverChange(null);
         this.callbacks.onSelectObject(hit.kind, hit.noteId);
       }
       return;
@@ -356,6 +372,8 @@ export class WorkspaceEngine {
       return;
     }
 
+    this.hoveredId = null;
+    this.callbacks.onHoverChange(null);
     this.callbacks.onSelectObject(hit.kind, hit.noteId);
   };
 
@@ -378,7 +396,12 @@ export class WorkspaceEngine {
     this.updateNdcFromClient(e.clientX, e.clientY);
     const hit = this.raycastInteractives();
 
-    if (hit && (this.focusedTarget === 'overview' || hit.kind === 'note')) {
+    const showHover =
+      hit &&
+      (this.focusedTarget === 'overview' ||
+        (hit.kind === 'note' && hit.noteId !== this.focusedNoteId));
+
+    if (showHover && hit) {
       this.renderer.domElement.style.cursor = 'pointer';
       if (this.hoveredId !== hit.id) {
         this.hoveredId = hit.id;
@@ -490,12 +513,17 @@ export class WorkspaceEngine {
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
     this.cssRenderer.setSize(width, height);
-    this.focusTarget(this.focusedTarget);
+    this.focusTarget(this.focusedTarget, this.focusedNoteId);
   };
 
-  public focusTarget(target: FocusTarget) {
+  public focusTarget(target: FocusTarget, noteId?: string | null) {
     this.focusedTarget = target;
+    this.focusedNoteId = target === 'board' ? (noteId ?? null) : null;
     this.userInterruptedTransition = false;
+    this.hoveredId = null;
+    this.callbacks.onHoverChange(null);
+    this.renderer.domElement.style.cursor =
+      target === 'overview' ? 'grab' : 'default';
     this.updateScreenInteractivity();
 
     const aspect = this.camera.aspect;
@@ -504,8 +532,8 @@ export class WorkspaceEngine {
       this.activeCameraGoal = computeOverviewPose(aspect);
       this.controls.minAzimuthAngle = -Math.PI / 5.5;
       this.controls.maxAzimuthAngle = Math.PI / 5.5;
-      this.controls.minPolarAngle = 0.25;
-      this.controls.maxPolarAngle = Math.PI / 2 - 0.16;
+      this.controls.minPolarAngle = 0.85;
+      this.controls.maxPolarAngle = 1.36;
     } else {
       // Lock camera framing while inspecting an interactive object
       this.controls.enabled = false;
@@ -513,7 +541,11 @@ export class WorkspaceEngine {
       this.controls.maxAzimuthAngle = Infinity;
       this.controls.minPolarAngle = 0.05;
       this.controls.maxPolarAngle = Math.PI - 0.05;
-      const reg = this.interactives.find((i) => i.kind === target);
+      const reg =
+        target === 'board' && this.focusedNoteId
+          ? this.interactives.find((i) => i.id === `note-${this.focusedNoteId}`) ??
+            this.interactives.find((i) => i.kind === target)
+          : this.interactives.find((i) => i.kind === target);
       if (reg?.getFocusInfo) {
         const info = reg.getFocusInfo();
         this.activeCameraGoal = computeObjectFocusPose(
@@ -523,19 +555,22 @@ export class WorkspaceEngine {
         );
       }
     }
+    this.syncThemeValues();
     this.requestRender();
   }
 
   public resetCamera() {
     this.focusedTarget = 'overview';
+    this.focusedNoteId = null;
     this.controls.enabled = true;
     this.userInterruptedTransition = false;
     this.activeCameraGoal = computeOverviewPose(this.camera.aspect);
     this.controls.minAzimuthAngle = -Math.PI / 5.5;
     this.controls.maxAzimuthAngle = Math.PI / 5.5;
-    this.controls.minPolarAngle = 0.25;
-    this.controls.maxPolarAngle = Math.PI / 2 - 0.16;
+    this.controls.minPolarAngle = 0.85;
+    this.controls.maxPolarAngle = 1.36;
     this.updateScreenInteractivity();
+    this.syncThemeValues();
     this.requestRender();
   }
 
@@ -576,8 +611,17 @@ export class WorkspaceEngine {
     this.requestRender();
   }
 
-  public triggerBinBounce() {
-    this.binBounceProgress = 0;
+  public triggerCactusBounce() {
+    this.cactusBounceProgress = 0;
+    this.requestRender();
+  }
+
+  public triggerCoffeeSip() {
+    if (this.mugSipProgress >= 0 || this.coffeeTargetFill <= 0.02) {
+      return;
+    }
+    this.mugSipProgress = 0;
+    this.mugSipDrained = false;
     this.requestRender();
   }
 
@@ -589,6 +633,20 @@ export class WorkspaceEngine {
     const h = this.container.clientHeight || window.innerHeight;
     const visible = _v3A.z > -1 && _v3A.z < 1;
     this.callbacks.onCompanionScreenPos({
+      x: ((_v3A.x + 1) / 2) * w,
+      y: ((-_v3A.y + 1) / 2) * h,
+      visible,
+    });
+  }
+
+  private updateCactusScreenProjection() {
+    this.accessories.cactusAnchor.updateWorldMatrix(true, false);
+    this.accessories.cactusAnchor.getWorldPosition(_v3A);
+    _v3A.project(this.camera);
+    const w = this.container.clientWidth || window.innerWidth;
+    const h = this.container.clientHeight || window.innerHeight;
+    const visible = _v3A.z > -1 && _v3A.z < 1;
+    this.callbacks.onCactusScreenPos({
       x: ((_v3A.x + 1) / 2) * w,
       y: ((-_v3A.y + 1) / 2) * h,
       visible,
@@ -615,7 +673,7 @@ export class WorkspaceEngine {
       this.syncThemeValues();
       return false;
     }
-    const lambda = this.isSoftwareGl ? 36 : 9.5;
+    const lambda = this.isSoftwareGl ? 6.5 : 4.8;
     this.themeMix = THREE.MathUtils.damp(
       this.themeMix,
       this.targetThemeMix,
@@ -627,8 +685,8 @@ export class WorkspaceEngine {
   }
 
   private syncThemeValues() {
-    // t = 1: Light Mode (Room lighting ON, bright warm room, subtle desk lamp accent)
-    // t = 0: Dark Mode (Room lighting OFF/dim, desk lamp spotlight becomes primary warm key)
+    // t = 1: Light Mode (Bright studio lighting matching reference)
+    // t = 0: Dark Mode (Room lighting dim, desk lamp spotlight becomes primary warm key)
     const t = this.themeMix;
 
     if (this.scene.background instanceof THREE.Color) {
@@ -638,50 +696,71 @@ export class WorkspaceEngine {
       this.scene.fog.color.lerpColors(_darkBg, _lightBg, t);
     }
 
-    this.scene.environmentIntensity = THREE.MathUtils.lerp(0.18, 0.9, t);
+    this.scene.environmentIntensity = THREE.MathUtils.lerp(0.36, 0.92, t);
 
     this.envMaterials.wallMaterial.color.lerpColors(_darkWall, _lightWall, t);
     this.envMaterials.floorMaterial.color.lerpColors(_darkFloor, _lightFloor, t);
 
     this.hemiLight.color.lerpColors(_hemiSkyDark, _hemiSkyLight, t);
     this.hemiLight.groundColor.lerpColors(_hemiGroundDark, _hemiGroundLight, t);
-    this.hemiLight.intensity = THREE.MathUtils.lerp(0.16, 0.92, t);
+    this.hemiLight.intensity = THREE.MathUtils.lerp(0.42, 1.05, t);
 
     this.keyLight.color.lerpColors(_keyDarkCol, _keyLightCol, t);
-    this.keyLight.intensity = THREE.MathUtils.lerp(0.08, 1.15, t);
+    this.keyLight.intensity = THREE.MathUtils.lerp(0.24, 1.0, t);
 
-    this.rimLight.intensity = THREE.MathUtils.lerp(0.28, 0.52, t);
+    this.rimLight.intensity = THREE.MathUtils.lerp(0.45, 0.42, t);
 
-    // Desk lamp becomes the hero warm light pool in Dark Mode!
-    this.accessories.lampSpotLight.intensity = THREE.MathUtils.lerp(5200, 900, t);
+    // Desk lamp spotlight + warm room bounce light give realistic wall/room shading in Dark Mode
+    this.accessories.lampSpotLight.intensity = THREE.MathUtils.lerp(4800, 750, t);
+    this.accessories.lampBounceLight.intensity = THREE.MathUtils.lerp(950, 45, t);
     this.accessories.lampBulbMat.emissiveIntensity = THREE.MathUtils.lerp(3.6, 1.8, t);
-    this.accessories.lampSwitchCap.position.y = THREE.MathUtils.lerp(2.16, 2.28, t);
+    this.accessories.lampSwitchCap.position.y = THREE.MathUtils.lerp(2.05, 2.18, t);
 
-    // Subtle screen & workstation accent glow
+    // Subtle screen, CPU RGB & front-glass system specs glow
     const screenGlow = THREE.MathUtils.lerp(0.75, 0.14, t);
     this.devices.monitorDisplayMat.emissiveIntensity = screenGlow;
     this.devices.laptopDisplayMat.emissiveIntensity = screenGlow;
     this.devices.tabletDisplayMat.emissiveIntensity = screenGlow;
     this.devices.phoneDisplayMat.emissiveIntensity = screenGlow;
-    this.devices.pcLedStripMat.emissiveIntensity = THREE.MathUtils.lerp(1.45, 0.75, t);
-    this.accessories.companionEyeMat.emissiveIntensity = THREE.MathUtils.lerp(2.1, 1.35, t);
+
+    const rgbGlow = THREE.MathUtils.lerp(1.8, 1.05, t);
+    this.devices.pcRgbMaterials.forEach((mat) => {
+      mat.emissiveIntensity = rgbGlow;
+    });
+    this.devices.pcChamberLight.intensity = THREE.MathUtils.lerp(360, 150, t);
+
+    this.accessories.companionEyeMat.emissiveIntensity = THREE.MathUtils.lerp(2.1, 1.65, t);
   }
 
   private afterDraw(cb: () => void) {
     const gl = this.renderer.getContext() as WebGL2RenderingContext;
-    const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    const sync = gl.fenceSync ? gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) : null;
     gl.flush();
+    const deadline = performance.now() + 120;
     const poll = () => {
-      if (this.disposed) return;
-      const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
-      if (state === gl.UNSIGNALED) {
-        this.frameId = window.setTimeout(poll, 5);
-      } else {
+      if (this.disposed) {
         if (sync) gl.deleteSync(sync);
+        return;
+      }
+      if (!sync || performance.now() >= deadline) {
+        if (sync) gl.deleteSync(sync);
+        this.frameId = window.setTimeout(cb, 16);
+        return;
+      }
+      const waitStatus = gl.clientWaitSync
+        ? gl.clientWaitSync(sync, gl.SYNC_FLUSH_COMMANDS_BIT, 0)
+        : gl.getSyncParameter(sync, gl.SYNC_STATUS);
+      if (
+        waitStatus === gl.TIMEOUT_EXPIRED ||
+        waitStatus === gl.UNSIGNALED
+      ) {
+        this.frameId = window.setTimeout(poll, 6);
+      } else {
+        gl.deleteSync(sync);
         this.frameId = window.setTimeout(cb, 16);
       }
     };
-    this.frameId = window.setTimeout(poll, 5);
+    this.frameId = window.setTimeout(poll, 6);
   }
 
   public requestRender() {
@@ -696,9 +775,9 @@ export class WorkspaceEngine {
       if (this.disposed) return;
       this.renderDirty = false;
       const rawDt = Math.max(0.001, (now - this.lastTime) / 1000);
-      const dt = Math.min(this.isSoftwareGl ? 0.25 : 0.08, rawDt);
-      const animDt = this.isSoftwareGl ? 0.1 : dt;
-      const camLambda = this.isSoftwareGl ? 36 : 11.5;
+      const dt = Math.min(0.036, rawDt);
+      const animDt = this.isSoftwareGl ? Math.min(0.1, rawDt) : dt;
+      const camLambda = this.isSoftwareGl ? 8.5 : 5.6;
       this.lastTime = now;
 
       let needsNextFrame = false;
@@ -740,40 +819,105 @@ export class WorkspaceEngine {
 
       this.controls.update();
 
+      const targetBinMix = this.focusedTarget === 'bin' ? 1 : 0;
+      if (Math.abs(this.binPullMix - targetBinMix) > 0.002) {
+        this.binPullMix = THREE.MathUtils.damp(
+          this.binPullMix,
+          targetBinMix,
+          this.isSoftwareGl ? 7.5 : 5.6,
+          animDt,
+        );
+        needsNextFrame = true;
+      } else {
+        this.binPullMix = targetBinMix;
+      }
+      this.envMaterials.binGroup.position.set(
+        THREE.MathUtils.lerp(15, 12, this.binPullMix),
+        -74,
+        THREE.MathUtils.lerp(6, 58, this.binPullMix),
+      );
+
+      // Smoothly lift & tilt mug for a sip, draining black coffee at apex & auto-refilling when empty
+      if (this.mugSipProgress >= 0) {
+        this.mugSipProgress += animDt;
+        const sipDuration = 1.55;
+        const p = Math.min(1, this.mugSipProgress / sipDuration);
+        if (p >= 0.44 && !this.mugSipDrained) {
+          this.mugSipDrained = true;
+          const nextLevel = Math.max(0, Number((this.coffeeTargetFill - 0.25).toFixed(2)));
+          this.coffeeTargetFill = nextLevel <= 0.05 ? 0 : nextLevel;
+          this.coffeeRefillDelay = this.coffeeTargetFill === 0 ? 0.65 : 0;
+        }
+        if (p >= 1) {
+          this.mugSipProgress = -1;
+          this.accessories.setCoffeeMugPose(0, 0, 0);
+        } else {
+          const s = Math.sin(p * Math.PI);
+          const smoothEnv = s * s * (3 - 2 * s);
+          const liftY = smoothEnv * 10.2;
+          const tiltX = smoothEnv * 0.34;
+          const tiltZ = smoothEnv * 0.14;
+          this.accessories.setCoffeeMugPose(liftY, tiltX, tiltZ);
+          needsNextFrame = true;
+        }
+      }
+
+      if (Math.abs(this.coffeeFill - this.coffeeTargetFill) > 0.004) {
+        this.coffeeFill = THREE.MathUtils.damp(
+          this.coffeeFill,
+          this.coffeeTargetFill,
+          this.isSoftwareGl ? 8.0 : 6.0,
+          animDt,
+        );
+        this.accessories.setCoffeeFillLevel(this.coffeeFill);
+        needsNextFrame = true;
+      } else if (this.coffeeTargetFill === 0) {
+        this.coffeeFill = 0;
+        this.accessories.setCoffeeFillLevel(0);
+        this.coffeeRefillDelay -= animDt;
+        if (this.coffeeRefillDelay <= 0) {
+          this.coffeeTargetFill = 1.0;
+        }
+        needsNextFrame = true;
+      }
+
       if (this.applyThemeMix(animDt)) {
         needsNextFrame = true;
       }
 
       if (this.waveProgress >= 0) {
-        this.waveProgress += dt;
-        const duration = 1.65;
+        this.waveProgress += animDt;
+        const duration = 1.75;
         if (this.waveProgress >= duration) {
           this.waveProgress = -1;
           this.accessories.companionRightArmPivot.rotation.set(0, 0, 0);
           this.accessories.companionHeadPivot.rotation.set(0, 0, 0);
         } else {
           const p = this.waveProgress / duration;
-          const env = Math.sin(p * Math.PI);
+          const s = Math.sin(p * Math.PI);
+          const env = s * s * (3 - 2 * s);
           this.accessories.companionRightArmPivot.rotation.z =
-            env * (2.25 + Math.sin(p * Math.PI * 6) * 0.42);
+            env * (2.25 + Math.sin(p * Math.PI * 6) * 0.4);
           this.accessories.companionHeadPivot.rotation.z =
-            env * Math.sin(p * Math.PI * 2) * 0.14;
+            env * Math.sin(p * Math.PI * 2) * 0.12;
           this.accessories.companionHeadPivot.rotation.y = env * 0.15;
           needsNextFrame = true;
         }
       }
 
-      if (this.binBounceProgress >= 0) {
-        this.binBounceProgress += dt;
-        const duration = 0.65;
-        if (this.binBounceProgress >= duration) {
-          this.binBounceProgress = -1;
-          this.envMaterials.binPaperGroup.position.y = 0;
-          this.envMaterials.binGroup.rotation.z = 0;
+      if (this.cactusBounceProgress >= 0) {
+        this.cactusBounceProgress += animDt;
+        const duration = 1.05;
+        if (this.cactusBounceProgress >= duration) {
+          this.cactusBounceProgress = -1;
+          this.accessories.cactusBodyGroup.scale.set(1, 1, 1);
+          this.accessories.cactusBodyGroup.rotation.z = 0;
         } else {
-          const p = this.binBounceProgress / duration;
-          this.envMaterials.binPaperGroup.position.y = Math.abs(Math.sin(p * Math.PI * 2)) * 2.8;
-          this.envMaterials.binGroup.rotation.z = Math.sin(p * Math.PI * 4) * 0.04;
+          const p = this.cactusBounceProgress / duration;
+          const decay = Math.exp(-3.4 * p);
+          const squash = Math.sin(p * Math.PI * 3) * 0.13 * decay;
+          this.accessories.cactusBodyGroup.scale.set(1 - squash * 0.5, 1 + squash, 1 - squash * 0.5);
+          this.accessories.cactusBodyGroup.rotation.z = Math.sin(p * Math.PI * 4) * 0.08 * decay;
           needsNextFrame = true;
         }
       }
@@ -784,20 +928,21 @@ export class WorkspaceEngine {
           const targetScale = hovered ? 1.06 : 1.0;
           const cur = item.group.scale.x;
           if (Math.abs(cur - targetScale) > 0.002) {
-            const next = THREE.MathUtils.damp(cur, targetScale, 12, dt);
+            const next = THREE.MathUtils.damp(cur, targetScale, 10, animDt);
             item.group.scale.setScalar(next);
             needsNextFrame = true;
           }
         }
       });
 
-      this.blinkTimer += dt;
+      this.blinkTimer += animDt;
       const blinkScale = this.blinkTimer % 4.5 > 4.35 ? 0.15 : 1.0;
       this.accessories.companionEyeLeft.scale.y = blinkScale;
       this.accessories.companionEyeRight.scale.y = blinkScale;
 
       this.updateCss3dBackfaceVisibility();
       this.updateCompanionScreenProjection();
+      this.updateCactusScreenProjection();
 
       this.renderer.render(this.scene, this.camera);
       this.cssRenderer.render(this.scene, this.camera);

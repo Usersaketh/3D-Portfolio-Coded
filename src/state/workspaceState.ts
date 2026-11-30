@@ -7,7 +7,9 @@ export type FocusTarget =
   | 'tablet'
   | 'phone'
   | 'notebook'
-  | 'board';
+  | 'board'
+  | 'cpu'
+  | 'bin';
 
 export type MonitorSection = 'about' | 'experience' | 'education' | 'journey';
 export type PhoneAppId = 'email' | 'linkedin' | 'github' | 'portfolio' | null;
@@ -26,8 +28,8 @@ export interface WorkspaceState {
   selectedNoteId: string | null;
   companionIndex: number;
   companionVisible: boolean;
-  binEasterEggIndex: number;
-  binEasterEggOpen: boolean;
+  cactusIndex: number;
+  cactusVisible: boolean;
   audioPlaying: boolean;
   audioVolume: number;
   shareModalOpen: boolean;
@@ -48,12 +50,12 @@ export const INITIAL_WORKSPACE_STATE: WorkspaceState = {
   selectedNoteId: null,
   companionIndex: 0,
   companionVisible: false,
-  binEasterEggIndex: 0,
-  binEasterEggOpen: false,
+  cactusIndex: 0,
+  cactusVisible: false,
   audioPlaying: false,
   audioVolume: 0.45,
   shareModalOpen: false,
-  hudCollapsed: false,
+  hudCollapsed: true,
   cameraResetNonce: 0,
 };
 
@@ -151,7 +153,7 @@ export function setTabletResumePage(
   state: WorkspaceState,
   page: number,
 ): WorkspaceState {
-  const maxPage = 2;
+  const maxPage = 1;
   return {
     ...state,
     tabletResumePage: Math.max(1, Math.min(maxPage, page)),
@@ -218,24 +220,17 @@ export function triggerCompanionGreeting(state: WorkspaceState): WorkspaceState 
   return {
     ...state,
     companionVisible: true,
+    cactusVisible: false,
     companionIndex: (state.companionIndex + 1) % total,
   };
 }
 
-export function triggerBinEasterEgg(state: WorkspaceState): WorkspaceState {
-  const total = PORTFOLIO_DATA.binEasterEggs.length;
+export function triggerCactusNote(state: WorkspaceState): WorkspaceState {
+  const total = PORTFOLIO_DATA.cactusMessages.length;
   return {
     ...state,
-    binEasterEggOpen: true,
-    binEasterEggIndex: state.binEasterEggOpen
-      ? (state.binEasterEggIndex + 1) % total
-      : state.binEasterEggIndex,
-  };
-}
-
-export function dismissBinEasterEgg(state: WorkspaceState): WorkspaceState {
-  return {
-    ...state,
-    binEasterEggOpen: false,
+    cactusVisible: true,
+    companionVisible: false,
+    cactusIndex: state.cactusVisible ? (state.cactusIndex + 1) % total : 0,
   };
 }

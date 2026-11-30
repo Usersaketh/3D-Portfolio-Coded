@@ -6,6 +6,7 @@ import {
   computePointerZoomStep,
   dampCameraPose,
   DEFAULT_OVERVIEW_CONSTRAINTS,
+  getFocusLabel,
   vec3Distance,
 } from './cameraMath';
 
@@ -112,4 +113,19 @@ test('dampCameraPose converges smoothly and marks settled near target', () => {
   }
   assert.equal(settled, true);
   assert.equal(current.position.x, goal.position.x);
+});
+
+test('focus labels include workstation cpu and empty trash bin', () => {
+  assert.equal(getFocusLabel('cpu'), 'Workstation Tower · System Info');
+  assert.equal(getFocusLabel('bin'), 'Trash Bin · Empty');
+});
+
+test('overview pose frames trash can and max zoom-in keeps complete desk without bed', () => {
+  const overview = computeOverviewPose(16 / 10);
+  const overviewDist = vec3Distance(overview.position, overview.target);
+  assert.ok(overviewDist >= 190, `Expected overview distance >= 190, got ${overviewDist}`);
+  assert.ok(
+    DEFAULT_OVERVIEW_CONSTRAINTS.minZoomDistance >= 130,
+    `Expected minZoomDistance >= 130 to frame complete desk, got ${DEFAULT_OVERVIEW_CONSTRAINTS.minZoomDistance}`,
+  );
 });

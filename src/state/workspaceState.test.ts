@@ -17,8 +17,7 @@ import {
   toggleAudioPlayback,
   setAudioVolume,
   triggerCompanionGreeting,
-  triggerBinEasterEgg,
-  dismissBinEasterEgg,
+  triggerCactusNote,
 } from './workspaceState';
 import { PORTFOLIO_DATA } from '../data/portfolio';
 
@@ -56,9 +55,9 @@ test('tablet document viewer page, zoom, and back-to-files stay inside tablet fo
   assert.equal(state.tabletResumePage, 1);
 
   state = setTabletResumePage(state, 2);
-  assert.equal(state.tabletResumePage, 2);
+  assert.equal(state.tabletResumePage, 1);
   state = setTabletResumePage(state, 99);
-  assert.equal(state.tabletResumePage, 2);
+  assert.equal(state.tabletResumePage, 1);
 
   state = adjustTabletResumeZoom(state, 1.25);
   assert.equal(state.tabletResumeZoom, 1.25);
@@ -121,15 +120,32 @@ test('project cycling wraps smoothly across all verified projects', () => {
   );
 });
 
-test('recycle bin opens and cycles through easter eggs cleanly', () => {
-  let state = triggerBinEasterEgg(INITIAL_WORKSPACE_STATE);
-  assert.equal(state.binEasterEggOpen, true);
-  assert.equal(state.binEasterEggIndex, 0);
+test('cpu, bin, and board sticky note focus targets preserve clean state', () => {
+  let state = focusWorkspaceTarget(INITIAL_WORKSPACE_STATE, 'cpu');
+  assert.equal(state.focusedTarget, 'cpu');
+  assert.equal(state.selectedNoteId, null);
 
-  state = triggerBinEasterEgg(state);
-  assert.equal(state.binEasterEggOpen, true);
-  assert.equal(state.binEasterEggIndex, 1);
+  state = focusWorkspaceTarget(state, 'bin');
+  assert.equal(state.focusedTarget, 'bin');
 
-  state = dismissBinEasterEgg(state);
-  assert.equal(state.binEasterEggOpen, false);
+  state = focusWorkspaceTarget(state, 'board', { noteId: PORTFOLIO_DATA.achievements[0].id });
+  assert.equal(state.focusedTarget, 'board');
+  assert.equal(state.selectedNoteId, PORTFOLIO_DATA.achievements[0].id);
+
+  state = exitToDeskOverview(state);
+  assert.equal(state.focusedTarget, 'overview');
+  assert.equal(state.selectedNoteId, null);
+});
+
+test('cactus cycles through laid-back personality notes', () => {
+  let state = triggerCompanionGreeting(INITIAL_WORKSPACE_STATE);
+  assert.equal(state.companionVisible, true);
+
+  state = triggerCactusNote(state);
+  assert.equal(state.cactusVisible, true);
+  assert.equal(state.companionVisible, false);
+  assert.equal(state.cactusIndex, 0);
+
+  state = triggerCactusNote(state);
+  assert.equal(state.cactusIndex, 1);
 });

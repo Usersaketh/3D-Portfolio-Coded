@@ -6,9 +6,10 @@ export type InteractiveKind =
   | FocusTarget
   | 'lamp'
   | 'companion'
+  | 'cactus'
   | 'note'
   | 'headphones'
-  | 'bin';
+  | 'mug';
 
 export interface InteractiveRegistration {
   id: string;

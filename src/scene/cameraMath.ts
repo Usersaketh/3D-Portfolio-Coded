@@ -36,12 +36,12 @@ export interface DeskBoundsConstraints {
 }
 
 export const DEFAULT_OVERVIEW_CONSTRAINTS: DeskBoundsConstraints = {
-  minZoomDistance: 44,
-  maxZoomDistance: 178,
-  minCameraY: 12,
+  minZoomDistance: 142,
+  maxZoomDistance: 236,
+  minCameraY: 36,
   maxCameraY: 112,
-  boundsMin: { x: -96, y: 12, z: -12 },
-  boundsMax: { x: 96, y: 112, z: 176 },
+  boundsMin: { x: -34, y: 36, z: -12 },
+  boundsMax: { x: 64, y: 112, z: 232 },
 };
 
 export function vec3Length(v: Vec3): number {
@@ -125,12 +125,12 @@ export function computeObjectFocusPose(
 export function getOverviewConstraints(aspect: number): DeskBoundsConstraints {
   if (aspect < 0.9) {
     return {
-      minZoomDistance: 44,
-      maxZoomDistance: 270,
-      minCameraY: 12,
-      maxCameraY: 145,
-      boundsMin: { x: -115, y: 12, z: -12 },
-      boundsMax: { x: 115, y: 145, z: 265 },
+      minZoomDistance: 148,
+      maxZoomDistance: 315,
+      minCameraY: 36,
+      maxCameraY: 132,
+      boundsMin: { x: -65, y: 36, z: -12 },
+      boundsMax: { x: 75, y: 132, z: 310 },
     };
   }
   return DEFAULT_OVERVIEW_CONSTRAINTS;
@@ -138,19 +138,19 @@ export function getOverviewConstraints(aspect: number): DeskBoundsConstraints {
 
 /**
  * Computes default overview pose tailored to desktop vs narrow mobile aspect ratios
- * so the full desk remains the hero and only a partial edge of the cozy left bed is visible.
+ * so the full desk and under-desk trash can are clearly framed in default view.
  */
 export function computeOverviewPose(aspect: number): CameraPose {
   const isNarrow = aspect < 0.9;
   if (isNarrow) {
     return {
-      position: { x: 0, y: 110, z: 248 },
-      target: { x: 0, y: 10, z: -4 },
+      position: { x: 2, y: 108, z: 268 },
+      target: { x: 2, y: 8, z: -8 },
     };
   }
   return {
-    position: { x: -4, y: 68, z: 160 },
-    target: { x: -4, y: 8, z: -6 },
+    position: { x: 4, y: 58, z: 188 },
+    target: { x: 2, y: 2, z: -6 },
   };
 }
 
@@ -182,15 +182,15 @@ export function computePointerZoomStep(params: {
     constraints.maxZoomDistance,
   );
 
-  // Shift target subtly toward pointer hit point when zooming in, and back toward desk center on zoom out
+  // Shift target subtly toward pointer hit point when zooming in (clamped to desk without bed)
   const targetShiftAlpha = zoomingIn ? stepFraction * 0.42 : stepFraction * 0.25;
   const anchorGoal: Vec3 = zoomingIn
     ? {
-        x: clamp(pointerHitPoint.x, -76, 76),
-        y: clamp(pointerHitPoint.y, 0, 48),
-        z: clamp(pointerHitPoint.z, -48, 36),
+        x: clamp(pointerHitPoint.x, -4, 16),
+        y: clamp(pointerHitPoint.y, 4, 24),
+        z: clamp(pointerHitPoint.z, -24, 20),
       }
-    : { x: -4, y: 18, z: -8 };
+    : { x: 2, y: 2, z: -6 };
 
   const nextTarget = vec3Lerp(targetPos, anchorGoal, targetShiftAlpha);
 
@@ -253,17 +253,21 @@ export function dampCameraPose(
 export function getFocusLabel(target: FocusTarget): string {
   switch (target) {
     case 'monitor':
-      return 'Monitor · About Me';
+      return 'Monitor · Studio PC';
     case 'laptop':
       return 'Laptop · Projects';
     case 'tablet':
-      return 'Tablet · Resume & Docs';
+      return 'Tablet · Resume & Drive';
     case 'phone':
       return 'Phone · Contact';
     case 'notebook':
       return 'Notebook · Skills';
     case 'board':
       return 'Wall Board · Achievements';
+    case 'cpu':
+      return 'Workstation Tower · System Info';
+    case 'bin':
+      return 'Trash Bin · Empty';
     case 'overview':
     default:
       return 'Workspace Overview';

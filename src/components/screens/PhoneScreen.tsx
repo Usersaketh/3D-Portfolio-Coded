@@ -66,14 +66,16 @@ export const PhoneScreen: React.FC<PhoneScreenProps> = ({
   };
 
   return (
-    <div
-      data-testid="phone-screen"
-      className={`w-[280px] h-[584px] select-none overflow-hidden flex flex-col border ${
-        isDark
-          ? 'bg-[#0C1017] text-zinc-100 border-zinc-800'
-          : 'bg-[#F8F7F4] text-zinc-900 border-zinc-300'
-      }`}
-    >
+    <div className="w-[560px] h-[1168px] overflow-hidden">
+      <div
+        data-testid="phone-screen"
+        style={{ zoom: 2 }}
+        className={`w-[280px] h-[584px] select-none overflow-hidden flex flex-col border ${
+          isDark
+            ? 'bg-[#0C1017] text-zinc-100 border-zinc-800'
+            : 'bg-[#F8F7F4] text-zinc-900 border-zinc-300'
+        }`}
+      >
       {/* Mobile Status Bar with Real-Time Clock */}
       <div className="h-9 px-4 flex items-center justify-between text-[11px] font-semibold shrink-0">
         <span className="tabular-nums" data-testid="phone-live-clock">
@@ -306,6 +308,7 @@ export const PhoneScreen: React.FC<PhoneScreenProps> = ({
             isDark ? 'bg-zinc-700' : 'bg-zinc-300'
           }`}
         />
+      </div>
       </div>
     </div>
   );

@@ -30,12 +30,10 @@ import {
   setTabletResumePage,
   toggleAudioPlayback,
   toggleDeskLamp,
-  triggerBinEasterEgg,
+  triggerCactusNote,
   triggerCompanionGreeting,
-  dismissBinEasterEgg,
   type FocusTarget,
   type MonitorSection,
-  type NotebookSpread,
   type PhoneAppId,
   type WorkspaceState,
 } from './state/workspaceState';
@@ -62,6 +60,11 @@ export default function App() {
     y: 0,
     visible: false,
   });
+  const [cactusPos, setCactusPos] = useState<CompanionScreenPos>({
+    x: 0,
+    y: 0,
+    visible: false,
+  });
   const [screensReady, setScreensReady] = useState(false);
 
   const webglMountRef = useRef<HTMLDivElement | null>(null);
@@ -78,10 +81,10 @@ export default function App() {
 
   if (!screenElsRef.current && typeof document !== 'undefined') {
     screenElsRef.current = {
-      monitorEl: createScreenElement(900, 410, '4px'),
-      laptopEl: createScreenElement(636, 396, '12px'),
-      tabletEl: createScreenElement(640, 400, '12px'),
-      phoneEl: createScreenElement(280, 584, '28px'),
+      monitorEl: createScreenElement(1800, 820, '8px'),
+      laptopEl: createScreenElement(1272, 792, '24px'),
+      tabletEl: createScreenElement(1280, 800, '24px'),
+      phoneEl: createScreenElement(560, 1168, '56px'),
     };
   }
 
@@ -125,9 +128,13 @@ export default function App() {
         engineRef.current?.triggerCompanionWave();
         return;
       }
-      if (kind === 'bin') {
-        setState((prev) => triggerBinEasterEgg(prev));
-        engineRef.current?.triggerBinBounce();
+      if (kind === 'cactus') {
+        setState((prev) => triggerCactusNote(prev));
+        engineRef.current?.triggerCactusBounce();
+        return;
+      }
+      if (kind === 'mug') {
+        engineRef.current?.triggerCoffeeSip();
         return;
       }
       if (kind === 'note') {
@@ -154,6 +161,7 @@ export default function App() {
       onSelectObject: (kind, noteId) => selectCallbackRef.current(kind, noteId),
       onHoverChange: (payload) => setHover(payload),
       onCompanionScreenPos: (pos) => setCompanionPos(pos),
+      onCactusScreenPos: (pos) => setCactusPos(pos),
     });
     engineRef.current = engine;
     setScreensReady(true);
@@ -165,8 +173,14 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    engineRef.current?.focusTarget(state.focusedTarget);
-  }, [state.focusedTarget]);
+    if (screensReady) {
+      engineRef.current?.requestRender();
+    }
+  }, [screensReady]);
+
+  useEffect(() => {
+    engineRef.current?.focusTarget(state.focusedTarget, state.selectedNoteId);
+  }, [state.focusedTarget, state.selectedNoteId]);
 
   useEffect(() => {
     if (state.cameraResetNonce > 0) {
@@ -208,9 +222,15 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const handleFocusTarget = useCallback((target: FocusTarget) => {
+  const handleFocusTarget = useCallback((target: FocusTarget, projectId?: string) => {
     setHover(null);
-    setState((prev) => focusWorkspaceTarget(prev, target));
+    setState((prev) => {
+      const next = focusWorkspaceTarget(prev, target);
+      if (target === 'laptop' && projectId) {
+        return openLaptopProject(next, projectId);
+      }
+      return next;
+    });
   }, []);
 
   const handleExitFocus = useCallback(() => {
@@ -243,21 +263,12 @@ export default function App() {
     setState((prev) => ({ ...prev, selectedNoteId: noteId }));
   }, []);
 
-  const handleSelectNotebookSpread = useCallback((spread: NotebookSpread) => {
-    setState((prev) => ({ ...prev, notebookSpread: spread }));
-  }, []);
-
   const handleDismissCompanion = useCallback(() => {
     setState((prev) => ({ ...prev, companionVisible: false }));
   }, []);
 
-  const handleTriggerBin = useCallback(() => {
-    setState((prev) => triggerBinEasterEgg(prev));
-    engineRef.current?.triggerBinBounce();
-  }, []);
-
-  const handleDismissBin = useCallback(() => {
-    setState((prev) => dismissBinEasterEgg(prev));
+  const handleDismissCactus = useCallback(() => {
+    setState((prev) => ({ ...prev, cactusVisible: false }));
   }, []);
 
   const isDark = !state.isLampOn;
@@ -265,7 +276,7 @@ export default function App() {
   return (
     <main
       className={`relative w-screen h-screen overflow-hidden ${
-        isDark ? 'bg-[#0B0E14]' : 'bg-[#ECE5D8]'
+        isDark ? 'bg-[#0D1017]' : 'bg-[#F4EFE6]'
       }`}
     >
       <div
@@ -289,6 +300,7 @@ export default function App() {
             onSelectSection={(sec: MonitorSection) =>
               setState((prev) => setMonitorSection(prev, sec))
             }
+            onFocusWorkspace={handleFocusTarget}
           />,
           screenElsRef.current.monitorEl,
         )}
@@ -299,6 +311,8 @@ export default function App() {
           <LaptopScreen
             activeProjectId={state.activeProjectId}
             isDark={isDark}
+            audioPlaying={state.audioPlaying}
+            audioVolume={state.audioVolume}
             onOpenProject={(id) =>
               setState((prev) => openLaptopProject(prev, id))
             }
@@ -313,6 +327,9 @@ export default function App() {
               setState((prev) => triggerCompanionGreeting(prev));
               engineRef.current?.triggerCompanionWave();
             }}
+            onToggleLamp={handleToggleLamp}
+            onToggleAudio={handleToggleAudio}
+            onChangeAudioVolume={handleChangeAudioVolume}
           />,
           screenElsRef.current.laptopEl,
         )}
@@ -334,6 +351,7 @@ export default function App() {
             onAdjustZoom={(nextZoom) =>
               setState((prev) => adjustTabletResumeZoom(prev, nextZoom))
             }
+            onFocusWorkspace={handleFocusTarget}
           />,
           screenElsRef.current.tabletEl,
         )}
@@ -355,6 +373,7 @@ export default function App() {
         state={state}
         hover={hover}
         companionPos={companionPos}
+        cactusPos={cactusPos}
         onFocusTarget={handleFocusTarget}
         onExitFocus={handleExitFocus}
         onResetCamera={handleResetCamera}
@@ -364,10 +383,8 @@ export default function App() {
         onOpenShareModal={() => setState((prev) => setShareModalOpen(prev, true))}
         onToggleHud={handleToggleHud}
         onSelectNote={handleSelectNote}
-        onSelectNotebookSpread={handleSelectNotebookSpread}
         onDismissCompanion={handleDismissCompanion}
-        onTriggerBin={handleTriggerBin}
-        onDismissBin={handleDismissBin}
+        onDismissCactus={handleDismissCactus}
       />
 
       <ShareModal

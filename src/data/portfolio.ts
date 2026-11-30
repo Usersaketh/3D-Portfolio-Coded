@@ -73,16 +73,19 @@ export interface JourneyMilestone {
   detail: string;
 }
 
-export interface BinEasterEgg {
-  id: string;
-  badge: string;
-  title: string;
-  detail: string;
-}
-
 export interface CompanionMessage {
   greeting: string;
   fact: string;
+}
+
+export interface DeviceSpecInfo {
+  id: 'monitor' | 'laptop' | 'tablet' | 'phone';
+  name: string;
+  role: string;
+  os: string;
+  display: string;
+  specs: string;
+  highlights: string[];
 }
 
 export const PORTFOLIO_DATA = {
@@ -109,13 +112,77 @@ export const PORTFOLIO_DATA = {
   workspaceMeta: {
     clockTimeZone: 'Asia/Kolkata',
     clockZoneLabel: 'IST',
-    companionName: 'Bit-8',
+    companionName: 'Iron Man',
     notebookLeftHeader: 'Engineering Stack & Craft',
     notebookRightHeader: 'AI, Data & Foundations',
     notebookFootnote: '“Measure twice, architect once, iterate with purpose.”',
     documentsFolderPath: '/Documents/Portfolio',
     resumeFileName: 'Dussa_Pranay_Saketh_Resume.html',
   },
+  systemSpecs: {
+    workstationName: 'Studio PC',
+    chassis: 'Dual-Chamber Smoked Glass Tower',
+    processor: 'Ryzen 7',
+    graphics: '4GB RTX 2050 GPU',
+    memory: '16GB RAM',
+    cooling: 'Liquid AIO',
+    storage: '512GB Storage',
+    os: 'Windows 11 Studio Edition',
+  },
+  devicesInfo: [
+    {
+      id: 'monitor',
+      name: 'Curved Studio Monitor',
+      role: 'Windows 11 PC · About, Explorer, CMD & Chrome',
+      os: 'Windows 11 Studio Edition',
+      display: '34" Curved Ultrawide (1800x820 HiDPI)',
+      specs: 'Connected to Dual-Chamber Tower · Chrome, File Explorer & CMD',
+      highlights: [
+        'Live Google Chrome with real web browsing & clean About page',
+        'Real codebase File Explorer with PDFs & certifications',
+        'Interactive Windows Command Prompt with 18+ commands',
+      ],
+    },
+    {
+      id: 'laptop',
+      name: 'MacBook Pro 14"',
+      role: 'macOS · Projects Showcase & Control Center',
+      os: 'macOS Sequoia Workspace',
+      display: '14.2" Liquid Retina XDR (1272x792 HiDPI)',
+      specs: 'M-Series Unified Architecture · Project Architecture Lab',
+      highlights: [
+        'Interactive folders for all 8 AI & Full-Stack systems',
+        'Wallpapers, Control Center audio & lamp toggles',
+        'Live project source links & architecture breakdowns',
+      ],
+    },
+    {
+      id: 'tablet',
+      name: 'Android Studio Tablet',
+      role: 'Android · Resume, Drive & Projects',
+      os: 'Android Tablet UI',
+      display: '11" Landscape Display (1280x800 HiDPI)',
+      specs: 'Stylus-Ready · Material 3 · Resume & Credential Hub',
+      highlights: [
+        'Single-page complete interactive Resume with PDF download',
+        'Drive document viewer for certificates, awards & papers',
+        'Dedicated Projects directory with GitHub source downloads',
+      ],
+    },
+    {
+      id: 'phone',
+      name: 'Studio Smartphone',
+      role: 'Mobile · Direct Contact & Social Links',
+      os: 'Mobile Contact Hub',
+      display: '6.3" OLED Edge Display (560x1168 HiDPI)',
+      specs: 'MagSafe Desk Dock · Live IST Clock & One-Tap Copy',
+      highlights: [
+        'Direct Email, Phone, LinkedIn, GitHub & Portfolio access',
+        'One-click clipboard copy for fast recruiter outreach',
+        'Synced studio Light/Dark visual theme',
+      ],
+    },
+  ] as DeviceSpecInfo[],
   about: {
     story:
       "I grew up curious about how things work under the surface — not just what software does, but why it's built that way. That curiosity led me from algorithms and systems design to building products people actually use.",
@@ -190,7 +257,7 @@ export const PORTFOLIO_DATA = {
       label: 'Resume · AI Full Stack Developer',
       kind: 'Resume PDF',
       updated: '2026',
-      pages: 2,
+      pages: 1,
       size: '142 KB',
       summary:
         'Complete academic, experience, project, skills, and achievement curriculum vitae.',
@@ -663,7 +730,7 @@ export const PORTFOLIO_DATA = {
       fact: 'Tap the desk lamp anytime to switch the whole studio between Light and Dark mode.',
     },
     {
-      greeting: 'Bit-8 reporting in!',
+      greeting: 'Iron Man reporting in!',
       fact: 'Saketh’s Fake News Detection model hit 88.87% accuracy and earned an ICRISD 2026 paper acceptance.',
     },
     {
@@ -671,36 +738,18 @@ export const PORTFOLIO_DATA = {
       fact: 'Check the sticky-note board on the wall for STACKATHON 2025 1st Place & OnePlus Bug Bounty.',
     },
   ] as CompanionMessage[],
-  binEasterEggs: [
+  cactusMessages: [
     {
-      id: 'egg-resume-drafts',
-      badge: 'Archived Drafts',
-      title: '147 "Resume_Final_v3_REAL.pdf" Drafts',
-      detail: 'Tossed after shipping ResumeGPT so AI handles ATS formatting automatically.',
+      title: 'Zero-Maintenance Desk Buddy',
+      note: 'Doesn’t need watering for days and still holds its ground — pretty close to my natural energy. That’s why I like building systems that run cleanly on their own.',
     },
     {
-      id: 'egg-nanogram',
-      badge: 'Secret Seed',
-      title: 'Nanogram Level-Zero Blueprint',
-      detail: 'Early hand-sketched logic grid from before Nanogram reached 75,000+ plays.',
+      title: 'Calm & Self-Sustaining',
+      note: 'Low-effort upkeep, steady survival. I prefer conserving energy for problems worth solving rather than busywork.',
     },
     {
-      id: 'egg-coffee',
-      badge: 'Late Night Cache',
-      title: 'Empty Cold-Brew Cups (Cleared)',
-      detail: 'Fuel consumed while debugging LangGraph multi-agent routing at 2:14 AM.',
+      title: 'Built for Long Stretches',
+      note: 'Thrives quietly with minimal fuss. Same mindset behind automating repetitive workflows so things stay effortless.',
     },
-    {
-      id: 'egg-bounty',
-      badge: 'Security Log',
-      title: 'Redacted PoC Payload Scratchpad',
-      detail: 'First rough notes that led to the OnePlus Student Research & Bug Bounty credit.',
-    },
-    {
-      id: 'egg-first-site',
-      badge: 'Retro Artifact',
-      title: 'Portfolio_v0_Neon_Marquee.html',
-      detail: 'Thankfully recycled in favor of this calm, tactile 3D engineering workspace.',
-    },
-  ] as BinEasterEgg[],
+  ],
 };
