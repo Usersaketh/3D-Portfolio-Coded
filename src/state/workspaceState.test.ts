@@ -13,6 +13,7 @@ import {
   setTabletResumePage,
   adjustTabletResumeZoom,
   setPhoneApp,
+  cycleBoardNote,
   toggleDeskLamp,
   toggleAudioPlayback,
   setAudioVolume,
@@ -135,6 +136,21 @@ test('cpu, bin, and board sticky note focus targets preserve clean state', () =>
   state = exitToDeskOverview(state);
   assert.equal(state.focusedTarget, 'overview');
   assert.equal(state.selectedNoteId, null);
+});
+
+test('board sticky note traversal wraps cleanly forward and backward across all notes', () => {
+  const total = PORTFOLIO_DATA.achievements.length;
+  let state = focusWorkspaceTarget(INITIAL_WORKSPACE_STATE, 'board');
+  assert.equal(state.selectedNoteId, null);
+
+  state = cycleBoardNote(state, 1);
+  assert.equal(state.selectedNoteId, PORTFOLIO_DATA.achievements[0].id);
+
+  state = cycleBoardNote(state, -1);
+  assert.equal(state.selectedNoteId, PORTFOLIO_DATA.achievements[total - 1].id);
+
+  state = cycleBoardNote(state, 1);
+  assert.equal(state.selectedNoteId, PORTFOLIO_DATA.achievements[0].id);
 });
 
 test('cactus cycles through laid-back personality notes', () => {

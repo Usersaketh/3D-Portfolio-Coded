@@ -5,12 +5,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Cpu,
-  Github,
   Headphones,
   LampDesk,
   Laptop,
   LayoutGrid,
-  Linkedin,
   Monitor,
   RotateCcw,
   Share2,
@@ -42,6 +40,7 @@ interface WorkspaceHUDProps {
   onOpenShareModal: () => void;
   onToggleHud: () => void;
   onSelectNote: (noteId: string | null) => void;
+  onCycleNote: (direction: 1 | -1) => void;
   onDismissCompanion: () => void;
   onDismissCactus: () => void;
 }
@@ -60,13 +59,17 @@ export const WorkspaceHUD: React.FC<WorkspaceHUDProps> = ({
   onOpenShareModal,
   onToggleHud,
   onSelectNote,
+  onCycleNote,
   onDismissCompanion,
   onDismissCactus,
 }) => {
   const isOverview = state.focusedTarget === 'overview';
   const isDark = !state.isLampOn;
+  const noteIndex = PORTFOLIO_DATA.achievements.findIndex(
+    (n) => n.id === state.selectedNoteId,
+  );
   const selectedNote =
-    PORTFOLIO_DATA.achievements.find((n) => n.id === state.selectedNoteId) ?? null;
+    noteIndex >= 0 ? PORTFOLIO_DATA.achievements[noteIndex] : null;
   const companionMsg = PORTFOLIO_DATA.companionMessages[state.companionIndex];
   const cactusMsg = PORTFOLIO_DATA.cactusMessages[state.cactusIndex];
 
@@ -131,9 +134,14 @@ export const WorkspaceHUD: React.FC<WorkspaceHUDProps> = ({
               isDark ? 'hover:bg-zinc-800' : 'hover:bg-white'
             }`}
           >
-            <span className="w-4 h-4 rounded-[5px] bg-[#0A66C2] text-white flex items-center justify-center shrink-0">
-              <Linkedin className="w-2.5 h-2.5" />
-            </span>
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              className="w-4 h-4 shrink-0 text-[#0A66C2] dark:text-[#3B82F6]"
+              fill="currentColor"
+            >
+              <path d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5C4.14 3.5 3.25 4.39 3.25 5.5C3.25 6.6 4.14 7.5 5.25 7.5C6.35 7.5 7.25 6.6 7.25 5.5C7.25 4.39 6.35 3.5 5.25 3.5ZM20.44 13.02C20.44 9.88 18.76 8.22 16.16 8.22C14.37 8.22 13.48 9.2 13.02 9.93V8.5H9.65C9.7 9.48 9.65 19.5 9.65 19.5H13.02V13.36C13.02 13.02 13.05 12.69 13.15 12.45C13.42 11.78 14.03 11.09 15.07 11.09C16.41 11.09 17.06 12.11 17.06 13.6V19.5H20.44V13.02Z" />
+            </svg>
             <span className="hidden md:inline">LinkedIn</span>
           </a>
           <a
@@ -145,9 +153,14 @@ export const WorkspaceHUD: React.FC<WorkspaceHUDProps> = ({
               isDark ? 'hover:bg-zinc-800' : 'hover:bg-white'
             }`}
           >
-            <span className="w-4 h-4 rounded-[5px] bg-[#6E40C9] text-white flex items-center justify-center shrink-0">
-              <Github className="w-2.5 h-2.5" />
-            </span>
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              className="w-4 h-4 shrink-0 text-[#181717] dark:text-zinc-100"
+              fill="currentColor"
+            >
+              <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+            </svg>
             <span className="hidden md:inline">GitHub</span>
           </a>
           <button
@@ -190,18 +203,8 @@ export const WorkspaceHUD: React.FC<WorkspaceHUDProps> = ({
             <div
               className={`px-3 py-1.5 rounded-xl border shadow-sm text-xs opacity-85 ${surfaceClass}`}
             >
-              Click any sticky note on the wall board to zoom in
+              Click any sticky note or use the arrows below to browse
             </div>
-          )}
-
-          {state.focusedTarget === 'board' && selectedNote && (
-            <button
-              type="button"
-              onClick={() => onSelectNote(null)}
-              className={`px-3 py-1.5 rounded-xl border shadow-sm text-xs font-semibold cursor-pointer ${surfaceClass}`}
-            >
-              Full Wall Board
-            </button>
           )}
 
           {state.focusedTarget === 'bin' && (
@@ -217,35 +220,70 @@ export const WorkspaceHUD: React.FC<WorkspaceHUDProps> = ({
         </div>
       )}
 
-      {/* Selected Achievement Note Inspection Card */}
-      {state.focusedTarget === 'board' && selectedNote && (
-        <div className="pointer-events-auto absolute top-16 right-4 max-w-sm">
-          <div className={`p-4 rounded-xl border shadow-md ${surfaceClass}`}>
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="text-[11px] font-mono-code opacity-65">
-                  {selectedNote.year} · {selectedNote.category}
-                </div>
-                <h3 className="font-display text-base font-bold mt-0.5">
+      {/* Bottom Sticky-Note Traversal Arrows (Wall Board Focus) */}
+      {state.focusedTarget === 'board' && (
+        <div
+          className={`pointer-events-auto fixed left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2 py-1.5 rounded-full border shadow-lg transition-all duration-300 ${surfaceClass} ${
+            state.hudCollapsed ? 'bottom-4' : 'bottom-16'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => onCycleNote(-1)}
+            aria-label="Previous sticky note"
+            title="Previous sticky note"
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+              isDark
+                ? 'hover:bg-zinc-800 text-zinc-100'
+                : 'hover:bg-zinc-200/80 text-zinc-900'
+            }`}
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+
+          <div className="px-2 flex items-center gap-2 text-xs whitespace-nowrap">
+            {selectedNote ? (
+              <>
+                <span className="font-mono-code text-[11px] opacity-65">
+                  {noteIndex + 1} / {PORTFOLIO_DATA.achievements.length}
+                </span>
+                <span className="font-display font-semibold max-w-[170px] sm:max-w-[240px] truncate">
                   {selectedNote.title}
-                </h3>
-                <div className="text-xs font-medium opacity-80">
-                  {selectedNote.subtitle}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => onSelectNote(null)}
-                aria-label="Close note details"
-                className="p-1 rounded-lg opacity-65 hover:opacity-100 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <p className="text-xs leading-relaxed opacity-85 mt-2">
-              {selectedNote.description}
-            </p>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onSelectNote(null)}
+                  aria-label="Zoom out to full board"
+                  title="Zoom out to full board"
+                  className={`ml-0.5 px-2 py-0.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
+                    isDark
+                      ? 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700'
+                      : 'bg-zinc-200/80 text-zinc-800 hover:bg-zinc-300/80'
+                  }`}
+                >
+                  All
+                </button>
+              </>
+            ) : (
+              <span className="font-medium opacity-80">
+                All Notes ({PORTFOLIO_DATA.achievements.length})
+              </span>
+            )}
           </div>
+
+          <button
+            type="button"
+            onClick={() => onCycleNote(1)}
+            aria-label="Next sticky note"
+            title="Next sticky note"
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+              isDark
+                ? 'hover:bg-zinc-800 text-zinc-100'
+                : 'hover:bg-zinc-200/80 text-zinc-900'
+            }`}
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
         </div>
       )}
 

@@ -15,6 +15,7 @@ import {
 import type { InteractiveKind } from './scene/types';
 import {
   adjustTabletResumeZoom,
+  cycleBoardNote,
   cycleLaptopProject,
   exitToDeskOverview,
   focusWorkspaceTarget,
@@ -209,6 +210,16 @@ export default function App() {
             : exitToDeskOverview(prev),
         );
       } else if (
+        (e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
+        state.focusedTarget === 'board' &&
+        !(
+          e.target instanceof HTMLInputElement ||
+          e.target instanceof HTMLTextAreaElement
+        )
+      ) {
+        e.preventDefault();
+        setState((prev) => cycleBoardNote(prev, e.key === 'ArrowRight' ? 1 : -1));
+      } else if (
         e.key.toLowerCase() === 'h' &&
         !(
           e.target instanceof HTMLInputElement ||
@@ -220,7 +231,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [state.focusedTarget]);
 
   const handleFocusTarget = useCallback((target: FocusTarget, projectId?: string) => {
     setHover(null);
@@ -263,6 +274,10 @@ export default function App() {
     setState((prev) => ({ ...prev, selectedNoteId: noteId }));
   }, []);
 
+  const handleCycleNote = useCallback((direction: 1 | -1) => {
+    setState((prev) => cycleBoardNote(prev, direction));
+  }, []);
+
   const handleDismissCompanion = useCallback(() => {
     setState((prev) => ({ ...prev, companionVisible: false }));
   }, []);
@@ -276,19 +291,19 @@ export default function App() {
   return (
     <main
       className={`relative w-screen h-screen overflow-hidden ${
-        isDark ? 'bg-[#0D1017]' : 'bg-[#F4EFE6]'
+        isDark ? 'bg-[#20282B]' : 'bg-[#F2ECE2]'
       }`}
     >
       <div
-        ref={webglMountRef}
-        data-testid="workspace-webgl"
-        className="absolute inset-0 w-full h-full"
+        ref={cssMountRef}
+        data-testid="workspace-css3d"
+        className="absolute inset-0 z-0 w-full h-full pointer-events-none"
       />
 
       <div
-        ref={cssMountRef}
-        data-testid="workspace-css3d"
-        className="absolute inset-0 w-full h-full pointer-events-none"
+        ref={webglMountRef}
+        data-testid="workspace-webgl"
+        className="absolute inset-0 z-10 w-full h-full"
       />
 
       {screensReady &&
@@ -383,6 +398,7 @@ export default function App() {
         onOpenShareModal={() => setState((prev) => setShareModalOpen(prev, true))}
         onToggleHud={handleToggleHud}
         onSelectNote={handleSelectNote}
+        onCycleNote={handleCycleNote}
         onDismissCompanion={handleDismissCompanion}
         onDismissCactus={handleDismissCactus}
       />

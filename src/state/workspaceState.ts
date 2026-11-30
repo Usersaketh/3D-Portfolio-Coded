@@ -64,14 +64,41 @@ export function focusWorkspaceTarget(
   target: FocusTarget,
   options?: { noteId?: string | null },
 ): WorkspaceState {
+  if (target !== 'board') {
+    return {
+      ...state,
+      focusedTarget: target,
+      selectedNoteId: null,
+      notebookSpread: target === 'notebook' ? state.notebookSpread : 'all',
+    };
+  }
+
   return {
     ...state,
-    focusedTarget: target,
-    selectedNoteId:
-      target === 'board'
-        ? options?.noteId ?? state.selectedNoteId
-        : null,
-    notebookSpread: target === 'notebook' ? state.notebookSpread : 'all',
+    focusedTarget: 'board',
+    selectedNoteId: options?.noteId !== undefined ? options.noteId : state.selectedNoteId,
+    notebookSpread: 'all',
+  };
+}
+
+export function cycleBoardNote(
+  state: WorkspaceState,
+  direction: 1 | -1,
+): WorkspaceState {
+  const notes = PORTFOLIO_DATA.achievements;
+  if (notes.length === 0) return state;
+  const currentIdx = notes.findIndex((n) => n.id === state.selectedNoteId);
+  const nextIdx =
+    currentIdx === -1
+      ? direction === 1
+        ? 0
+        : notes.length - 1
+      : (currentIdx + direction + notes.length) % notes.length;
+  return {
+    ...state,
+    focusedTarget: 'board',
+    selectedNoteId: notes[nextIdx].id,
+    notebookSpread: 'all',
   };
 }
 

@@ -36,7 +36,7 @@ export interface DeskBoundsConstraints {
 }
 
 export const DEFAULT_OVERVIEW_CONSTRAINTS: DeskBoundsConstraints = {
-  minZoomDistance: 142,
+  minZoomDistance: 134,
   maxZoomDistance: 236,
   minCameraY: 36,
   maxCameraY: 112,
@@ -125,7 +125,7 @@ export function computeObjectFocusPose(
 export function getOverviewConstraints(aspect: number): DeskBoundsConstraints {
   if (aspect < 0.9) {
     return {
-      minZoomDistance: 148,
+      minZoomDistance: 142,
       maxZoomDistance: 315,
       minCameraY: 36,
       maxCameraY: 132,
@@ -138,19 +138,19 @@ export function getOverviewConstraints(aspect: number): DeskBoundsConstraints {
 
 /**
  * Computes default overview pose tailored to desktop vs narrow mobile aspect ratios
- * so the full desk and under-desk trash can are clearly framed in default view.
+ * so the desk is the clear primary subject while keeping full tabletop, legs, drawers, and accessories in frame.
  */
 export function computeOverviewPose(aspect: number): CameraPose {
   const isNarrow = aspect < 0.9;
   if (isNarrow) {
     return {
-      position: { x: 2, y: 108, z: 268 },
-      target: { x: 2, y: 8, z: -8 },
+      position: { x: 1, y: 98, z: 250 },
+      target: { x: 1, y: 4, z: -8 },
     };
   }
   return {
-    position: { x: 4, y: 58, z: 188 },
-    target: { x: 2, y: 2, z: -6 },
+    position: { x: 1, y: 52, z: 185 },
+    target: { x: 0, y: -3, z: -5 },
   };
 }
 

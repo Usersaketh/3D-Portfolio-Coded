@@ -3,8 +3,11 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { PORTFOLIO_DATA } from '../../data/portfolio';
 import type { ObjectBoundsInfo } from '../cameraMath';
 import {
+  createCactusSandTextures,
+  createCactusSkinTexture,
   createContactShadowTexture,
   createCorkBoardTextures,
+  createLampBeamTexture,
   createMugMonogramTexture,
   createNotebookPagesTexture,
   createStickyNoteTexture,
@@ -17,6 +20,7 @@ export interface AccessoriesBuildResult {
   lampSpotLight: THREE.SpotLight;
   lampBounceLight: THREE.PointLight;
   lampBulbMat: THREE.MeshStandardMaterial;
+  lampBeamMat: THREE.MeshBasicMaterial;
   lampSwitchCap: THREE.Mesh;
   companionRightArmPivot: THREE.Group;
   companionHeadPivot: THREE.Group;
@@ -70,262 +74,458 @@ export function buildWorkspaceAccessories(
   const contactTex = createContactShadowTexture();
 
   const matteBlackMat = new THREE.MeshStandardMaterial({
-    color: 0x1b1e24,
-    roughness: 0.44,
-    metalness: 0.65,
+    color: 0x303b3b,
+    roughness: 0.46,
+    metalness: 0.34,
   });
   const brushedAlumMat = new THREE.MeshStandardMaterial({
-    color: 0xc9ced6,
-    roughness: 0.25,
-    metalness: 0.86,
+    color: 0xd6dadf,
+    roughness: 0.3,
+    metalness: 0.76,
   });
   const brassMat = new THREE.MeshStandardMaterial({
-    color: 0xc99c4a,
-    roughness: 0.24,
-    metalness: 0.92,
+    color: 0xc6a15b,
+    roughness: 0.28,
+    metalness: 0.82,
   });
 
   // =========================================================================
-  // 1. UPGRADED TALL ARCHITECTURAL STUDIO DESK LAMP - Theme Controller
-  //    Balanced position beside MacBook (-64.5, 0.34, 3.0), facing Notebook!
-  //    Taller articulated twin-rod stem + ventilated bell shade (height ~39cm)
+  // 1. ARCHITECTURAL SPRING-BALANCED SWING-ARM DESK LAMP - Theme Controller
+  //    x=-81, y=0, z=-6 (Head positioned ABOVE monitor height, aimed toward keyboard & notebook)
   // =========================================================================
   const lampGroup = new THREE.Group();
-  lampGroup.position.set(-61.5, 0.34, 1.5);
+  lampGroup.position.set(-81, 0, -6);
   addContactShadow(lampGroup, contactTex, 14.5, 14.5, 0.03, 0.42);
 
-  // Two-stepped heavy chamfered base + dual brass collar accents
-  const lampBaseLower = new THREE.Mesh(
-    new THREE.CylinderGeometry(5.3, 5.7, 1.05, 36),
-    matteBlackMat,
-  );
-  lampBaseLower.position.y = 0.52;
-  lampBaseLower.castShadow = true;
-  lampBaseLower.receiveShadow = true;
-  lampGroup.add(lampBaseLower);
+  const lampBlackMat = new THREE.MeshStandardMaterial({
+    color: 0x24292c,
+    roughness: 0.42,
+    metalness: 0.28,
+  });
+  const lampChromeMat = new THREE.MeshStandardMaterial({
+    color: 0xdce1e7,
+    roughness: 0.22,
+    metalness: 0.88,
+  });
+  const lampCordMat = new THREE.MeshStandardMaterial({
+    color: 0x181b1e,
+    roughness: 0.68,
+    metalness: 0.08,
+  });
 
-  const lampBaseUpper = new THREE.Mesh(
-    new THREE.CylinderGeometry(4.1, 4.7, 0.65, 36),
-    matteBlackMat,
+  // Heavy smooth flat-topped circular matte charcoal base (r=5.4, h=1.85)
+  const baseProfile = [
+    new THREE.Vector2(0, 0),
+    new THREE.Vector2(5.45, 0),
+    new THREE.Vector2(5.45, 1.55),
+    new THREE.Vector2(5.22, 1.85),
+    new THREE.Vector2(0, 1.85),
+  ];
+  const lampBaseMesh = new THREE.Mesh(
+    new THREE.LatheGeometry(baseProfile, 44),
+    lampBlackMat,
   );
-  lampBaseUpper.position.y = 1.35;
-  lampBaseUpper.castShadow = true;
-  lampGroup.add(lampBaseUpper);
+  lampBaseMesh.castShadow = true;
+  lampBaseMesh.receiveShadow = true;
+  lampGroup.add(lampBaseMesh);
 
-  const lampBaseTrim = new THREE.Mesh(
-    new THREE.TorusGeometry(4.65, 0.14, 10, 36),
-    brassMat,
+  // Polished chrome tapered stem mounted toward rear-left of circular base + thumb-screw knob
+  const stemBasePos = new THREE.Vector3(-2.1, 1.82, -1.2);
+  const lampChromeStem = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.76, 1.18, 2.75, 24),
+    lampChromeMat,
   );
-  lampBaseTrim.rotation.x = Math.PI / 2;
-  lampBaseTrim.position.y = 1.08;
-  lampGroup.add(lampBaseTrim);
+  lampChromeStem.position.set(stemBasePos.x, stemBasePos.y + 1.35, stemBasePos.z);
+  lampChromeStem.castShadow = true;
+  lampGroup.add(lampChromeStem);
 
-  const lampStemCollar = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.4, 1.65, 1.1, 24),
-    brassMat,
+  const thumbScrewPost = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.22, 0.22, 0.9, 14),
+    lampChromeMat,
   );
-  lampStemCollar.position.set(-1.1, 2.05, -0.8);
-  lampGroup.add(lampStemCollar);
+  thumbScrewPost.rotation.z = Math.PI / 2;
+  thumbScrewPost.position.set(stemBasePos.x + 1.05, stemBasePos.y + 1.75, stemBasePos.z);
+  lampGroup.add(thumbScrewPost);
 
+  const thumbScrewKnob = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.46, 0.46, 0.44, 18),
+    lampBlackMat,
+  );
+  thumbScrewKnob.rotation.z = Math.PI / 2;
+  thumbScrewKnob.position.set(stemBasePos.x + 1.55, stemBasePos.y + 1.75, stemBasePos.z);
+  lampGroup.add(thumbScrewKnob);
+
+  // Tactile base power button on front-right of base
   const lampSwitchRing = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.92, 0.98, 0.42, 20),
-    brassMat,
+    new THREE.CylinderGeometry(0.68, 0.76, 0.22, 22),
+    lampChromeMat,
   );
-  lampSwitchRing.position.set(2.2, 1.82, 2.3);
+  lampSwitchRing.position.set(2.1, 1.9, 2.0);
   lampGroup.add(lampSwitchRing);
 
   const lampSwitchCap = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.64, 0.64, 0.48, 20),
-    new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.28, metalness: 0.45 }),
+    new THREE.CylinderGeometry(0.48, 0.48, 0.34, 22),
+    new THREE.MeshStandardMaterial({ color: 0xc96f4d, roughness: 0.32, metalness: 0.16 }),
   );
-  lampSwitchCap.position.set(2.2, 2.18, 2.3);
+  lampSwitchCap.position.set(2.1, 2.2, 2.0);
   lampGroup.add(lampSwitchCap);
 
-  // Taller precision twin-rod lower architectural stem + dual clamps (~25.5cm height)
-  [-0.6, 0.6].forEach((rx) => {
-    const rod = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.34, 0.4, 25.8, 14),
-      brushedAlumMat,
+  // Helper to orient a cylindrical rod cleanly between two local 3D points
+  const addArticulatedStrut = (
+    p1: THREE.Vector3,
+    p2: THREE.Vector3,
+    radius: number,
+    mat: THREE.Material,
+  ) => {
+    const dir = new THREE.Vector3().subVectors(p2, p1);
+    const len = dir.length();
+    const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+    const mesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(radius, radius, len, 14),
+      mat,
     );
-    rod.position.set(-1.3 + rx, 14.3, -1.0);
-    rod.rotation.z = 0.09;
-    rod.rotation.x = 0.06;
-    rod.castShadow = true;
-    lampGroup.add(rod);
-  });
+    mesh.position.copy(mid);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    mesh.castShadow = true;
+    lampGroup.add(mesh);
+    return mesh;
+  };
 
-  [9.5, 18.8].forEach((cy, idx) => {
-    const clamp = new THREE.Mesh(
-      new RoundedBoxGeometry(2.2, 0.95, 1.15, 2, 0.2),
-      idx === 0 ? matteBlackMat : brassMat,
+  // Helper to build realistic helical coil tension springs along the articulated arms
+  const addHelicalSpring = (
+    pStart: THREE.Vector3,
+    pEnd: THREE.Vector3,
+    coilRadius: number,
+    turns: number,
+  ) => {
+    const dir = new THREE.Vector3().subVectors(pEnd, pStart);
+    const len = dir.length();
+    const springStart = pStart.clone().addScaledVector(dir, 0.22);
+    const springEnd = pStart.clone().addScaledVector(dir, 0.78);
+    const coilLen = springStart.distanceTo(springEnd);
+
+    // End hook wires
+    addArticulatedStrut(pStart, springStart, 0.08, lampChromeMat);
+    addArticulatedStrut(springEnd, pEnd, 0.08, lampChromeMat);
+
+    // Helical coil barrel
+    const axis = new THREE.Vector3().subVectors(springEnd, springStart).normalize();
+    const refPerp = new THREE.Vector3(0, 0, 1);
+    const uVec = new THREE.Vector3().crossVectors(axis, refPerp).normalize();
+    if (uVec.lengthSq() < 0.01) uVec.set(1, 0, 0);
+    const vVec = new THREE.Vector3().crossVectors(axis, uVec).normalize();
+
+    const pts: THREE.Vector3[] = [];
+    const steps = turns * 10;
+    for (let i = 0; i <= steps; i++) {
+      const f = i / steps;
+      const a = f * turns * Math.PI * 2;
+      const pt = springStart
+        .clone()
+        .addScaledVector(axis, f * coilLen)
+        .addScaledVector(uVec, Math.cos(a) * coilRadius)
+        .addScaledVector(vVec, Math.sin(a) * coilRadius);
+      pts.push(pt);
+    }
+    const springGeo = new THREE.TubeGeometry(
+      new THREE.CatmullRomCurve3(pts),
+      steps,
+      0.09,
+      6,
+      false,
     );
-    clamp.position.set(-1.2 - idx * 0.4, cy, -1.0);
-    lampGroup.add(clamp);
-  });
+    const springMesh = new THREE.Mesh(springGeo, lampBlackMat);
+    springMesh.castShadow = true;
+    lampGroup.add(springMesh);
+    void len;
+  };
 
-  // Machined brass mid-knuckle with side tension lock knobs
-  const knuckle = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.05, 1.05, 2.3, 22),
-    brassMat,
-  );
-  knuckle.rotation.x = Math.PI / 2;
-  knuckle.position.set(-2.5, 26.8, -0.3);
-  lampGroup.add(knuckle);
+  // Smooth rounded triangular pivot bracket with brushed-silver rivet pins
+  const addPivotBracket = (
+    pos: THREE.Vector3,
+    width: number,
+    height: number,
+    rotZ: number,
+    rotY = 0.24,
+  ) => {
+    const bGroup = new THREE.Group();
+    bGroup.position.copy(pos);
+    bGroup.rotation.set(0, rotY, rotZ);
 
-  const knuckleKnob = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.65, 0.65, 2.9, 16),
-    matteBlackMat,
-  );
-  knuckleKnob.rotation.x = Math.PI / 2;
-  knuckleKnob.position.set(-2.5, 26.8, -0.3);
-  lampGroup.add(knuckleKnob);
+    const cheekShape = new THREE.Shape();
+    cheekShape.moveTo(-width * 0.45, -height * 0.42);
+    cheekShape.quadraticCurveTo(0, -height * 0.62, width * 0.45, -height * 0.35);
+    cheekShape.quadraticCurveTo(width * 0.56, 0.2, 0.2, height * 0.55);
+    cheekShape.quadraticCurveTo(-width * 0.52, height * 0.42, -width * 0.45, -height * 0.42);
 
-  // Extended articulated cantilever boom arm rising up to y=36.4 with brass counterweight
-  const upperArmStart = new THREE.Vector3(-5.0, 24.5, -2.0);
-  const upperArmEnd = new THREE.Vector3(6.6, 36.2, 6.2);
-  const upperArmDir = upperArmEnd.clone().sub(upperArmStart);
-  const upperArmLen = upperArmDir.length();
-  const upperArm = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.46, 0.52, upperArmLen, 16),
-    matteBlackMat,
-  );
-  upperArm.position.copy(upperArmStart).addScaledVector(upperArmDir, 0.5);
-  upperArm.quaternion.setFromUnitVectors(
-    new THREE.Vector3(0, 1, 0),
-    upperArmDir.clone().normalize(),
-  );
-  upperArm.castShadow = true;
-  lampGroup.add(upperArm);
+    const cheekGeo = new THREE.ExtrudeGeometry(cheekShape, {
+      depth: 0.26,
+      bevelEnabled: true,
+      bevelThickness: 0.08,
+      bevelSize: 0.08,
+      bevelSegments: 3,
+      curveSegments: 14,
+    });
+    cheekGeo.rotateY(Math.PI / 2);
 
-  const counterweight = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.02, 0.92, 2.4, 22),
-    brassMat,
-  );
-  counterweight.position.copy(upperArmStart);
-  counterweight.quaternion.copy(upperArm.quaternion);
-  lampGroup.add(counterweight);
+    [-0.68, 0.44].forEach((ox) => {
+      const cheek = new THREE.Mesh(cheekGeo, lampBlackMat);
+      cheek.position.x = ox;
+      cheek.castShadow = true;
+      bGroup.add(cheek);
+    });
 
-  // Double-tiered ventilated architectural bell shade aimed smoothly at Notebook (-45.5, 0.34, 22.5)
+    // Chrome pivot pins
+    [
+      [0, 0],
+      [0.32 * width, -0.22 * height],
+      [-0.25 * width, 0.26 * height],
+    ].forEach(([pz, py]) => {
+      const pin = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.22, 0.22, 1.56, 14),
+        lampChromeMat,
+      );
+      pin.rotation.z = Math.PI / 2;
+      pin.position.set(0, py, pz);
+      bGroup.add(pin);
+    });
+
+    lampGroup.add(bGroup);
+  };
+
+  // Articulated arm coordinates: head rises ABOVE monitor height (y_monitor_top ~ 36.7 cm)
+  const anklePos = new THREE.Vector3(-2.1, 4.95, -1.2);
+  const elbowPos = new THREE.Vector3(-5.8, 26.6, -4.4);
+  const wristPos = new THREE.Vector3(10.6, 44.8, 4.4);
+
+  addPivotBracket(anklePos, 2.2, 2.5, 0.16, 0.32);
+
+  // Twin parallel lower arm rods + parallel helical spring
+  const armSep = new THREE.Vector3(0.44, 0, -0.32);
+  addArticulatedStrut(
+    anklePos.clone().add(armSep),
+    elbowPos.clone().add(armSep),
+    0.26,
+    lampBlackMat,
+  );
+  addArticulatedStrut(
+    anklePos.clone().sub(armSep),
+    elbowPos.clone().sub(armSep),
+    0.26,
+    lampBlackMat,
+  );
+  addHelicalSpring(
+    anklePos.clone().add(new THREE.Vector3(0.85, 0.75, 0.45)),
+    elbowPos.clone().add(new THREE.Vector3(0.7, -0.5, 0.45)),
+    0.34,
+    14,
+  );
+
+  // Rounded triangular middle elbow bracket + looped cord at elbow
+  addPivotBracket(elbowPos, 2.8, 3.0, -0.45, 0.32);
+  const elbowCordCurve = new THREE.CatmullRomCurve3([
+    elbowPos.clone().add(new THREE.Vector3(0.5, -1.5, 0.3)),
+    elbowPos.clone().add(new THREE.Vector3(-1.8, -0.4, -1.2)),
+    elbowPos.clone().add(new THREE.Vector3(-1.9, 1.4, -1.3)),
+    elbowPos.clone().add(new THREE.Vector3(0.4, 1.7, 0.4)),
+  ]);
+  lampGroup.add(
+    new THREE.Mesh(new THREE.TubeGeometry(elbowCordCurve, 18, 0.14, 8, false), lampCordMat),
+  );
+
+  // Twin parallel upper arm rods reaching up above monitor + helical spring
+  const upperSep = new THREE.Vector3(-0.36, 0.32, 0.22);
+  addArticulatedStrut(
+    elbowPos.clone().add(upperSep),
+    wristPos.clone().add(upperSep),
+    0.26,
+    lampBlackMat,
+  );
+  addArticulatedStrut(
+    elbowPos.clone().sub(upperSep),
+    wristPos.clone().sub(upperSep),
+    0.26,
+    lampBlackMat,
+  );
+  addHelicalSpring(
+    elbowPos.clone().add(new THREE.Vector3(0.8, 0.9, 0.4)),
+    wristPos.clone().add(new THREE.Vector3(-0.75, 0.85, -0.35)),
+    0.34,
+    14,
+  );
+
+  // Desk power cord trailing neatly from lower joint behind base
+  const tailCordCurve = new THREE.CatmullRomCurve3([
+    anklePos.clone().add(new THREE.Vector3(-0.4, 0.4, -0.4)),
+    new THREE.Vector3(-4.2, 1.4, -4.6),
+    new THREE.Vector3(-6.8, 0.2, -7.2),
+    new THREE.Vector3(-8.2, 0.16, -12.5),
+  ]);
+  lampGroup.add(
+    new THREE.Mesh(new THREE.TubeGeometry(tailCordCurve, 20, 0.14, 8, false), lampCordMat),
+  );
+
+  // Wrist pivot bracket + short polished silver swivel neck joining two-stage flared lamp hood
+  addPivotBracket(wristPos, 2.0, 2.1, 0.35, 0.32);
+
+  // Local target in lampGroup coords corresponding to midpoint between notebook (-51,0,26) and keyboard (-4,0,10)
+  // World target = (-27.5, 0.5, 18.0); lampGroup is at (-81, 0, -6) -> local target = (53.5, 0.5, 24.0)
+  const localAimTarget = new THREE.Vector3(53.5, 0.5, 24.0);
+  const headCenterLocal = new THREE.Vector3(13.0, 42.6, 5.2);
+  const aimDir = new THREE.Vector3().subVectors(localAimTarget, headCenterLocal).normalize();
+
+  addArticulatedStrut(
+    wristPos,
+    headCenterLocal.clone().add(new THREE.Vector3(-0.9, 0.8, -0.4)),
+    0.36,
+    lampChromeMat,
+  );
+
+  // Soft two-stage cylindrical-to-conical flared matte shade matching image_1f3417d9.png
   const shadeGroup = new THREE.Group();
-  shadeGroup.position.set(6.9, 35.8, 6.4);
-  shadeGroup.rotation.set(0.38, 0.14, 0.44);
-
-  const shadeFinial = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.75, 1.5, 2.5, 24),
-    brassMat,
-  );
-  shadeFinial.position.y = 3.0;
-  shadeGroup.add(shadeFinial);
-
-  const shadeCrownCap = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.65, 2.55, 1.35, 28),
-    matteBlackMat,
-  );
-  shadeCrownCap.position.y = 2.05;
-  shadeGroup.add(shadeCrownCap);
-
-  const shadeVentCollar = new THREE.Mesh(
-    new THREE.CylinderGeometry(2.65, 2.7, 0.36, 28),
-    brassMat,
-  );
-  shadeVentCollar.position.y = 1.35;
-  shadeGroup.add(shadeVentCollar);
+  shadeGroup.position.copy(headCenterLocal);
+  shadeGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), aimDir);
 
   const shadeProfile = [
-    new THREE.Vector2(2.45, 1.5),
-    new THREE.Vector2(4.4, 0.45),
-    new THREE.Vector2(6.5, -2.55),
-    new THREE.Vector2(6.1, -2.55),
-    new THREE.Vector2(4.05, 0.25),
-    new THREE.Vector2(2.2, 1.25),
+    new THREE.Vector2(0.0, 5.6),
+    new THREE.Vector2(2.05, 5.6),
+    new THREE.Vector2(2.22, 5.35),
+    new THREE.Vector2(2.22, 2.25),
+    new THREE.Vector2(2.45, 1.75),
+    new THREE.Vector2(4.95, -2.55),
+    new THREE.Vector2(5.1, -2.95),
+    new THREE.Vector2(4.85, -3.08),
+    new THREE.Vector2(4.65, -2.85),
+    new THREE.Vector2(2.2, 1.5),
+    new THREE.Vector2(1.9, 2.1),
+    new THREE.Vector2(0.0, 2.1),
   ];
   const shadeMesh = new THREE.Mesh(
-    new THREE.LatheGeometry(shadeProfile, 36),
-    matteBlackMat,
+    new THREE.LatheGeometry(shadeProfile, 44),
+    lampBlackMat,
   );
   shadeMesh.castShadow = true;
+  shadeMesh.receiveShadow = true;
   shadeGroup.add(shadeMesh);
 
-  // Warm spun-brass inner lip ring visible inside shade bell
-  const innerRim = new THREE.Mesh(
-    new THREE.TorusGeometry(6.28, 0.13, 10, 36),
-    brassMat,
-  );
-  innerRim.rotation.x = Math.PI / 2;
-  innerRim.position.y = -2.48;
-  shadeGroup.add(innerRim);
-
-  const lampBulbMat = new THREE.MeshStandardMaterial({
-    color: 0xfff3d1,
-    emissive: new THREE.Color(0xffc76b),
-    emissiveIntensity: 2.2,
-    roughness: 0.2,
+  // Soft matte cream inner reflector
+  const reflectorMat = new THREE.MeshStandardMaterial({
+    color: 0xf9f1df,
+    roughness: 0.45,
+    metalness: 0.05,
+    side: THREE.DoubleSide,
   });
-  const bulbMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(1.9, 20, 16),
+  const innerReflector = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.05, 4.72, 4.3, 36, 1, true),
+    reflectorMat,
+  );
+  innerReflector.position.y = -0.65;
+  shadeGroup.add(innerReflector);
+
+  // Frosted warm LED bulb disc visible inside the hood mouth
+  const lampBulbMat = new THREE.MeshStandardMaterial({
+    color: 0xfff5dc,
+    emissive: new THREE.Color(0xffcc73),
+    emissiveIntensity: 2.1,
+    roughness: 0.22,
+  });
+  const bulbDisc = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.2, 2.55, 0.65, 32),
     lampBulbMat,
   );
-  bulbMesh.position.y = -0.35;
-  shadeGroup.add(bulbMesh);
+  bulbDisc.position.y = 0.25;
+  shadeGroup.add(bulbDisc);
+
+  // Subtle volumetric warm light-ray cone projecting from the shade toward keyboard & notebook
+  const lampBeamMat = new THREE.MeshBasicMaterial({
+    map: createLampBeamTexture(),
+    color: 0xffd794,
+    transparent: true,
+    opacity: 0.05,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+  });
+  const lightConeMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(4.45, 21.0, 44.0, 36, 1, true),
+    lampBeamMat,
+  );
+  lightConeMesh.position.y = -24.4;
+  shadeGroup.add(lightConeMesh);
+
+  // Looped power cord exiting rear barrel of shade into wrist bracket
+  const headCordCurve = new THREE.CatmullRomCurve3([
+    headCenterLocal.clone().add(new THREE.Vector3(-1.4, 3.2, -0.7)),
+    headCenterLocal.clone().add(new THREE.Vector3(-3.2, 4.6, -1.4)),
+    wristPos.clone().add(new THREE.Vector3(-1.8, 1.5, -0.7)),
+    wristPos.clone().add(new THREE.Vector3(0.2, -0.4, 0.2)),
+  ]);
+  lampGroup.add(
+    new THREE.Mesh(new THREE.TubeGeometry(headCordCurve, 18, 0.14, 8, false), lampCordMat),
+  );
 
   lampGroup.add(shadeGroup);
 
-  // Primary warm SpotLight inside taller shade aimed cleanly at Notebook & center desk
+  // Warm 2700K-3000K SpotLight placed at lamp shade and aimed directly toward keyboard & notebook
   const lampSpotLight = new THREE.SpotLight(
-    0xffdca0,
-    920,
-    270,
-    Math.PI / 2.1,
-    0.84,
-    1.65,
+    0xffd592,
+    980,
+    330,
+    Math.PI / 2.2,
+    0.88,
+    1.38,
   );
-  lampSpotLight.position.set(-54.6, 35.0, 7.9);
-  lampSpotLight.target.position.set(-40, 0.5, 22);
+  lampSpotLight.position.set(
+    lampGroup.position.x + headCenterLocal.x,
+    headCenterLocal.y,
+    lampGroup.position.z + headCenterLocal.z,
+  );
+  lampSpotLight.target.position.set(-27.5, 0.5, 18.0);
   if (enableShadows) {
     lampSpotLight.castShadow = true;
     lampSpotLight.shadow.mapSize.width = 1024;
     lampSpotLight.shadow.mapSize.height = 1024;
     lampSpotLight.shadow.camera.near = 6;
-    lampSpotLight.shadow.camera.far = 185;
+    lampSpotLight.shadow.camera.far = 210;
     lampSpotLight.shadow.bias = -0.0005;
   }
 
-  // Warm ambient bounce light casting natural physical falloff onto back wall & room in Dark Mode
-  const lampBounceLight = new THREE.PointLight(0xffcb7e, 60, 290, 1.35);
-  lampBounceLight.position.set(-38, 40, -16);
+  // Warm architectural bounce light preserving walnut, ivory & terracotta warmth in Dark Mode
+  const lampBounceLight = new THREE.PointLight(0xffcb80, 62, 340, 1.35);
+  lampBounceLight.position.set(-34, 48, 2);
 
   const lampProxy = new THREE.Mesh(
-    new THREE.BoxGeometry(11.5, 39, 11.5),
+    new THREE.BoxGeometry(20.0, 49.0, 16.0),
     new THREE.MeshBasicMaterial({ visible: false }),
   );
-  lampProxy.position.set(0.5, 19.5, 1.0);
+  lampProxy.position.set(4.5, 24.5, 1.0);
   lampGroup.add(lampProxy);
 
   group.add(lampGroup);
   interactives.push({
     id: 'lamp',
     kind: 'lamp',
-    label: 'Desk Lamp · Theme Switch',
+    label: 'Architect Lamp · Theme Switch',
     sublabel: 'Click to toggle Light / Dark room lighting',
     group: lampGroup,
     hitProxies: [lampProxy],
   });
 
   // =========================================================================
-  // 2. OPEN PHYSICAL NOTEBOOK & BRASS PEN - "Skills" (x=-45.5, y=0.34, z=22.5)
+  // 2. OPEN PHYSICAL NOTEBOOK & PEN - "Skills" (x=-51, y=0, z=26, rotY=0.16)
   // =========================================================================
   const notebookGroup = new THREE.Group();
-  notebookGroup.position.set(-45.5, 0.34, 22.5);
-  notebookGroup.rotation.y = 0.09;
-  addContactShadow(notebookGroup, contactTex, 36, 24, 0.02, 0.38);
+  notebookGroup.position.set(-51, 0, 26);
+  notebookGroup.rotation.y = 0.16;
+  addContactShadow(notebookGroup, contactTex, 36, 24, 0.02, 0.36);
 
   const coverMat = new THREE.MeshStandardMaterial({
-    color: 0x263342,
-    roughness: 0.78,
-    metalness: 0.05,
+    color: 0xc96f4d,
+    roughness: 0.72,
+    metalness: 0.04,
   });
   const coverMesh = new THREE.Mesh(
-    new RoundedBoxGeometry(33.2, 0.55, 22.8, 2, 0.16),
+    new RoundedBoxGeometry(33.0, 0.55, 22.6, 3, 0.24),
     coverMat,
   );
   coverMesh.position.y = 0.28;
@@ -334,12 +534,12 @@ export function buildWorkspaceAccessories(
   notebookGroup.add(coverMesh);
 
   const paperEdgeMat = new THREE.MeshStandardMaterial({
-    color: 0xebe3d3,
-    roughness: 0.85,
+    color: 0xe9d9bf,
+    roughness: 0.84,
     metalness: 0.0,
   });
   const leftBlock = new THREE.Mesh(
-    new RoundedBoxGeometry(15.6, 0.75, 21.6, 2, 0.08),
+    new RoundedBoxGeometry(15.5, 0.75, 21.4, 2, 0.1),
     paperEdgeMat,
   );
   leftBlock.position.set(-8.0, 0.86, 0);
@@ -348,7 +548,7 @@ export function buildWorkspaceAccessories(
   notebookGroup.add(leftBlock);
 
   const rightBlock = new THREE.Mesh(
-    new RoundedBoxGeometry(15.6, 0.75, 21.6, 2, 0.08),
+    new RoundedBoxGeometry(15.5, 0.75, 21.4, 2, 0.1),
     paperEdgeMat,
   );
   rightBlock.position.set(8.0, 0.86, 0);
@@ -363,13 +563,13 @@ export function buildWorkspaceAccessories(
     metalness: 0.0,
   });
   const spreadPlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(31.2, 21.4, 24, 1),
+    new THREE.PlaneGeometry(31.0, 21.2, 24, 1),
     pagesMat,
   );
   const posAttr = spreadPlane.geometry.attributes.position;
   for (let i = 0; i < posAttr.count; i++) {
     const px = posAttr.getX(i);
-    const normX = Math.abs(px) / 15.6;
+    const normX = Math.abs(px) / 15.5;
     const arch = Math.sin(normX * Math.PI) * 0.28;
     posAttr.setZ(i, arch);
   }
@@ -381,9 +581,9 @@ export function buildWorkspaceAccessories(
 
   const ribbon = new THREE.Mesh(
     new THREE.BoxGeometry(0.65, 0.06, 5.2),
-    new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.65 }),
+    new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.62 }),
   );
-  ribbon.position.set(0.5, 0.58, 12.2);
+  ribbon.position.set(0.5, 0.58, 12.1);
   ribbon.rotation.y = 0.12;
   notebookGroup.add(ribbon);
 
@@ -460,11 +660,11 @@ export function buildWorkspaceAccessories(
   });
 
   // =========================================================================
-  // 3. WALL-MOUNTED STICKY-NOTE ACHIEVEMENT BOARD (Compact scale + per-note zoom)
-  //    Mounted directly on back wall at x=42.5, y=39.0, z=-47.2
+  // 3. WALL-MOUNTED STICKY-NOTE ACHIEVEMENT BOARD (Walnut-framed studio pinboard)
+  //    Mounted directly on back wall at x=46, y=42.5, z=-47.2
   // =========================================================================
   const boardGroup = new THREE.Group();
-  boardGroup.position.set(42.5, 39.0, -47.2);
+  boardGroup.position.set(46, 42.5, -47.2);
   boardGroup.rotation.y = 0;
 
   const wallShadow = new THREE.Mesh(
@@ -482,12 +682,12 @@ export function buildWorkspaceAccessories(
   const boardPanelPivot = new THREE.Group();
 
   const boardFrameMat = new THREE.MeshStandardMaterial({
-    color: 0x825b3a,
-    roughness: 0.58,
-    metalness: 0.04,
+    color: 0x9b704c,
+    roughness: 0.52,
+    metalness: 0.03,
   });
   const boardFrame = new THREE.Mesh(
-    new RoundedBoxGeometry(26.0, 18.0, 1.1, 3, 0.24),
+    new RoundedBoxGeometry(26.0, 18.0, 1.1, 3, 0.42),
     boardFrameMat,
   );
   boardFrame.castShadow = true;
@@ -634,29 +834,28 @@ export function buildWorkspaceAccessories(
   });
 
   // =========================================================================
-  // 4. CHIBI IRON MAN ON COLLECTIBLE DISPLAY STAND (x=-70.5, y=0.34, z=21.5, rotY=0.46)
-  //    Beveled collector plinth with brass nameplate trim & subtle cyan arc rim
+  // 4. CHIBI IRON MAN ON COLLECTIBLE DISPLAY STAND (Front-left: x=-80, y=0, z=32, rotY=0.42)
   // =========================================================================
   const companionGroup = new THREE.Group();
-  companionGroup.position.set(-70.5, 0.34, 22.0);
-  companionGroup.rotation.y = 0.46;
-  addContactShadow(companionGroup, contactTex, 11.5, 11.5, 0.03, 0.36);
+  companionGroup.position.set(-80, 0, 32);
+  companionGroup.rotation.y = 0.42;
+  addContactShadow(companionGroup, contactTex, 11.2, 11.2, 0.03, 0.36);
 
   const ironRedMat = new THREE.MeshPhysicalMaterial({
     color: 0xb91c1c,
     roughness: 0.24,
-    metalness: 0.38,
-    clearcoat: 0.65,
+    metalness: 0.36,
+    clearcoat: 0.62,
   });
   const ironGoldMat = new THREE.MeshStandardMaterial({
     color: 0xeab308,
-    roughness: 0.22,
-    metalness: 0.72,
+    roughness: 0.24,
+    metalness: 0.68,
   });
   const ironJointMat = new THREE.MeshStandardMaterial({
-    color: 0x1f242d,
+    color: 0x303b3b,
     roughness: 0.46,
-    metalness: 0.35,
+    metalness: 0.32,
   });
   const arcReactorMat = new THREE.MeshStandardMaterial({
     color: 0x67e8f9,
@@ -921,192 +1120,287 @@ export function buildWorkspaceAccessories(
   });
 
   // =========================================================================
-  // 5. POTTED DESERT CACTUS - Low-Maintenance Personality Easter Egg
-  //    x=-74.0, y=0.34, z=-5.0 (Clean open desk spot between Iron Man & Lamp)
+  // 5. REALISTIC RIBBED DESERT CACTUS IN MATTE WHITE CERAMIC POT
+  //    x=-81, y=0, z=12.5 (Mid-left zone in front of lamp, dark speckled sand & spines)
   // =========================================================================
   const cactusGroup = new THREE.Group();
-  cactusGroup.position.set(-74.0, 0.34, -5.0);
+  cactusGroup.position.set(-81, 0, 12.5);
   cactusGroup.rotation.y = 0.28;
-  addContactShadow(cactusGroup, contactTex, 11.5, 11.5, 0.03, 0.34);
+  addContactShadow(cactusGroup, contactTex, 9.6, 9.6, 0.03, 0.34);
 
-  const potTerracottaMat = new THREE.MeshStandardMaterial({
-    color: 0xc26946,
-    roughness: 0.72,
+  // Matte off-white minimalist ceramic planter pot matching image_fdbd83e8.png
+  const ceramicPotMat = new THREE.MeshStandardMaterial({
+    color: 0xf1efe9,
+    roughness: 0.62,
     metalness: 0.02,
   });
-  const potRimTerracottaMat = new THREE.MeshStandardMaterial({
-    color: 0xb05a39,
-    roughness: 0.68,
-    metalness: 0.02,
-  });
-  const desertSandMat = new THREE.MeshStandardMaterial({
-    color: 0xd6ba93,
-    roughness: 0.94,
-    metalness: 0.0,
-  });
-
-  const cactusSaucer = new THREE.Mesh(
-    new THREE.CylinderGeometry(4.1, 3.7, 0.68, 28),
-    potRimTerracottaMat,
-  );
-  cactusSaucer.position.y = 0.34;
-  cactusSaucer.castShadow = true;
-  cactusSaucer.receiveShadow = true;
-  cactusGroup.add(cactusSaucer);
-
+  const potProfile = [
+    new THREE.Vector2(0, 0),
+    new THREE.Vector2(2.65, 0),
+    new THREE.Vector2(2.72, 0.14),
+    new THREE.Vector2(3.52, 5.15),
+    new THREE.Vector2(3.56, 5.38),
+    new THREE.Vector2(3.42, 5.45),
+    new THREE.Vector2(3.26, 5.35),
+    new THREE.Vector2(3.2, 4.95),
+    new THREE.Vector2(0, 4.95),
+  ];
   const cactusPotBody = new THREE.Mesh(
-    new THREE.CylinderGeometry(3.85, 2.9, 4.9, 28),
-    potTerracottaMat,
+    new THREE.LatheGeometry(potProfile, 40),
+    ceramicPotMat,
   );
-  cactusPotBody.position.y = 3.05;
   cactusPotBody.castShadow = true;
   cactusPotBody.receiveShadow = true;
   cactusGroup.add(cactusPotBody);
 
-  const cactusPotCollar = new THREE.Mesh(
-    new THREE.CylinderGeometry(4.2, 4.05, 1.15, 28),
-    potRimTerracottaMat,
-  );
-  cactusPotCollar.position.y = 5.45;
-  cactusPotCollar.castShadow = true;
-  cactusGroup.add(cactusPotCollar);
-
+  // Dark grey speckled mineral sand / gravel substrate
+  const sandTextures = createCactusSandTextures(anisotropy);
+  const cactusSandMat = new THREE.MeshStandardMaterial({
+    map: sandTextures.map,
+    bumpMap: sandTextures.bumpMap,
+    bumpScale: 0.09,
+    roughness: 0.92,
+    metalness: 0.04,
+  });
   const cactusSandBed = new THREE.Mesh(
-    new THREE.CylinderGeometry(3.65, 3.65, 0.35, 24),
-    desertSandMat,
+    new THREE.CylinderGeometry(3.26, 3.22, 0.32, 32),
+    cactusSandMat,
   );
-  cactusSandBed.position.y = 5.65;
+  cactusSandBed.position.y = 4.95;
+  cactusSandBed.receiveShadow = true;
   cactusGroup.add(cactusSandBed);
 
-  // Small desert pebbles nestled around cactus base
-  const pebbleMat = new THREE.MeshStandardMaterial({ color: 0x8b8175, roughness: 0.8 });
-  [
-    [-2.0, 1.3, 0.42],
-    [2.1, 1.1, 0.36],
-    [1.4, -1.9, 0.44],
-    [-1.6, -1.7, 0.35],
-  ].forEach(([px, pz, pr]) => {
-    const pebble = new THREE.Mesh(new THREE.SphereGeometry(pr, 8, 6), pebbleMat);
-    pebble.scale.set(1.2, 0.65, 1.0);
-    pebble.position.set(px, 5.88, pz);
-    cactusGroup.add(pebble);
-  });
+  // Scattered fine dark basalt mineral gravel grains atop the sand bed
+  const gravelMat = new THREE.MeshStandardMaterial({ color: 0x3b4147, roughness: 0.85 });
+  const gravelInst = new THREE.InstancedMesh(
+    new THREE.DodecahedronGeometry(0.14, 0),
+    gravelMat,
+    22,
+  );
+  const gDummy = new THREE.Object3D();
+  for (let i = 0; i < 22; i++) {
+    const a = i * 2.39996;
+    const rad = 1.2 + ((i * 7) % 10) * 0.18;
+    gDummy.position.set(Math.cos(a) * rad, 5.13, Math.sin(a) * rad);
+    gDummy.scale.set(1.1 + (i % 3) * 0.25, 0.55, 0.9 + (i % 2) * 0.3);
+    gDummy.rotation.set(i * 0.5, i * 1.1, 0);
+    gDummy.updateMatrix();
+    gravelInst.setMatrixAt(i, gDummy.matrix);
+  }
+  gravelInst.instanceMatrix.needsUpdate = true;
+  cactusGroup.add(gravelInst);
 
-  // Animated bounce pivot for the ribbed saguaro cactus body
+  // Animated bounce pivot for ribbed Euphorbia/Saguaro desert cactus
   const cactusBodyGroup = new THREE.Group();
-  cactusBodyGroup.position.set(0, 5.6, 0);
+  cactusBodyGroup.position.set(0, 5.0, 0);
   cactusGroup.add(cactusBodyGroup);
 
-  const cactusMainMat = new THREE.MeshStandardMaterial({
-    color: 0x3b7a47,
-    roughness: 0.62,
-    metalness: 0.04,
-  });
-  const cactusRibMat = new THREE.MeshStandardMaterial({
-    color: 0x4b8f55,
-    roughness: 0.58,
-    metalness: 0.04,
-  });
-  const spineMat = new THREE.MeshStandardMaterial({
-    color: 0xf4ecd8,
-    roughness: 0.5,
+  const cactusSkinTex = createCactusSkinTexture(anisotropy, 7);
+  const cactusSkinMat = new THREE.MeshStandardMaterial({
+    map: cactusSkinTex,
+    roughness: 0.64,
+    metalness: 0.02,
   });
 
-  // Main ribbed trunk
-  const mainTrunk = new THREE.Mesh(
-    new THREE.CapsuleGeometry(1.75, 5.4, 10, 20),
-    cactusMainMat,
-  );
-  mainTrunk.position.y = 4.2;
-  mainTrunk.castShadow = true;
+  // Collect spine cluster transforms while building ribbed stems & arms
+  const spineTransforms: { pos: THREE.Vector3; dir: THREE.Vector3; len: number }[] = [];
+  const areoleTransforms: THREE.Vector3[] = [];
+
+  // Procedural ribbed swept tube builder for realistic fluted cactus trunk & arms
+  const createRibbedCactusBranch = (
+    curve: THREE.Curve<THREE.Vector3>,
+    baseRadius: number,
+    tipRadius: number,
+    ribs: number,
+    ribAmp: number,
+    radialSegs: number,
+    heightSegs: number,
+    spineRowStep: number,
+  ) => {
+    const frames = curve.computeFrenetFrames(heightSegs, false);
+    const positions: number[] = [];
+    const uvs: number[] = [];
+    const indices: number[] = [];
+
+    for (let vIdx = 0; vIdx <= heightSegs; vIdx++) {
+      const t = vIdx / heightSegs;
+      const center = curve.getPointAt(t);
+      const normal = frames.normals[vIdx];
+      const binormal = frames.binormals[vIdx];
+
+      // Natural botanical profile: slightly narrower base, plump body, smooth dome at tip
+      const baseTaper = t < 0.14 ? 0.72 + (t / 0.14) * 0.28 : 1.0;
+      const tipDome = t > 0.88 ? Math.cos(((t - 0.88) / 0.12) * (Math.PI / 2)) : 1.0;
+      const rSection =
+        THREE.MathUtils.lerp(baseRadius, tipRadius, Math.min(1, t * 1.08)) *
+        baseTaper *
+        Math.max(0.06, tipDome);
+
+      for (let uIdx = 0; uIdx <= radialSegs; uIdx++) {
+        const u = uIdx / radialSegs;
+        const theta = u * Math.PI * 2;
+        const ridgeWeight = Math.pow(Math.abs(Math.cos((ribs * theta) / 2)), 2.2);
+        const r = rSection * (1 - ribAmp * 0.35 + ribAmp * ridgeWeight);
+
+        const cosT = Math.cos(theta);
+        const sinT = Math.sin(theta);
+        const px = center.x + (normal.x * cosT + binormal.x * sinT) * r;
+        const py = center.y + (normal.y * cosT + binormal.y * sinT) * r;
+        const pz = center.z + (normal.z * cosT + binormal.z * sinT) * r;
+
+        positions.push(px, py, pz);
+        uvs.push(u, t);
+      }
+
+      // Place crisp spine clusters along rib crests
+      if (vIdx >= 2 && vIdx <= heightSegs - 1 && vIdx % spineRowStep === 0) {
+        for (let rIdx = 0; rIdx < ribs; rIdx++) {
+          const theta = (rIdx / ribs) * Math.PI * 2;
+          const ridgeR = rSection * (1 + ribAmp * 0.65);
+          const cosT = Math.cos(theta);
+          const sinT = Math.sin(theta);
+          const dir = new THREE.Vector3(
+            normal.x * cosT + binormal.x * sinT,
+            normal.y * cosT + binormal.y * sinT,
+            normal.z * cosT + binormal.z * sinT,
+          ).normalize();
+          const basePt = center.clone().addScaledVector(dir, ridgeR);
+          areoleTransforms.push(basePt);
+
+          // V-pair + central thorn radiating naturally upward/outward
+          const tangent = frames.tangents[vIdx];
+          const sideVec = new THREE.Vector3().crossVectors(dir, tangent).normalize();
+          const upTilted = dir.clone().addScaledVector(tangent, 0.38).normalize();
+          const sLen = 0.24 + (1 - Math.abs(t - 0.6)) * 0.1;
+
+          spineTransforms.push({
+            pos: basePt,
+            dir: upTilted.clone().addScaledVector(sideVec, 0.32).normalize(),
+            len: sLen,
+          });
+          spineTransforms.push({
+            pos: basePt,
+            dir: upTilted.clone().addScaledVector(sideVec, -0.32).normalize(),
+            len: sLen,
+          });
+          spineTransforms.push({
+            pos: basePt,
+            dir: dir.clone().addScaledVector(tangent, 0.68).normalize(),
+            len: sLen * 0.9,
+          });
+        }
+      }
+    }
+
+    for (let vIdx = 0; vIdx < heightSegs; vIdx++) {
+      for (let uIdx = 0; uIdx < radialSegs; uIdx++) {
+        const a = vIdx * (radialSegs + 1) + uIdx;
+        const b = a + radialSegs + 1;
+        const c = b + 1;
+        const d = a + 1;
+        indices.push(a, b, d);
+        indices.push(b, c, d);
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+
+    const mesh = new THREE.Mesh(geo, cactusSkinMat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    return mesh;
+  };
+
+  // Main tall 7-ribbed central cactus column
+  const mainTrunkCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(0.05, 2.8, 0.02),
+    new THREE.Vector3(-0.04, 5.8, 0),
+    new THREE.Vector3(0, 8.6, 0),
+  ]);
+  const mainTrunk = createRibbedCactusBranch(mainTrunkCurve, 1.32, 1.44, 7, 0.28, 35, 24, 2);
   cactusBodyGroup.add(mainTrunk);
 
-  // 8 vertical fluted ribs + delicate spine clusters along main trunk
-  const spineGeo = new THREE.ConeGeometry(0.055, 0.42, 5);
-  for (let r = 0; r < 8; r++) {
-    const ang = (r / 8) * Math.PI * 2;
-    const rib = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.42, 4.9, 6, 10),
-      cactusRibMat,
-    );
-    rib.position.set(Math.cos(ang) * 1.48, 4.15, Math.sin(ang) * 1.48);
-    rib.castShadow = true;
-    cactusBodyGroup.add(rib);
-
-    for (let h = 0; h < 4; h++) {
-      const sy = 1.9 + h * 1.55;
-      const spine = new THREE.Mesh(spineGeo, spineMat);
-      spine.position.set(Math.cos(ang) * 1.92, sy, Math.sin(ang) * 1.92);
-      spine.rotation.z = -Math.PI / 2;
-      spine.rotation.y = -ang;
-      cactusBodyGroup.add(spine);
-    }
-  }
-
-  // Left classic Saguaro arm curving outward & upward
+  // Left curved 6-ribbed arm
   const leftArmCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-1.3, 3.3, 0.1),
-    new THREE.Vector3(-2.9, 3.6, 0.15),
-    new THREE.Vector3(-3.3, 5.2, 0.15),
-    new THREE.Vector3(-3.2, 6.7, 0.1),
+    new THREE.Vector3(-0.95, 2.45, 0.1),
+    new THREE.Vector3(-2.35, 2.75, 0.18),
+    new THREE.Vector3(-2.95, 3.85, 0.14),
+    new THREE.Vector3(-2.9, 5.05, 0.08),
   ]);
-  const leftArmMesh = new THREE.Mesh(
-    new THREE.TubeGeometry(leftArmCurve, 14, 0.88, 12, false),
-    cactusRibMat,
+  cactusBodyGroup.add(
+    createRibbedCactusBranch(leftArmCurve, 0.72, 0.9, 6, 0.26, 28, 16, 2),
   );
-  leftArmMesh.castShadow = true;
-  cactusBodyGroup.add(leftArmMesh);
 
-  const leftArmCap = new THREE.Mesh(new THREE.SphereGeometry(0.88, 12, 10), cactusRibMat);
-  leftArmCap.position.set(-3.2, 6.7, 0.1);
-  cactusBodyGroup.add(leftArmCap);
-
-  // Right shorter Saguaro arm for organic charm
+  // Right curved 6-ribbed arm
   const rightArmCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(1.3, 2.5, -0.1),
-    new THREE.Vector3(2.6, 2.8, -0.1),
-    new THREE.Vector3(2.9, 4.1, -0.1),
-    new THREE.Vector3(2.85, 5.1, -0.05),
+    new THREE.Vector3(0.92, 2.0, -0.1),
+    new THREE.Vector3(2.15, 2.28, -0.05),
+    new THREE.Vector3(2.65, 3.35, -0.02),
+    new THREE.Vector3(2.62, 4.35, 0.04),
   ]);
-  const rightArmMesh = new THREE.Mesh(
-    new THREE.TubeGeometry(rightArmCurve, 14, 0.76, 12, false),
-    cactusRibMat,
+  cactusBodyGroup.add(
+    createRibbedCactusBranch(rightArmCurve, 0.68, 0.84, 6, 0.26, 28, 16, 2),
   );
-  rightArmMesh.castShadow = true;
-  cactusBodyGroup.add(rightArmMesh);
 
-  const rightArmCap = new THREE.Mesh(new THREE.SphereGeometry(0.76, 12, 10), cactusRibMat);
-  rightArmCap.position.set(2.85, 5.1, -0.05);
-  cactusBodyGroup.add(rightArmCap);
+  // Shorter front-right organic offset arm matching reference silhouette
+  const frontArmCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.38, 2.65, 0.85),
+    new THREE.Vector3(0.75, 3.25, 1.48),
+    new THREE.Vector3(0.8, 4.15, 1.56),
+  ]);
+  cactusBodyGroup.add(
+    createRibbedCactusBranch(frontArmCurve, 0.56, 0.68, 6, 0.24, 24, 12, 2),
+  );
 
-  // Tiny coral desert blossom perched cleanly at crown
-  const blossomMat = new THREE.MeshStandardMaterial({
-    color: 0xfb7185,
-    roughness: 0.45,
+  // Instanced pale-tan areole nodes & crisp realistic cactus thorns
+  const areoleInst = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(0.055, 6, 6),
+    new THREE.MeshStandardMaterial({ color: 0xd8cdb8, roughness: 0.85 }),
+    areoleTransforms.length,
+  );
+  const aDummy = new THREE.Object3D();
+  areoleTransforms.forEach((pt, idx) => {
+    aDummy.position.copy(pt);
+    aDummy.scale.set(1, 1, 1);
+    aDummy.updateMatrix();
+    areoleInst.setMatrixAt(idx, aDummy.matrix);
   });
-  for (let p = 0; p < 5; p++) {
-    const pAng = (p / 5) * Math.PI * 2;
-    const petal = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), blossomMat);
-    petal.scale.set(1.1, 0.75, 0.8);
-    petal.position.set(Math.cos(pAng) * 0.34, 8.78, Math.sin(pAng) * 0.34);
-    cactusBodyGroup.add(petal);
-  }
-  const flowerCenter = new THREE.Mesh(
-    new THREE.SphereGeometry(0.24, 10, 8),
-    new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 }),
+  areoleInst.instanceMatrix.needsUpdate = true;
+  cactusBodyGroup.add(areoleInst);
+
+  const spineGeo = new THREE.ConeGeometry(0.03, 1.0, 5);
+  spineGeo.translate(0, 0.5, 0);
+  const spineInst = new THREE.InstancedMesh(
+    spineGeo,
+    new THREE.MeshStandardMaterial({ color: 0xe6dbc4, roughness: 0.52 }),
+    spineTransforms.length,
   );
-  flowerCenter.position.set(0, 8.88, 0);
-  cactusBodyGroup.add(flowerCenter);
+  const sDummy = new THREE.Object3D();
+  const upAxis = new THREE.Vector3(0, 1, 0);
+  spineTransforms.forEach((sp, idx) => {
+    sDummy.position.copy(sp.pos);
+    sDummy.quaternion.setFromUnitVectors(upAxis, sp.dir);
+    sDummy.scale.set(1, sp.len, 1);
+    sDummy.updateMatrix();
+    spineInst.setMatrixAt(idx, sDummy.matrix);
+  });
+  spineInst.instanceMatrix.needsUpdate = true;
+  cactusBodyGroup.add(spineInst);
 
   const cactusAnchor = new THREE.Object3D();
-  cactusAnchor.position.set(0, 15.6, 0);
+  cactusAnchor.position.set(0, 14.8, 0);
   cactusGroup.add(cactusAnchor);
 
   const cactusProxy = new THREE.Mesh(
-    new THREE.CylinderGeometry(4.6, 4.2, 15.5, 16),
+    new THREE.CylinderGeometry(4.4, 3.8, 15.0, 16),
     new THREE.MeshBasicMaterial({ visible: false }),
   );
-  cactusProxy.position.y = 7.6;
+  cactusProxy.position.y = 7.5;
   cactusGroup.add(cactusProxy);
 
   group.add(cactusGroup);
@@ -1120,54 +1414,56 @@ export function buildWorkspaceAccessories(
   });
 
   // =========================================================================
-  // 6. SONY / JBL-INSPIRED WIRELESS OVER-EAR HEADPHONES - "Audio"
-  //    x=74.5, y=0.34, z=21.5, rotY=-0.52 (Interactive click toggles ambient sound)
+  // 6. WIRELESS OVER-EAR HEADPHONES ON ARCHED STAND - "Audio"
+  //    x=76, y=0, z=23, rotY=-0.48 (Interactive click toggles ambient sound)
   // =========================================================================
   const hpGroup = new THREE.Group();
-  hpGroup.position.set(74.5, 0.34, 21.5);
-  hpGroup.rotation.y = -0.52;
-  addContactShadow(hpGroup, contactTex, 15, 15, 0.03, 0.36);
+  hpGroup.position.set(76, 0, 23);
+  hpGroup.rotation.y = -0.48;
+  addContactShadow(hpGroup, contactTex, 14.5, 14.5, 0.03, 0.36);
 
-  // Low-profile brushed-metal & matte studio cradle stand
   const hpBase = new THREE.Mesh(
-    new THREE.CylinderGeometry(5.0, 5.4, 0.65, 28),
+    new THREE.CylinderGeometry(4.8, 5.1, 0.65, 32),
     matteBlackMat,
   );
   hpBase.position.y = 0.32;
   hpBase.castShadow = true;
   hpGroup.add(hpBase);
 
+  const hpStandCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.6, -0.8),
+    new THREE.Vector3(0, 10.5, -1.6),
+    new THREE.Vector3(0, 20.8, -0.3),
+  ]);
   const hpStandStem = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.42, 0.52, 20.8, 16),
+    new THREE.TubeGeometry(hpStandCurve, 20, 0.44, 14, false),
     brushedAlumMat,
   );
-  hpStandStem.position.set(0, 10.9, -0.4);
   hpStandStem.castShadow = true;
   hpGroup.add(hpStandStem);
 
   const hpCradle = new THREE.Mesh(
-    new RoundedBoxGeometry(2.8, 0.9, 4.6, 3, 0.35),
+    new RoundedBoxGeometry(2.6, 0.85, 4.4, 3, 0.36),
     matteBlackMat,
   );
-  hpCradle.position.set(0, 21.4, -0.2);
+  hpCradle.position.set(0, 21.1, -0.2);
   hpGroup.add(hpCradle);
 
-  // Sleek Sony WH-1000XM5 / JBL Tour One inspired headphone shell
   const hpShellMat = new THREE.MeshPhysicalMaterial({
-    color: 0x262a33,
-    roughness: 0.38,
-    metalness: 0.12,
+    color: 0x303b3b,
+    roughness: 0.4,
+    metalness: 0.14,
     clearcoat: 0.25,
   });
   const hpLeatherMat = new THREE.MeshStandardMaterial({
-    color: 0x1e2128,
+    color: 0x202b2b,
     roughness: 0.78,
     metalness: 0.04,
   });
   const hpAccentRingMat = new THREE.MeshStandardMaterial({
-    color: 0xb89668, // Subtle champagne-gold Sony/JBL acoustic trim ring
+    color: 0xc6a15b,
     roughness: 0.28,
-    metalness: 0.85,
+    metalness: 0.82,
   });
 
   // Sculpted smooth headband arch
@@ -1274,38 +1570,39 @@ export function buildWorkspaceAccessories(
   });
 
   // =========================================================================
-  // 7. BLACK COFFEE "S" MONOGRAM MUG ON CORK COASTER (x=-15.5, y=0.34, z=26.5)
+  // 7. WARM IVORY COFFEE "S" MONOGRAM MUG ON WALNUT COASTER (x=41, y=0, z=29.5)
   //    Interactive click animates lifting & tilting for a sip + auto-refill when empty
   // =========================================================================
   const mugGroup = new THREE.Group();
-  mugGroup.position.set(-15.5, 0.34, 26.5);
-  mugGroup.rotation.y = -0.22;
-  addContactShadow(mugGroup, contactTex, 10, 10, 0.02, 0.3);
+  mugGroup.position.set(41, 0, 29.5);
+  mugGroup.rotation.y = -0.24;
+  addContactShadow(mugGroup, contactTex, 9.8, 9.8, 0.02, 0.3);
 
   const coaster = new THREE.Mesh(
-    new THREE.CylinderGeometry(4.4, 4.5, 0.35, 24),
-    new THREE.MeshStandardMaterial({ color: 0x9c7b56, roughness: 0.92 }),
+    new THREE.CylinderGeometry(4.2, 4.3, 0.35, 28),
+    new THREE.MeshStandardMaterial({ color: 0x9b704c, roughness: 0.84 }),
   );
   coaster.position.y = 0.18;
   coaster.receiveShadow = true;
   mugGroup.add(coaster);
 
-  // Lift & sip pivot keeps coaster grounded on mat while lifting/tilting cup
+  // Lift & sip pivot keeps coaster grounded while lifting/tilting cup
   const mugLiftPivot = new THREE.Group();
   mugGroup.add(mugLiftPivot);
 
   const mugProfile = [
     new THREE.Vector2(0, 0.35),
-    new THREE.Vector2(3.1, 0.35),
-    new THREE.Vector2(3.3, 6.8),
-    new THREE.Vector2(2.9, 6.8),
-    new THREE.Vector2(2.7, 1.0),
+    new THREE.Vector2(3.0, 0.35),
+    new THREE.Vector2(3.25, 6.7),
+    new THREE.Vector2(3.05, 6.85),
+    new THREE.Vector2(2.85, 6.7),
+    new THREE.Vector2(2.65, 1.0),
     new THREE.Vector2(0, 1.0),
   ];
   const mugMat = new THREE.MeshPhysicalMaterial({
-    color: 0xf1ede4,
-    roughness: 0.22,
-    clearcoat: 0.75,
+    color: 0xe9d9bf,
+    roughness: 0.24,
+    clearcoat: 0.72,
   });
   const mugMesh = new THREE.Mesh(new THREE.LatheGeometry(mugProfile, 32), mugMat);
   mugMesh.castShadow = true;
@@ -1409,6 +1706,7 @@ export function buildWorkspaceAccessories(
     lampSpotLight,
     lampBounceLight,
     lampBulbMat,
+    lampBeamMat,
     lampSwitchCap,
     companionRightArmPivot,
     companionHeadPivot,

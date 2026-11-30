@@ -10,7 +10,80 @@ import {
   createWallPlasterTextures,
   createWalnutTextures,
 } from '../textures';
+import { DESK_DIMENSIONS, DESK_MAT_BOUNDS } from '../workspaceLayout';
 import type { InteractiveRegistration } from '../types';
+
+function createRoundedRectShape(width: number, height: number, radius: number): THREE.Shape {
+  const hw = width / 2;
+  const hh = height / 2;
+  const r = Math.min(radius, hw - 0.01, hh - 0.01);
+  const s = new THREE.Shape();
+  s.moveTo(-hw + r, -hh);
+  s.lineTo(hw - r, -hh);
+  s.quadraticCurveTo(hw, -hh, hw, -hh + r);
+  s.lineTo(hw, hh - r);
+  s.quadraticCurveTo(hw, hh, hw - r, hh);
+  s.lineTo(-hw + r, hh);
+  s.quadraticCurveTo(-hw, hh, -hw, hh - r);
+  s.lineTo(-hw, -hh + r);
+  s.quadraticCurveTo(-hw, -hh, -hw + r, -hh);
+  return s;
+}
+
+function createSculptedDeskShape(width: number, depth: number, radius: number): THREE.Shape {
+  const hw = width / 2;
+  const hh = depth / 2;
+  const r = Math.min(radius, hw - 1, hh - 1);
+  const s = new THREE.Shape();
+  // Back edge (-hh in local XY before rotateX(PI/2), wait: rotateX(+PI/2) maps local +Y -> world +Z)
+  // So local -hh is back edge (-Z) and local +hh is front edge (+Z)!
+  s.moveTo(-hw + r, -hh);
+  s.lineTo(hw - r, -hh);
+  s.quadraticCurveTo(hw, -hh, hw, -hh + r);
+  s.lineTo(hw, hh - r);
+  s.quadraticCurveTo(hw, hh, hw - r, hh);
+  // Subtle ergonomic studio curve along front edge (+hh) bowing inward ~1.3cm at center
+  s.bezierCurveTo(hw * 0.42, hh, hw * 0.25, hh - 1.35, 0, hh - 1.35);
+  s.bezierCurveTo(-hw * 0.25, hh - 1.35, -hw * 0.42, hh, -hw + r, hh);
+  s.quadraticCurveTo(-hw, hh, -hw, hh - r);
+  s.lineTo(-hw, -hh + r);
+  s.quadraticCurveTo(-hw, -hh, -hw + r, -hh);
+  return s;
+}
+
+function createSculptedMatShape(width: number, depth: number): THREE.Shape {
+  const hw = width / 2;
+  const hh = depth / 2;
+  // Asymmetric sculpted desk mat matching stitched border in createFeltMatTextures:
+  // generous sweeping curve on right mouse wing, clean architectural curve on left
+  const s = new THREE.Shape();
+  s.moveTo(-hw + 3.2, -hh);
+  s.lineTo(hw - 4.6, -hh);
+  s.quadraticCurveTo(hw, -hh, hw, -hh + 4.6);
+  s.lineTo(hw, hh - 5.6);
+  s.quadraticCurveTo(hw, hh, hw - 5.6, hh);
+  s.lineTo(-hw + 3.8, hh);
+  s.quadraticCurveTo(-hw, hh, -hw, hh - 3.8);
+  s.lineTo(-hw, -hh + 3.2);
+  s.quadraticCurveTo(-hw, -hh, -hw + 3.2, -hh);
+  return s;
+}
+
+function normalizeHorizontalPlanarUVs(
+  geo: THREE.BufferGeometry,
+  width: number,
+  depth: number,
+) {
+  const pos = geo.attributes.position;
+  const uv = geo.attributes.uv;
+  if (!uv) return;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    uv.setXY(i, (x + width / 2) / width, 1 - (z + depth / 2) / depth);
+  }
+  uv.needsUpdate = true;
+}
 
 export interface StudioEnvironmentResult {
   group: THREE.Group;
@@ -80,78 +153,123 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
   const felt = createFeltMatTextures(anisotropy);
   const wallTex = createWallPlasterTextures(anisotropy);
   const floorTex = createStudioFloorTextures(anisotropy);
-  const duvetTex = createLinenFabricTextures(anisotropy, '#38485C');
-  const sheetTex = createLinenFabricTextures(anisotropy, '#5C756D');
+  const duvetTex = createLinenFabricTextures(anisotropy, '#3A3F48');
+  const sheetTex = createLinenFabricTextures(anisotropy, '#D5C7B3');
   const contactTex = createContactShadowTexture();
 
-  // 1. Warm Walnut Tabletop (176cm W x 88cm D x 4.2cm H), top face at y = 0
+  // 1. Sculpted Rich Walnut Tabletop (186cm W x 92cm D x 4.4cm H), smooth curved front edge & chamfered bevel
   const deskMat = new THREE.MeshStandardMaterial({
     map: walnut.map,
     bumpMap: walnut.bumpMap,
-    bumpScale: 0.04,
-    roughness: 0.56,
-    metalness: 0.03,
+    bumpScale: 0.038,
+    roughness: 0.5,
+    metalness: 0.02,
   });
-  const tabletop = new THREE.Mesh(
-    new RoundedBoxGeometry(176, 4.2, 88, 4, 0.9),
-    deskMat,
+  const tabletopShape = createSculptedDeskShape(
+    DESK_DIMENSIONS.width - 0.72,
+    DESK_DIMENSIONS.depth - 0.72,
+    DESK_DIMENSIONS.cornerRadius,
   );
-  tabletop.position.set(0, -2.1, 0);
+  const tabletopGeo = new THREE.ExtrudeGeometry(tabletopShape, {
+    depth: DESK_DIMENSIONS.thickness - 0.64,
+    bevelEnabled: true,
+    bevelThickness: 0.32,
+    bevelSize: 0.36,
+    bevelSegments: 5,
+    curveSegments: 20,
+  });
+  tabletopGeo.rotateX(Math.PI / 2);
+  tabletopGeo.translate(0, -0.32, 0);
+  normalizeHorizontalPlanarUVs(tabletopGeo, DESK_DIMENSIONS.width, DESK_DIMENSIONS.depth);
+
+  const tabletop = new THREE.Mesh(tabletopGeo, deskMat);
   tabletop.castShadow = true;
   tabletop.receiveShadow = true;
   group.add(tabletop);
 
-  // Matte charcoal powder-coated steel trestle frame & tapered legs
-  const legMetalMat = new THREE.MeshStandardMaterial({
-    color: 0x252932,
-    roughness: 0.44,
-    metalness: 0.58,
+  // Subtle recessed champagne-brass reveal inlay rim beneath walnut slab
+  const brassInlayMat = new THREE.MeshStandardMaterial({
+    color: 0xc6a15b,
+    roughness: 0.3,
+    metalness: 0.82,
   });
-  const apron = new THREE.Mesh(new RoundedBoxGeometry(148, 3.0, 62, 2, 0.4), legMetalMat);
-  apron.position.set(0, -5.6, -2);
+  const revealTrim = new THREE.Mesh(
+    new RoundedBoxGeometry(162, 0.45, 70, 3, 0.2),
+    brassInlayMat,
+  );
+  revealTrim.position.set(0, -4.45, -2);
+  group.add(revealTrim);
+
+  // Deep Graphite (#303B3B) powder-coated steel trestle frame & tapered architectural legs
+  const legMetalMat = new THREE.MeshStandardMaterial({
+    color: 0x303b3b,
+    roughness: 0.46,
+    metalness: 0.45,
+  });
+  const apron = new THREE.Mesh(new RoundedBoxGeometry(156, 2.7, 64, 3, 0.5), legMetalMat);
+  apron.position.set(0, -5.85, -2);
   apron.castShadow = true;
   group.add(apron);
 
-  const legGeo = new THREE.CylinderGeometry(2.1, 1.4, 68, 16);
-  const footGeo = new THREE.CylinderGeometry(1.7, 1.8, 0.8, 16);
+  const legGeo = new THREE.CylinderGeometry(2.15, 1.42, 62, 22);
+  const ferruleGeo = new THREE.CylinderGeometry(1.48, 1.38, 5.2, 22);
+  const footGeo = new THREE.CylinderGeometry(1.65, 1.85, 0.8, 22);
   const footMat = new THREE.MeshStandardMaterial({
-    color: 0x1a1d24,
-    roughness: 0.6,
-    metalness: 0.45,
+    color: 0x202b2b,
+    roughness: 0.62,
+    metalness: 0.36,
   });
 
   (
     [
-      [-72, -32],
-      [72, -32],
-      [-72, 28],
-      [72, 28],
+      [-78, -32],
+      [78, -32],
+      [-78, 30],
+      [78, 30],
     ] as [number, number][]
   ).forEach(([lx, lz]) => {
     const leg = new THREE.Mesh(legGeo, legMetalMat);
-    leg.position.set(lx, -39.5, lz);
+    leg.position.set(lx, -37.2, lz);
     leg.castShadow = true;
     leg.receiveShadow = true;
     group.add(leg);
+
+    const brassFerrule = new THREE.Mesh(ferruleGeo, brassInlayMat);
+    brassFerrule.position.set(lx, -70.6, lz);
+    brassFerrule.castShadow = true;
+    group.add(brassFerrule);
 
     const footPad = new THREE.Mesh(footGeo, footMat);
     footPad.position.set(lx, -73.6, lz);
     group.add(footPad);
   });
 
-  // 2. Centered Tailored Architectural Studio Desk Pad (160 x 76 x 0.34 cm)
+  // 2. Sculpted Asymmetric Charcoal-Slate Felt Desk Mat with Topographic Contours (62 x 34 x 0.36 cm)
   const deskMatMaterial = new THREE.MeshStandardMaterial({
     map: felt.map,
     bumpMap: felt.bumpMap,
-    bumpScale: 0.03,
+    bumpScale: 0.025,
     roughness: 0.88,
     metalness: 0.02,
   });
-  const matMesh = new THREE.Mesh(
-    new RoundedBoxGeometry(160, 0.34, 76, 3, 0.16),
-    deskMatMaterial,
+  const matShape = createSculptedMatShape(
+    DESK_MAT_BOUNDS.width - 0.18,
+    DESK_MAT_BOUNDS.depth - 0.18,
   );
-  matMesh.position.set(0, 0.17, 0);
+  const matGeo = new THREE.ExtrudeGeometry(matShape, {
+    depth: DESK_MAT_BOUNDS.thickness - 0.16,
+    bevelEnabled: true,
+    bevelThickness: 0.08,
+    bevelSize: 0.09,
+    bevelSegments: 4,
+    curveSegments: 18,
+  });
+  matGeo.rotateX(Math.PI / 2);
+  matGeo.translate(0, DESK_MAT_BOUNDS.thickness - 0.08, 0);
+  normalizeHorizontalPlanarUVs(matGeo, DESK_MAT_BOUNDS.width, DESK_MAT_BOUNDS.depth);
+
+  const matMesh = new THREE.Mesh(matGeo, deskMatMaterial);
+  matMesh.position.set(DESK_MAT_BOUNDS.x, 0, DESK_MAT_BOUNDS.z);
   matMesh.receiveShadow = true;
   group.add(matMesh);
 
@@ -214,8 +332,8 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
   bedGroup.position.set(-166, -74, 28);
 
   const oakFrameMat = new THREE.MeshStandardMaterial({
-    color: 0x7b5638,
-    roughness: 0.58,
+    color: 0x9b704c,
+    roughness: 0.52,
     metalness: 0.03,
   });
   const beddingMaterial = new THREE.MeshStandardMaterial({
@@ -233,32 +351,32 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
     metalness: 0.0,
   });
   const headboardFabricMat = new THREE.MeshStandardMaterial({
-    color: 0x9e9487,
+    color: 0x7b756b,
     roughness: 0.9,
     metalness: 0.01,
   });
 
-  // Calm minimalist pillows & throw materials contrasting warmly against studio wall
+  // Cohesive pillows & throw materials matching Warm Ivory (#E9D9BF), Terracotta (#C96F4D) & Golden Ochre (#D49B4B)
   const pillowSageMat = new THREE.MeshStandardMaterial({
-    color: 0xd8c7af,
+    color: 0xe9d9bf,
     bumpMap: sheetTex.bumpMap,
     bumpScale: 0.03,
     roughness: 0.9,
   });
   const pillowTerracottaMat = new THREE.MeshStandardMaterial({
-    color: 0xb85d43,
+    color: 0xc96f4d,
     bumpMap: sheetTex.bumpMap,
     bumpScale: 0.03,
     roughness: 0.9,
   });
   const pillowOchreMat = new THREE.MeshStandardMaterial({
-    color: 0xd9a441,
+    color: 0xd49b4b,
     bumpMap: sheetTex.bumpMap,
     bumpScale: 0.03,
     roughness: 0.88,
   });
   const throwBlanketMat = new THREE.MeshStandardMaterial({
-    color: 0xc47254,
+    color: 0xc96f4d,
     bumpMap: duvetTex.bumpMap,
     bumpScale: 0.04,
     roughness: 0.94,
@@ -390,10 +508,10 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
 
   // =========================================================================
   // 5. INTEGRATED BUILT-IN 3-DRAWER DESK CABINET (Joined flush to desk underside!)
-  //    x=51, y=-74, z=-2 -> total height 69.8cm joins directly into tabletop y=-4.2
+  //    x=53, y=-74, z=-2 -> total height 69.8cm joins directly into tabletop y=-4.2
   // =========================================================================
   const drawerGroup = new THREE.Group();
-  drawerGroup.position.set(51, -74, -2);
+  drawerGroup.position.set(53, -74, -2);
 
   const pedShadow = new THREE.Mesh(
     new THREE.PlaneGeometry(46, 62),
@@ -409,14 +527,14 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
   drawerGroup.add(pedShadow);
 
   const cabinetBodyMat = new THREE.MeshStandardMaterial({
-    color: 0x22262e,
-    roughness: 0.56,
-    metalness: 0.2,
+    color: 0x303b3b,
+    roughness: 0.52,
+    metalness: 0.24,
   });
   const handleBrassMat = new THREE.MeshStandardMaterial({
-    color: 0xc89b4b,
-    roughness: 0.3,
-    metalness: 0.8,
+    color: 0xc6a15b,
+    roughness: 0.28,
+    metalness: 0.82,
   });
 
   // Recessed built-in plinth base on the floor (height 3.5cm -> no rolling casters)

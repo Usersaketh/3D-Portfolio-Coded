@@ -51,18 +51,19 @@ const _quat = new THREE.Quaternion();
 const _ndc = new THREE.Vector2();
 const _deskPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
-const _lightBg = new THREE.Color(0xf4efe6);
-const _darkBg = new THREE.Color(0x1b2029);
+const _tmpBgColor = new THREE.Color();
+const _lightBg = new THREE.Color(0xf2ece2);
+const _darkBg = new THREE.Color(0x1d2026);
 const _lightWall = new THREE.Color(0xf1ece2);
-const _darkWall = new THREE.Color(0x4e5768);
-const _lightFloor = new THREE.Color(0xbda98f);
-const _darkFloor = new THREE.Color(0x363432);
+const _darkWall = new THREE.Color(0x23252c);
+const _lightFloor = new THREE.Color(0xc5b299);
+const _darkFloor = new THREE.Color(0x27282e);
 const _hemiSkyLight = new THREE.Color(0xfffbf4);
-const _hemiSkyDark = new THREE.Color(0x64789c);
-const _hemiGroundLight = new THREE.Color(0xdcd3c4);
-const _hemiGroundDark = new THREE.Color(0x23262e);
-const _keyLightCol = new THREE.Color(0xfff5e4);
-const _keyDarkCol = new THREE.Color(0x7c98c8);
+const _hemiSkyDark = new THREE.Color(0x5c606a);
+const _hemiGroundLight = new THREE.Color(0xded5c5);
+const _hemiGroundDark = new THREE.Color(0x322a24);
+const _keyLightCol = new THREE.Color(0xfff6e8);
+const _keyDarkCol = new THREE.Color(0x8e929a);
 
 function detectSoftwareWebGL(): boolean {
   try {
@@ -154,10 +155,10 @@ export class WorkspaceEngine {
     const aspect = width / height;
 
     this.scene = new THREE.Scene();
-    this.scene.background = _lightBg.clone();
-    this.scene.fog = new THREE.Fog(_lightBg.getHex(), 240, 520);
+    this.scene.background = null;
+    this.scene.fog = new THREE.Fog(_lightBg.getHex(), 260, 560);
 
-    this.camera = new THREE.PerspectiveCamera(42, aspect, 1, 700);
+    this.camera = new THREE.PerspectiveCamera(45, aspect, 1, 700);
     const initialPose = computeOverviewPose(aspect);
     this.camera.position.set(
       initialPose.position.x,
@@ -166,10 +167,12 @@ export class WorkspaceEngine {
     );
 
     this.renderer = new THREE.WebGLRenderer({
+      alpha: true,
       antialias: !this.isSoftwareGl,
       powerPreference: 'high-performance',
       preserveDrawingBuffer: true,
     });
+    this.renderer.setClearColor(0x000000, 0);
     this.renderer.setSize(width, height);
     this.renderer.setPixelRatio(
       this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2),
@@ -575,6 +578,14 @@ export class WorkspaceEngine {
   }
 
   private updateScreenInteractivity() {
+    const isScreenFocus =
+      this.focusedTarget === 'monitor' ||
+      this.focusedTarget === 'laptop' ||
+      this.focusedTarget === 'tablet' ||
+      this.focusedTarget === 'phone';
+    this.container.style.pointerEvents = isScreenFocus ? 'none' : 'auto';
+    this.renderer.domElement.style.pointerEvents = isScreenFocus ? 'none' : 'auto';
+
     this.screenEls.monitorEl.style.pointerEvents =
       this.focusedTarget === 'monitor' ? 'auto' : 'none';
     this.screenEls.laptopEl.style.pointerEvents =
@@ -685,51 +696,50 @@ export class WorkspaceEngine {
   }
 
   private syncThemeValues() {
-    // t = 1: Light Mode (Bright studio lighting matching reference)
-    // t = 0: Dark Mode (Room lighting dim, desk lamp spotlight becomes primary warm key)
+    // t = 1: Light Mode (Warm neutral studio daylight)
+    // t = 0: Dark Mode (Deep studio charcoal #202B2B with warm lamp & bias-light pools)
     const t = this.themeMix;
 
-    if (this.scene.background instanceof THREE.Color) {
-      this.scene.background.lerpColors(_darkBg, _lightBg, t);
-    }
+    _tmpBgColor.lerpColors(_darkBg, _lightBg, t);
+    this.cssContainer.style.backgroundColor = `#${_tmpBgColor.getHexString()}`;
     if (this.scene.fog instanceof THREE.Fog) {
-      this.scene.fog.color.lerpColors(_darkBg, _lightBg, t);
+      this.scene.fog.color.copy(_tmpBgColor);
     }
 
-    this.scene.environmentIntensity = THREE.MathUtils.lerp(0.36, 0.92, t);
+    this.scene.environmentIntensity = THREE.MathUtils.lerp(0.42, 0.94, t);
 
     this.envMaterials.wallMaterial.color.lerpColors(_darkWall, _lightWall, t);
     this.envMaterials.floorMaterial.color.lerpColors(_darkFloor, _lightFloor, t);
 
     this.hemiLight.color.lerpColors(_hemiSkyDark, _hemiSkyLight, t);
     this.hemiLight.groundColor.lerpColors(_hemiGroundDark, _hemiGroundLight, t);
-    this.hemiLight.intensity = THREE.MathUtils.lerp(0.42, 1.05, t);
+    this.hemiLight.intensity = THREE.MathUtils.lerp(0.56, 1.05, t);
 
     this.keyLight.color.lerpColors(_keyDarkCol, _keyLightCol, t);
-    this.keyLight.intensity = THREE.MathUtils.lerp(0.24, 1.0, t);
+    this.keyLight.intensity = THREE.MathUtils.lerp(0.32, 1.02, t);
 
-    this.rimLight.intensity = THREE.MathUtils.lerp(0.45, 0.42, t);
+    this.rimLight.intensity = THREE.MathUtils.lerp(0.44, 0.42, t);
 
-    // Desk lamp spotlight + warm room bounce light give realistic wall/room shading in Dark Mode
-    this.accessories.lampSpotLight.intensity = THREE.MathUtils.lerp(4800, 750, t);
-    this.accessories.lampBounceLight.intensity = THREE.MathUtils.lerp(950, 45, t);
-    this.accessories.lampBulbMat.emissiveIntensity = THREE.MathUtils.lerp(3.6, 1.8, t);
-    this.accessories.lampSwitchCap.position.y = THREE.MathUtils.lerp(2.05, 2.18, t);
+    // Warm 2700K-3000K lamp pool & visible directional light beam toward keyboard & notebook
+    this.accessories.lampSpotLight.intensity = THREE.MathUtils.lerp(4600, 720, t);
+    this.accessories.lampBounceLight.intensity = THREE.MathUtils.lerp(760, 48, t);
+    this.accessories.lampBulbMat.emissiveIntensity = THREE.MathUtils.lerp(3.4, 1.8, t);
+    this.accessories.lampBeamMat.opacity = THREE.MathUtils.lerp(0.11, 0.012, t);
+    this.accessories.lampSwitchCap.position.y = THREE.MathUtils.lerp(2.08, 2.2, t);
 
-    // Subtle screen, CPU RGB & front-glass system specs glow
-    const screenGlow = THREE.MathUtils.lerp(0.75, 0.14, t);
-    this.devices.monitorDisplayMat.emissiveIntensity = screenGlow;
-    this.devices.laptopDisplayMat.emissiveIntensity = screenGlow;
-    this.devices.tabletDisplayMat.emissiveIntensity = screenGlow;
-    this.devices.phoneDisplayMat.emissiveIntensity = screenGlow;
+    // Subtle warm monitor rear bias halo & compact keyboard plate glow
+    this.devices.monBiasGlowMat.emissiveIntensity = THREE.MathUtils.lerp(1.25, 0.25, t);
+    this.devices.monBiasLight.intensity = THREE.MathUtils.lerp(180, 28, t);
+    this.devices.kbUnderGlowMat.emissiveIntensity = THREE.MathUtils.lerp(0.85, 0.16, t);
 
-    const rgbGlow = THREE.MathUtils.lerp(1.8, 1.05, t);
-    this.devices.pcRgbMaterials.forEach((mat) => {
-      mat.emissiveIntensity = rgbGlow;
+    // Violet-to-amber front intake gradient glow on PC tower
+    const cpuGlow = THREE.MathUtils.lerp(1.9, 1.35, t);
+    this.devices.pcAccentMaterials.forEach((mat) => {
+      mat.emissiveIntensity = cpuGlow;
     });
-    this.devices.pcChamberLight.intensity = THREE.MathUtils.lerp(360, 150, t);
+    this.devices.pcChamberLight.intensity = THREE.MathUtils.lerp(85, 34, t);
 
-    this.accessories.companionEyeMat.emissiveIntensity = THREE.MathUtils.lerp(2.1, 1.65, t);
+    this.accessories.companionEyeMat.emissiveIntensity = THREE.MathUtils.lerp(2.0, 1.6, t);
   }
 
   private afterDraw(cb: () => void) {
@@ -777,7 +787,7 @@ export class WorkspaceEngine {
       const rawDt = Math.max(0.001, (now - this.lastTime) / 1000);
       const dt = Math.min(0.036, rawDt);
       const animDt = this.isSoftwareGl ? Math.min(0.1, rawDt) : dt;
-      const camLambda = this.isSoftwareGl ? 8.5 : 5.6;
+      const camLambda = this.isSoftwareGl ? 12.0 : 5.6;
       this.lastTime = now;
 
       let needsNextFrame = false;
