@@ -15,13 +15,15 @@ import {
   type SelectObjectMeta,
 } from './scene/WorkspaceEngine';
 import type { InteractiveKind } from './scene/types';
+import { PORTFOLIO_DATA } from './data/portfolio';
 import {
   adjustTabletResumeZoom,
+  createInitialWorkspaceState,
   cycleBoardNote,
   cycleLaptopProject,
+  cycleWallPoster,
   exitToDeskOverview,
   focusWorkspaceTarget,
-  INITIAL_WORKSPACE_STATE,
   openLaptopProject,
   openTabletDocument,
   resetWorkspaceCamera,
@@ -33,6 +35,7 @@ import {
   setTabletResumePage,
   toggleAudioPlayback,
   toggleDeskLamp,
+  togglePosterLike,
   triggerCactusNote,
   triggerCompanionGreeting,
   type FocusTarget,
@@ -64,7 +67,11 @@ export default function App() {
   const skipBoot = shouldSkipLoadingScreen();
   const [loadingDone, setLoadingDone] = useState<boolean>(skipBoot);
   const [introReady, setIntroReady] = useState<boolean>(skipBoot);
-  const [state, setState] = useState<WorkspaceState>(INITIAL_WORKSPACE_STATE);
+  const [state, setState] = useState<WorkspaceState>(createInitialWorkspaceState);
+  const initialPosterLikesRef = useRef({
+    likes: state.posterLikes,
+    liked: state.likedPosterIds,
+  });
   const [hover, setHover] = useState<HoverPayload | null>(null);
   const [companionPos, setCompanionPos] = useState<CompanionScreenPos>({
     x: 0,
@@ -154,6 +161,26 @@ export default function App() {
         );
         return;
       }
+      if (kind === 'poster') {
+        setState((prev) => {
+          const targetId = meta?.posterId ?? null;
+          if (!targetId) {
+            return focusWorkspaceTarget(prev, 'poster', { posterId: null });
+          }
+          if (
+            prev.focusedTarget === 'poster' &&
+            prev.selectedPosterId === targetId
+          ) {
+            return togglePosterLike(prev, targetId);
+          }
+          return focusWorkspaceTarget(prev, 'poster', { posterId: targetId });
+        });
+        return;
+      }
+      if (kind === 'photoFrame') {
+        setState((prev) => focusWorkspaceTarget(prev, 'photoFrame'));
+        return;
+      }
       setState((prev) => focusWorkspaceTarget(prev, kind));
     },
     [],
@@ -178,7 +205,10 @@ export default function App() {
         onCompanionScreenPos: (pos) => setCompanionPos(pos),
         onCactusScreenPos: (pos) => setCactusPos(pos),
       },
-      { skipIntro: skipBoot },
+      {
+        skipIntro: skipBoot,
+        initialPosterLikes: initialPosterLikesRef.current,
+      },
     );
     engineRef.current = engine;
     setScreensReady(true);
@@ -207,8 +237,22 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    engineRef.current?.focusTarget(state.focusedTarget, state.selectedNoteId);
-  }, [state.focusedTarget, state.selectedNoteId]);
+    engineRef.current?.focusTarget(
+      state.focusedTarget,
+      state.selectedNoteId,
+      state.selectedPosterId,
+    );
+  }, [state.focusedTarget, state.selectedNoteId, state.selectedPosterId]);
+
+  useEffect(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    PORTFOLIO_DATA.wallPosters.forEach((poster) => {
+      const likes = state.posterLikes[poster.id] ?? poster.defaultLikes;
+      const liked = Boolean(state.likedPosterIds[poster.id]);
+      engine.updatePosterVisual(poster.id, likes, liked);
+    });
+  }, [state.posterLikes, state.likedPosterIds]);
 
   useEffect(() => {
     if (state.cameraResetNonce > 0) {
@@ -245,6 +289,16 @@ export default function App() {
       ) {
         e.preventDefault();
         setState((prev) => cycleBoardNote(prev, e.key === 'ArrowRight' ? 1 : -1));
+      } else if (
+        (e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
+        state.focusedTarget === 'poster' &&
+        !(
+          e.target instanceof HTMLInputElement ||
+          e.target instanceof HTMLTextAreaElement
+        )
+      ) {
+        e.preventDefault();
+        setState((prev) => cycleWallPoster(prev, e.key === 'ArrowRight' ? 1 : -1));
       } else if (
         e.key.toLowerCase() === 'h' &&
         !(
@@ -302,6 +356,18 @@ export default function App() {
 
   const handleCycleNote = useCallback((direction: 1 | -1) => {
     setState((prev) => cycleBoardNote(prev, direction));
+  }, []);
+
+  const handleSelectPoster = useCallback((posterId: string | null) => {
+    setState((prev) => focusWorkspaceTarget(prev, 'poster', { posterId }));
+  }, []);
+
+  const handleCyclePoster = useCallback((direction: 1 | -1) => {
+    setState((prev) => cycleWallPoster(prev, direction));
+  }, []);
+
+  const handleTogglePosterLike = useCallback((posterId: string) => {
+    setState((prev) => togglePosterLike(prev, posterId));
   }, []);
 
   const handleDismissCompanion = useCallback(() => {
@@ -426,6 +492,9 @@ export default function App() {
         onToggleHud={handleToggleHud}
         onSelectNote={handleSelectNote}
         onCycleNote={handleCycleNote}
+        onSelectPoster={handleSelectPoster}
+        onCyclePoster={handleCyclePoster}
+        onTogglePosterLike={handleTogglePosterLike}
         onDismissCompanion={handleDismissCompanion}
         onDismissCactus={handleDismissCactus}
       />

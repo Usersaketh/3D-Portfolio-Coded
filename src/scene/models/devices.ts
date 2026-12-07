@@ -4,6 +4,7 @@ import { PORTFOLIO_DATA } from '../../data/portfolio';
 import type { ObjectBoundsInfo } from '../cameraMath';
 import {
   createContactShadowTexture,
+  createCpuBrandPlateTexture,
   createCpuFrontBottomSpecsTexture,
   createCpuRgbStripTexture,
   createKeyboardLegendTexture,
@@ -199,6 +200,26 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
     color: 0x202b2b,
     roughness: 0.78,
     metalness: 0.04,
+  });
+  const darkStealthAlphaKeyMat = new THREE.MeshStandardMaterial({
+    color: 0x1e232c,
+    roughness: 0.56,
+    metalness: 0.08,
+  });
+  const darkStealthModKeyMat = new THREE.MeshStandardMaterial({
+    color: 0x13161c,
+    roughness: 0.58,
+    metalness: 0.1,
+  });
+  const darkStealthAccentKeyMat = new THREE.MeshStandardMaterial({
+    color: 0x3b2625,
+    roughness: 0.48,
+    metalness: 0.12,
+  });
+  const darkGunmetalMat = new THREE.MeshStandardMaterial({
+    color: 0x323842,
+    roughness: 0.36,
+    metalness: 0.68,
   });
 
   // Depth-buffered WebGL cutout material: punches alpha=0 window through WebGL
@@ -405,7 +426,7 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
     group: monitorGroup,
     hitProxies: [monitorProxy],
     getFocusInfo: () =>
-      getAnchorFocusInfo(monitorScreenAnchor, monSpec.worldWidthCm, monSpec.worldHeightCm, 0.90, 0.01, -0.35),
+      getAnchorFocusInfo(monitorScreenAnchor, monOuterW, monOuterH, 0.77, 0.015, -0.05),
   });
 
   // =========================================================================
@@ -663,7 +684,7 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
     group: laptopGroup,
     hitProxies: [laptopProxy],
     getFocusInfo: () =>
-      getAnchorFocusInfo(laptopScreenAnchor, lapSpec.worldWidthCm, lapSpec.worldHeightCm, 0.74, 0.02, -0.3),
+      getAnchorFocusInfo(laptopScreenAnchor, lapOuterW, lapOuterH, 0.80, 0.0, -0.35),
   });
 
   // =========================================================================
@@ -686,15 +707,15 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
   });
   kbCaseGeo.rotateX(Math.PI / 2);
   kbCaseGeo.translate(0, 1.22, 0);
-  const kbChassis = new THREE.Mesh(kbCaseGeo, graphiteMat);
+  const kbChassis = new THREE.Mesh(kbCaseGeo, darkStealthModKeyMat);
   kbChassis.castShadow = true;
   kbChassis.receiveShadow = true;
   kbGroup.add(kbChassis);
 
-  // Subtle champagne-brass side accent strip along front bevel
+  // Subtle dark gunmetal side accent strip along front bevel
   const kbBrassStrip = new THREE.Mesh(
     new RoundedBoxGeometry(27.6, 0.12, 0.16, 2, 0.05),
-    champagneBrassMat,
+    darkGunmetalMat,
   );
   kbBrassStrip.position.set(0, 0.78, 6.72);
   kbGroup.add(kbBrassStrip);
@@ -703,12 +724,12 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
   kbDeckPivot.position.set(0, 1.28, 0.1);
   kbDeckPivot.rotation.x = 0.055;
 
-  // Recessed warm-accent under-keyplate glow plate (soft warm amber/ivory halo, never RGB!)
+  // Recessed stealth under-keyplate glow plate
   const kbUnderGlowMat = new THREE.MeshStandardMaterial({
-    color: 0x3b352c,
-    emissive: new THREE.Color(0xffc982),
-    emissiveIntensity: 0.42,
-    roughness: 0.45,
+    color: 0x1c2028,
+    emissive: new THREE.Color(0x64748b),
+    emissiveIntensity: 0.18,
+    roughness: 0.5,
   });
   const kbGlowPlate = new THREE.Mesh(
     new RoundedBoxGeometry(30.7, 0.08, 11.7, 2, 0.12),
@@ -817,21 +838,21 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
     kbDeckPivot.add(inst);
   };
 
-  buildKeyInst(ivoryKeys, warmIvoryMat);
-  buildKeyInst(graphiteKeys, graphiteMat);
-  buildKeyInst(terracottaKeys, terracottaKeyMat);
+  buildKeyInst(ivoryKeys, darkStealthAlphaKeyMat);
+  buildKeyInst(graphiteKeys, darkStealthModKeyMat);
+  buildKeyInst(terracottaKeys, darkStealthAccentKeyMat);
 
-  // Champagne-brass rotary media dial in top-right slot (gx=15.5, row=0)
+  // Anodized dark-gunmetal rotary media dial in top-right slot (gx=15.5, row=0)
   const knobCollar = new THREE.Mesh(
     new THREE.CylinderGeometry(0.72, 0.76, 0.22, 24),
-    deepGraphiteMat,
+    darkStealthModKeyMat,
   );
   knobCollar.position.set(kbStartX + 15.5 * kbU, 0.16, kbStartZ + 0.5 * kbRowStep);
   kbDeckPivot.add(knobCollar);
 
   const kbKnob = new THREE.Mesh(
     new THREE.CylinderGeometry(0.62, 0.62, 0.46, 24),
-    champagneBrassMat,
+    darkGunmetalMat,
   );
   kbKnob.position.set(kbStartX + 15.5 * kbU, 0.44, kbStartZ + 0.5 * kbRowStep);
   kbKnob.castShadow = true;
@@ -865,19 +886,19 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
   addContactShadow(mouseGroup, contactTex, 9.8, 14.2, 0.02, 0.36);
 
   const mouseShellMat = new THREE.MeshStandardMaterial({
-    color: 0x333c3f,
-    roughness: 0.48,
-    metalness: 0.16,
+    color: 0x1a1e24,
+    roughness: 0.52,
+    metalness: 0.14,
   });
   const mouseButtonMat = new THREE.MeshStandardMaterial({
-    color: 0x293134,
-    roughness: 0.38,
-    metalness: 0.2,
+    color: 0x13161b,
+    roughness: 0.42,
+    metalness: 0.18,
   });
   const mouseChassisMat = new THREE.MeshStandardMaterial({
-    color: 0x1d2326,
-    roughness: 0.56,
-    metalness: 0.24,
+    color: 0x0d0f13,
+    roughness: 0.58,
+    metalness: 0.22,
   });
   const gripTextures = createMouseGripTextures(anisotropy);
   const mouseGripMat = new THREE.MeshStandardMaterial({
@@ -1034,7 +1055,7 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
 
   const magWheel = new THREE.Mesh(
     new THREE.CylinderGeometry(0.58, 0.58, 0.48, 28),
-    satinAlumMat,
+    darkGunmetalMat,
   );
   magWheel.rotation.z = Math.PI / 2;
   magWheel.position.set(0, 2.85, -2.92);
@@ -1053,13 +1074,13 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
 
   const modeShiftBtn = new THREE.Mesh(
     new RoundedBoxGeometry(0.42, 0.2, 0.72, 2, 0.08),
-    satinAlumMat,
+    darkGunmetalMat,
   );
   modeShiftBtn.position.set(0, 3.24, -1.55);
   modeShiftBtn.rotation.x = 0.22;
   mouseGroup.add(modeShiftBtn);
 
-  // 6. Signature MX Master horizontal metallic thumb wheel & angled Back/Forward side buttons
+  // 6. Signature MX Master horizontal dark-gunmetal thumb wheel & angled Back/Forward side buttons
   const thumbWheelMount = new THREE.Mesh(
     new RoundedBoxGeometry(0.45, 0.42, 1.35, 2, 0.1),
     mouseChassisMat,
@@ -1070,7 +1091,7 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
 
   const thumbWheel = new THREE.Mesh(
     new THREE.CylinderGeometry(0.56, 0.56, 0.34, 24),
-    satinAlumMat,
+    darkGunmetalMat,
   );
   thumbWheel.position.set(-2.58, 2.08, -0.82);
   thumbWheel.rotation.z = -0.32;
@@ -1088,7 +1109,7 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
 
     const btnTrim = new THREE.Mesh(
       new RoundedBoxGeometry(0.3, 0.06, 0.76, 1, 0.02),
-      satinAlumMat,
+      darkGunmetalMat,
     );
     btnTrim.position.set(-2.78, 1.47, bz);
     btnTrim.rotation.z = -0.26;
@@ -1270,7 +1291,7 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
     group: tabletGroup,
     hitProxies: [tabletProxy],
     getFocusInfo: () =>
-      getAnchorFocusInfo(tabletScreenAnchor, tabSpec.worldWidthCm, tabSpec.worldHeightCm, 0.75, 0, -0.55),
+      getAnchorFocusInfo(tabletScreenAnchor, tabOuterW, tabOuterH, 0.80, 0.0, -0.35),
   });
 
   // =========================================================================
@@ -1422,19 +1443,19 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
     group: phoneGroup,
     hitProxies: [phoneProxy],
     getFocusInfo: () =>
-      getAnchorFocusInfo(phoneScreenAnchor, phoneSpec.worldWidthCm, phoneSpec.worldHeightCm, 0.73, 0.01, -0.35),
+      getAnchorFocusInfo(phoneScreenAnchor, phoneOuterW, phoneOuterH, 0.78, 0.0, -0.25),
   });
 
   // =========================================================================
   // 7. MATTE CHARCOAL ARCHITECTURAL WORKSTATION TOWER (Matches reference photo)
-  //    x=78, y=0, z=-19, rotY=-0.24
+  //    x=77, y=0, z=-19, rotY=-0.18
   //    Soft chamfered matte-charcoal shell, glossy central front block,
   //    perforated lower intake revealing violet-to-amber glow, vertical front I/O,
   //    and raised beveled left side panel with square perforated grille & 4 screws.
   // =========================================================================
   const cpuGroup = new THREE.Group();
-  cpuGroup.position.set(78, 0, -19);
-  cpuGroup.rotation.y = -0.24;
+  cpuGroup.position.set(77, 0, -19);
+  cpuGroup.rotation.y = -0.18;
   addContactShadow(cpuGroup, contactTex, 26, 42, 0.03, 0.44);
 
   const pcMatteBodyMat = new THREE.MeshStandardMaterial({
@@ -1654,6 +1675,22 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
   frontGlossyBlock.castShadow = true;
   cpuGroup.add(frontGlossyBlock);
 
+  // Brushed anodized CORSAIR hardware brand plate on front fascia & side panel
+  const cpuBrandTex = createCpuBrandPlateTexture(anisotropy);
+  const cpuBrandMat = new THREE.MeshStandardMaterial({
+    map: cpuBrandTex,
+    roughness: 0.34,
+    metalness: 0.48,
+  });
+  const frontBrandPlate = new THREE.Mesh(new THREE.PlaneGeometry(4.1, 1.15), cpuBrandMat);
+  frontBrandPlate.position.set(-0.55, 34.4, 18.49);
+  cpuGroup.add(frontBrandPlate);
+
+  const sideBrandPlate = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 1.9), cpuBrandMat);
+  sideBrandPlate.rotation.y = -Math.PI / 2;
+  sideBrandPlate.position.set(-10.27, 30.8, -0.2);
+  cpuGroup.add(sideBrandPlate);
+
   // Lower central recessed intake mesh (y = 2.6 .. 20.2) revealing violet-to-amber gradient glow
   const violetAmberTex = createCpuRgbStripTexture(anisotropy);
   const pcLedStripMat = new THREE.MeshStandardMaterial({
@@ -1841,7 +1878,7 @@ export function buildWorkspaceDevices(anisotropy: number): DevicesBuildResult {
     group: cpuGroup,
     hitProxies: [cpuProxy],
     getFocusInfo: () => ({
-      ...getAnchorFocusInfo(cpuFocusAnchor, 31.0, 44.0, 0.66, 0.16, -0.35),
+      ...getAnchorFocusInfo(cpuFocusAnchor, 31.0, 44.0, 0.73, 0.14, -0.1),
       azimuthOffsetRad: -0.44,
     }),
   });

@@ -1410,22 +1410,26 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = ({
                   macOS Desktop · Tap any Project Folder to open in Finder
                 </span>
               </div>
-              <div className="grid grid-cols-4 gap-2.5 max-w-[490px]">
+              <div className="grid grid-cols-4 gap-3 max-w-[490px]">
                 {projects.map((proj) => (
                   <button
                     key={proj.id}
                     type="button"
                     onClick={() => onOpenProject(proj.id)}
-                    className="group p-1.5 rounded-xl hover:bg-white/25 dark:hover:bg-white/10 backdrop-blur-xs text-center cursor-pointer transition-transform hover:-translate-y-0.5"
+                    className="group p-1.5 rounded-xl hover:bg-white/25 dark:hover:bg-white/10 backdrop-blur-xs text-center cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col items-center"
                   >
-                    <div className="relative w-full aspect-[16/10] rounded-lg overflow-hidden shadow-md border border-white/30">
-                      <ProjectMiniPreview project={proj} />
-                      <span className="absolute top-1 left-1 w-4 h-4 rounded bg-blue-600/90 text-white flex items-center justify-center shadow">
-                        <Folder className="w-2.5 h-2.5" />
-                      </span>
+                    <div className="relative w-12 h-10 flex items-end justify-center">
+                      <div
+                        className="absolute top-0 left-0.5 w-5 h-2.5 rounded-t-md bg-sky-600 shadow-2xs"
+                      />
+                      <div
+                        className="w-12 h-8 rounded-lg bg-gradient-to-b from-sky-400 to-blue-600 shadow-md border border-white/35 flex items-center justify-center"
+                      >
+                        <Folder className="w-4 h-4 text-white/90" />
+                      </div>
                     </div>
                     <div
-                      className={`text-[9px] font-semibold mt-1 truncate ${
+                      className={`text-[9px] font-semibold mt-1.5 truncate max-w-full ${
                         isDark ? 'text-white drop-shadow' : 'text-zinc-900'
                       }`}
                     >

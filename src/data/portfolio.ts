@@ -4,8 +4,8 @@
  * ============================================================================
  * Update ANY section in this single file (personal details, experience,
  * education, projects, skills, achievements, resume documents, contact links,
- * companion quotes, or recycle-bin easter eggs) and every 3D device & HUD
- * across the entire workspace updates automatically.
+ * companion quotes, or shelf books) and every 3D device & HUD across the
+ * entire workspace updates automatically.
  * ============================================================================
  */
 
@@ -89,6 +89,49 @@ export interface DeviceSpecInfo {
   highlights: string[];
 }
 
+export interface PhotoFrameConfig {
+  imageUrl: string;
+  title: string;
+  subtitle: string;
+  caption: string;
+}
+
+export interface WallPosterItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  quote: string;
+  tag: string;
+  imageUrl?: string;
+  orientation: 'portrait' | 'landscape';
+  palette: {
+    bg: string;
+    accent: string;
+    ink: string;
+    muted: string;
+  };
+  defaultLikes: number;
+}
+
+export interface ShelfBookItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  author: string;
+  genre: 'Fantasy' | 'Manga' | 'Reference' | 'Self-Help' | 'Psychology';
+  coverImageUrl: string;
+  displayMode: 'upright' | 'showcase';
+  heightCm: number;
+  thicknessCm: number;
+  depthCm: number;
+  spineBg: string;
+  coverBg: string;
+  accent: string;
+  ink: string;
+  badgeKind: 'eye' | 'orbit' | 'comic' | 'grid' | 'leaf' | 'bolt' | 'waves' | 'prism';
+  spineStyle: 'classic' | 'band' | 'boxed' | 'bordered';
+}
+
 export const PORTFOLIO_DATA = {
   loadingScreen: {
     headline: 'PRANAY SAKETH',
@@ -97,7 +140,7 @@ export const PORTFOLIO_DATA = {
   header: {
     eyebrow: 'INTERACTIVE 3D DEVELOPER WORKSPACE',
     availability: 'Open to Software & AI Engineering Roles',
-    hint: 'Click any device, sticky note, or accessory to inspect',
+    hint: 'Click any device, sticky note, wall poster, or accessory to inspect',
   },
   hoverLabels: {
     monitor: 'Monitor — About Me',
@@ -106,19 +149,23 @@ export const PORTFOLIO_DATA = {
     phone: 'Mobile — Contact',
     notebook: 'Notebook — Skills',
     board: 'Wall Board — Achievements',
+    posterGallery: 'Wall Posters — My Favourites',
+    shelf: 'Wall Shelf — Books & Calendar',
     cpu: 'PC Tower — System Specs',
     lamp: 'Desk Lamp — Light / Dark',
     headphones: 'Headphones — Studio Audio',
     mug: 'Coffee Mug — Take a Sip',
-    companion: 'Iron Man — Desk Buddy',
+    companion: 'Grogu — Desk Buddy',
+    photoFrame: 'Photo Frame — Studio Memory',
     cactus: 'Cactus — Philosophy',
-    bin: 'Trash Bin — Easter Egg',
+    bin: 'Trash Bin',
   },
   hud: {
     backToDesk: 'Back to Desk',
     binLabel: 'Empty Trash Can',
-    binEasterEgg: '“I never make mistakes”',
     boardHint: 'Click any sticky note or use the arrows below to browse',
+    posterHint: 'Click any wall poster to inspect closely & like',
+    shelfHint: 'Personal Bookshelf · Harry Potter, Solo Leveling, Death Note & More · Live Calendar',
   },
   personal: {
     name: 'Dussa Pranay Saketh',
@@ -143,7 +190,7 @@ export const PORTFOLIO_DATA = {
   workspaceMeta: {
     clockTimeZone: 'Asia/Kolkata',
     clockZoneLabel: 'IST',
-    companionName: 'Iron Man',
+    companionName: 'Grogu',
     notebookLeftHeader: 'Engineering Stack & Craft',
     notebookRightHeader: 'AI, Data & Foundations',
     notebookFootnote: '“Measure twice, architect once, iterate with purpose.”',
@@ -152,7 +199,245 @@ export const PORTFOLIO_DATA = {
     resumePdfName: 'RESUME_SAKETH.pdf',
     resumePdfPath: '/documents/Resume/RESUME_SAKETH.pdf',
   },
+  collectibles: {
+    deskModelUrl: '/models/baby_yoda_grogu.glb',
+  },
+  shelfBooks: [
+    {
+      id: 'harry-potter',
+      title: 'HARRY POTTER',
+      subtitle: "and the Sorcerer's Stone",
+      author: 'J. K. Rowling',
+      genre: 'Fantasy',
+      coverImageUrl: '/assets/books/harry-potter.jpg',
+      displayMode: 'upright',
+      heightCm: 21.0,
+      thicknessCm: 3.8,
+      depthCm: 14.0,
+      spineBg: '#5B1D24',
+      coverBg: '#4D191F',
+      accent: '#EAB308',
+      ink: '#FEF3C7',
+      badgeKind: 'bolt',
+      spineStyle: 'bordered',
+    },
+    {
+      id: 'death-note',
+      title: 'DEATH NOTE',
+      subtitle: 'Vol. 1',
+      author: 'Ohba · Obata',
+      genre: 'Manga',
+      coverImageUrl: '/assets/books/death-note.jpg',
+      displayMode: 'upright',
+      heightCm: 19.0,
+      thicknessCm: 2.6,
+      depthCm: 13.4,
+      spineBg: '#141519',
+      coverBg: '#111216',
+      accent: '#DC2626',
+      ink: '#F8FAFC',
+      badgeKind: 'prism',
+      spineStyle: 'bordered',
+    },
+    {
+      id: 'encyclopedia',
+      title: 'ENCYCLOPEDIA',
+      subtitle: 'Knowledge Visual Guide',
+      author: 'DK Smithsonian',
+      genre: 'Reference',
+      coverImageUrl: '/assets/books/encyclopedia.jpg',
+      displayMode: 'upright',
+      heightCm: 23.2,
+      thicknessCm: 4.6,
+      depthCm: 14.4,
+      spineBg: '#1D2C3E',
+      coverBg: '#F8FAFC',
+      accent: '#DC2626',
+      ink: '#F8FAFC',
+      badgeKind: 'orbit',
+      spineStyle: 'classic',
+    },
+    {
+      id: 'subconscious-mind',
+      title: 'SUBCONSCIOUS MIND',
+      subtitle: 'The Power of Your',
+      author: 'Joseph Murphy',
+      genre: 'Self-Help',
+      coverImageUrl: '/assets/books/subconscious-mind.jpg',
+      displayMode: 'upright',
+      heightCm: 19.8,
+      thicknessCm: 3.0,
+      depthCm: 13.6,
+      spineBg: '#0D3B46',
+      coverBg: '#0B313B',
+      accent: '#EF4444',
+      ink: '#F1F5F9',
+      badgeKind: 'eye',
+      spineStyle: 'classic',
+    },
+    {
+      id: 'art-of-manipulation',
+      title: 'THE ART OF MANIPULATION',
+      subtitle: 'Social Influence & Strategy',
+      author: 'R. B. Sparkman',
+      genre: 'Psychology',
+      coverImageUrl: '/assets/books/art-of-manipulation.jpg',
+      displayMode: 'upright',
+      heightCm: 20.6,
+      thicknessCm: 3.2,
+      depthCm: 13.8,
+      spineBg: '#1B4D7E',
+      coverBg: '#E5E7EB',
+      accent: '#FACC15',
+      ink: '#FEF9C3',
+      badgeKind: 'grid',
+      spineStyle: 'band',
+    },
+    {
+      id: 'atomic-habits',
+      title: 'ATOMIC HABITS',
+      subtitle: 'Tiny Changes, Remarkable Results',
+      author: 'James Clear',
+      genre: 'Self-Help',
+      coverImageUrl: '/assets/books/atomic-habits.jpg',
+      displayMode: 'showcase',
+      heightCm: 20.8,
+      thicknessCm: 2.5,
+      depthCm: 13.8,
+      spineBg: '#F3EFE6',
+      coverBg: '#FAF7F0',
+      accent: '#D97706',
+      ink: '#1C1917',
+      badgeKind: 'orbit',
+      spineStyle: 'bordered',
+    },
+    {
+      id: 'solo-leveling',
+      title: 'SOLO LEVELING',
+      subtitle: 'Vol. 1',
+      author: 'Chugong · DUBU',
+      genre: 'Manga',
+      coverImageUrl: '/assets/books/solo-leveling.jpg',
+      displayMode: 'showcase',
+      heightCm: 21.2,
+      thicknessCm: 2.4,
+      depthCm: 14.0,
+      spineBg: '#0F172A',
+      coverBg: '#0B1120',
+      accent: '#38BDF8',
+      ink: '#F8FAFC',
+      badgeKind: 'bolt',
+      spineStyle: 'band',
+    },
+  ] as ShelfBookItem[],
+  photoFrame: {
+    // Optional: drop a custom photo in public/assets/photo-frame.jpg and set imageUrl to '/assets/photo-frame.jpg'
+    imageUrl: '',
+    title: 'Studio Memory',
+    subtitle: 'Pranay Saketh · KITS Warangal',
+    caption: 'Desk keepsake frame · Drop a custom image in /public/assets anytime',
+  } as PhotoFrameConfig,
+  wallPosters: [
+    {
+      id: 'poster-citrus-botanical',
+      title: 'MANDARIN STILL LIFE',
+      subtitle: 'Gouache & Terracotta Study',
+      quote: 'Warm morning light resting on hand-painted citrus leaves.',
+      tag: '01 · WATERCOLOR',
+      // Optional: set imageUrl: '/assets/poster-1.jpg' to render a custom image
+      imageUrl: '',
+      orientation: 'landscape',
+      palette: {
+        bg: '#F4EDE1',
+        accent: '#D97B29',
+        ink: '#2E3A24',
+        muted: '#7B654E',
+      },
+      defaultLikes: 24,
+    },
+    {
+      id: 'poster-sage-florals',
+      title: 'BOTANICAL MEADOW',
+      subtitle: 'Ink & Olive Gouache',
+      quote: 'Organic rhythm grown slowly from quiet studio mornings.',
+      tag: '02 · FLORA STUDY',
+      imageUrl: '',
+      orientation: 'portrait',
+      palette: {
+        bg: '#EAE4DA',
+        accent: '#2B4C38',
+        ink: '#223328',
+        muted: '#8E8475',
+      },
+      defaultLikes: 19,
+    },
+    {
+      id: 'poster-morris-willow',
+      title: 'WILLOW TAPESTRY',
+      subtitle: 'Heritage Botanical Motif',
+      quote: 'Timeless woven foliage echoing quiet architectural balance.',
+      tag: '03 · HERITAGE PRINT',
+      imageUrl: '',
+      orientation: 'portrait',
+      palette: {
+        bg: '#F2ECE2',
+        accent: '#9C8C78',
+        ink: '#2C2A27',
+        muted: '#8B7F71',
+      },
+      defaultLikes: 31,
+    },
+    {
+      id: 'poster-ceramic-stilllife',
+      title: 'STONEWARE & BRANCH',
+      subtitle: 'Monochrome Charcoal Wash',
+      quote: 'Stillness carved in clay, shadow, and winter twigs.',
+      tag: '04 · STILL LIFE',
+      imageUrl: '',
+      orientation: 'landscape',
+      palette: {
+        bg: '#EBE4D8',
+        accent: '#7D7468',
+        ink: '#2A2723',
+        muted: '#9A9083',
+      },
+      defaultLikes: 22,
+    },
+    {
+      id: 'poster-editorial-quote',
+      title: 'GOOD VIBES ONLY',
+      subtitle: 'Archival Serif Letterpress',
+      quote: 'Clear mind, steady craft, and calm energy at the desk.',
+      tag: '05 · TYPOGRAPHY',
+      imageUrl: '',
+      orientation: 'landscape',
+      palette: {
+        bg: '#F3EFE7',
+        accent: '#C9BCB2',
+        ink: '#213B2B',
+        muted: '#766E67',
+      },
+      defaultLikes: 27,
+    },
+    {
+      id: 'poster-studio-portrait',
+      title: 'SUNLIT SOLITUDE',
+      subtitle: 'Ochre & Vermilion Collage',
+      quote: 'Bold contrast, textured pigment, and fearless curiosity.',
+      tag: '06 · FINE ART',
+      imageUrl: '',
+      orientation: 'portrait',
+      palette: {
+        bg: '#E8B74B',
+        accent: '#C84724',
+        ink: '#1F4B2C',
+        muted: '#F3ECE0',
+      },
+      defaultLikes: 35,
+    },
+  ] as WallPosterItem[],
   systemSpecs: {
+    brand: 'CORSAIR',
     workstationName: 'Studio PC',
     chassis: 'Dual-Chamber Smoked Glass Tower',
     processor: 'Ryzen 7',
@@ -771,7 +1056,7 @@ export const PORTFOLIO_DATA = {
       fact: 'Tap the desk lamp anytime to switch the whole studio between Light and Dark mode.',
     },
     {
-      greeting: 'Iron Man reporting in!',
+      greeting: 'Grogu senses strong engineering vibes!',
       fact: 'Saketh’s Fake News Detection model hit 88.87% accuracy and earned an ICRISD 2026 paper acceptance.',
     },
     {

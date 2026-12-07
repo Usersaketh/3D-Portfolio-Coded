@@ -8,12 +8,66 @@ export type FocusTarget =
   | 'phone'
   | 'notebook'
   | 'board'
+  | 'poster'
+  | 'shelf'
+  | 'photoFrame'
   | 'cpu'
   | 'bin';
 
 export type MonitorSection = 'about' | 'experience' | 'education' | 'journey';
 export type PhoneAppId = 'email' | 'linkedin' | 'github' | 'portfolio' | null;
 export type NotebookSpread = 'all' | 'left' | 'right';
+
+export const POSTER_LIKES_STORAGE_KEY = 'saketh_workspace_poster_likes_v1';
+
+export interface PersistedPosterLikes {
+  likes: Record<string, number>;
+  liked: Record<string, boolean>;
+}
+
+export function buildDefaultPosterLikes(): PersistedPosterLikes {
+  const likes: Record<string, number> = {};
+  const liked: Record<string, boolean> = {};
+  for (const poster of PORTFOLIO_DATA.wallPosters) {
+    likes[poster.id] = poster.defaultLikes;
+    liked[poster.id] = false;
+  }
+  return { likes, liked };
+}
+
+export function loadPersistedPosterLikes(): PersistedPosterLikes {
+  const fallback = buildDefaultPosterLikes();
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return fallback;
+  }
+  try {
+    const raw = window.localStorage.getItem(POSTER_LIKES_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<PersistedPosterLikes>;
+    for (const poster of PORTFOLIO_DATA.wallPosters) {
+      const savedCount = parsed.likes?.[poster.id];
+      const savedLiked = parsed.liked?.[poster.id];
+      if (typeof savedCount === 'number' && Number.isFinite(savedCount) && savedCount >= 0) {
+        fallback.likes[poster.id] = Math.round(savedCount);
+      }
+      if (typeof savedLiked === 'boolean') {
+        fallback.liked[poster.id] = savedLiked;
+      }
+    }
+    return fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function savePersistedPosterLikes(data: PersistedPosterLikes): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(POSTER_LIKES_STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    // Ignore quota/private mode errors
+  }
+}
 
 export interface WorkspaceState {
   focusedTarget: FocusTarget;
@@ -26,6 +80,9 @@ export interface WorkspaceState {
   phoneApp: PhoneAppId;
   notebookSpread: NotebookSpread;
   selectedNoteId: string | null;
+  selectedPosterId: string | null;
+  posterLikes: Record<string, number>;
+  likedPosterIds: Record<string, boolean>;
   companionIndex: number;
   companionVisible: boolean;
   cactusIndex: number;
@@ -36,6 +93,8 @@ export interface WorkspaceState {
   hudCollapsed: boolean;
   cameraResetNonce: number;
 }
+
+const _initialPosterLikes = buildDefaultPosterLikes();
 
 export const INITIAL_WORKSPACE_STATE: WorkspaceState = {
   focusedTarget: 'overview',
@@ -48,6 +107,9 @@ export const INITIAL_WORKSPACE_STATE: WorkspaceState = {
   phoneApp: null,
   notebookSpread: 'all',
   selectedNoteId: null,
+  selectedPosterId: null,
+  posterLikes: _initialPosterLikes.likes,
+  likedPosterIds: _initialPosterLikes.liked,
   companionIndex: 0,
   companionVisible: false,
   cactusIndex: 0,
@@ -59,25 +121,49 @@ export const INITIAL_WORKSPACE_STATE: WorkspaceState = {
   cameraResetNonce: 0,
 };
 
+export function createInitialWorkspaceState(): WorkspaceState {
+  const hydrated = loadPersistedPosterLikes();
+  return {
+    ...INITIAL_WORKSPACE_STATE,
+    posterLikes: hydrated.likes,
+    likedPosterIds: hydrated.liked,
+  };
+}
+
 export function focusWorkspaceTarget(
   state: WorkspaceState,
   target: FocusTarget,
-  options?: { noteId?: string | null },
+  options?: { noteId?: string | null; posterId?: string | null },
 ): WorkspaceState {
-  if (target !== 'board') {
+  if (target === 'board') {
     return {
       ...state,
-      focusedTarget: target,
+      focusedTarget: 'board',
+      selectedNoteId: options?.noteId !== undefined ? options.noteId : state.selectedNoteId,
+      selectedPosterId: null,
+      notebookSpread: 'all',
+    };
+  }
+
+  if (target === 'poster') {
+    return {
+      ...state,
+      focusedTarget: 'poster',
       selectedNoteId: null,
-      notebookSpread: target === 'notebook' ? state.notebookSpread : 'all',
+      selectedPosterId:
+        options?.posterId !== undefined
+          ? options.posterId
+          : state.selectedPosterId,
+      notebookSpread: 'all',
     };
   }
 
   return {
     ...state,
-    focusedTarget: 'board',
-    selectedNoteId: options?.noteId !== undefined ? options.noteId : state.selectedNoteId,
-    notebookSpread: 'all',
+    focusedTarget: target,
+    selectedNoteId: null,
+    selectedPosterId: null,
+    notebookSpread: target === 'notebook' ? state.notebookSpread : 'all',
   };
 }
 
@@ -98,7 +184,52 @@ export function cycleBoardNote(
     ...state,
     focusedTarget: 'board',
     selectedNoteId: notes[nextIdx].id,
+    selectedPosterId: null,
     notebookSpread: 'all',
+  };
+}
+
+export function cycleWallPoster(
+  state: WorkspaceState,
+  direction: 1 | -1,
+): WorkspaceState {
+  const posters = PORTFOLIO_DATA.wallPosters;
+  if (posters.length === 0) return state;
+  const currentIdx = posters.findIndex((p) => p.id === state.selectedPosterId);
+  const nextIdx =
+    currentIdx === -1
+      ? direction === 1
+        ? 0
+        : posters.length - 1
+      : (currentIdx + direction + posters.length) % posters.length;
+  return {
+    ...state,
+    focusedTarget: 'poster',
+    selectedPosterId: posters[nextIdx].id,
+    selectedNoteId: null,
+    notebookSpread: 'all',
+  };
+}
+
+export function togglePosterLike(
+  state: WorkspaceState,
+  posterId: string,
+): WorkspaceState {
+  const poster = PORTFOLIO_DATA.wallPosters.find((p) => p.id === posterId);
+  if (!poster) return state;
+  const wasLiked = Boolean(state.likedPosterIds[posterId]);
+  const curCount = state.posterLikes[posterId] ?? poster.defaultLikes;
+  const nextLiked = !wasLiked;
+  const nextCount = nextLiked ? curCount + 1 : Math.max(0, curCount - 1);
+
+  const nextLikes = { ...state.posterLikes, [posterId]: nextCount };
+  const nextLikedMap = { ...state.likedPosterIds, [posterId]: nextLiked };
+  savePersistedPosterLikes({ likes: nextLikes, liked: nextLikedMap });
+
+  return {
+    ...state,
+    posterLikes: nextLikes,
+    likedPosterIds: nextLikedMap,
   };
 }
 
@@ -107,6 +238,7 @@ export function exitToDeskOverview(state: WorkspaceState): WorkspaceState {
     ...state,
     focusedTarget: 'overview',
     selectedNoteId: null,
+    selectedPosterId: null,
     notebookSpread: 'all',
     cameraResetNonce: state.cameraResetNonce + 1,
   };
@@ -117,6 +249,7 @@ export function resetWorkspaceCamera(state: WorkspaceState): WorkspaceState {
     ...state,
     focusedTarget: 'overview',
     selectedNoteId: null,
+    selectedPosterId: null,
     notebookSpread: 'all',
     cameraResetNonce: state.cameraResetNonce + 1,
   };

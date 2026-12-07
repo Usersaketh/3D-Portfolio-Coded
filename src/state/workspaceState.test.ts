@@ -14,6 +14,8 @@ import {
   adjustTabletResumeZoom,
   setPhoneApp,
   cycleBoardNote,
+  cycleWallPoster,
+  togglePosterLike,
   toggleDeskLamp,
   toggleAudioPlayback,
   setAudioVolume,
@@ -164,4 +166,76 @@ test('cactus cycles through laid-back personality notes', () => {
 
   state = triggerCactusNote(state);
   assert.equal(state.cactusIndex, 1);
+});
+
+test('wall poster gallery-first focus, independent poster selection, cycling, likes, and photoFrame focus behave cleanly', () => {
+  const posters = PORTFOLIO_DATA.wallPosters;
+  assert.equal(posters.length, 6);
+
+  let state = focusWorkspaceTarget(INITIAL_WORKSPACE_STATE, 'photoFrame');
+  assert.equal(state.focusedTarget, 'photoFrame');
+  assert.equal(state.selectedPosterId, null);
+
+  // Clicking the wall poster gallery from overview frames all 6 posters first (selectedPosterId === null)
+  state = focusWorkspaceTarget(state, 'poster');
+  assert.equal(state.focusedTarget, 'poster');
+  assert.equal(state.selectedPosterId, null);
+
+  // Clicking an individual poster zooms onto that independent poster
+  state = focusWorkspaceTarget(state, 'poster', { posterId: posters[0].id });
+  assert.equal(state.focusedTarget, 'poster');
+  assert.equal(state.selectedPosterId, posters[0].id);
+
+  const initialCount = state.posterLikes[posters[0].id];
+  assert.equal(state.likedPosterIds[posters[0].id], false);
+
+  state = togglePosterLike(state, posters[0].id);
+  assert.equal(state.likedPosterIds[posters[0].id], true);
+  assert.equal(state.posterLikes[posters[0].id], initialCount + 1);
+
+  state = togglePosterLike(state, posters[0].id);
+  assert.equal(state.likedPosterIds[posters[0].id], false);
+  assert.equal(state.posterLikes[posters[0].id], initialCount);
+
+  state = cycleWallPoster(state, -1);
+  assert.equal(state.focusedTarget, 'poster');
+  assert.equal(state.selectedPosterId, posters[posters.length - 1].id);
+
+  state = cycleWallPoster(state, 1);
+  assert.equal(state.selectedPosterId, posters[0].id);
+
+  state = focusWorkspaceTarget(state, 'poster', { posterId: null });
+  assert.equal(state.selectedPosterId, null);
+
+  state = exitToDeskOverview(state);
+  assert.equal(state.focusedTarget, 'overview');
+  assert.equal(state.selectedPosterId, null);
+});
+
+test('interactive shelf focus target and curated 7-book library configuration behave cleanly', () => {
+  let state = focusWorkspaceTarget(INITIAL_WORKSPACE_STATE, 'shelf');
+  assert.equal(state.focusedTarget, 'shelf');
+
+  assert.equal(PORTFOLIO_DATA.collectibles.deskModelUrl, '/models/baby_yoda_grogu.glb');
+  assert.equal(PORTFOLIO_DATA.shelfBooks.length, 7);
+  const bookIds = PORTFOLIO_DATA.shelfBooks.map((b) => b.id);
+  assert.deepEqual(bookIds, [
+    'harry-potter',
+    'death-note',
+    'encyclopedia',
+    'subconscious-mind',
+    'art-of-manipulation',
+    'atomic-habits',
+    'solo-leveling',
+  ]);
+  for (const book of PORTFOLIO_DATA.shelfBooks) {
+    assert.ok(
+      book.coverImageUrl.startsWith('/assets/books/'),
+      `Expected local cover image for ${book.id}, got ${book.coverImageUrl}`,
+    );
+  }
+  assert.equal(PORTFOLIO_DATA.hoverLabels.posterGallery, 'Wall Posters — My Favourites');
+
+  state = exitToDeskOverview(state);
+  assert.equal(state.focusedTarget, 'overview');
 });

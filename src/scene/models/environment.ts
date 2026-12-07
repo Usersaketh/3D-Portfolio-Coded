@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { PORTFOLIO_DATA } from '../../data/portfolio';
 import {
-  createBinBottomTextTexture,
+  createBoucleFabricTextures,
   createContactShadowTexture,
   createFeltMatTextures,
+  createHerringboneLinenTextures,
   createLinenFabricTextures,
   createMeshBinTextures,
   createStudioFloorTextures,
@@ -101,41 +102,162 @@ export interface StudioEnvironmentResult {
   binGroup: THREE.Group;
 }
 
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = THREE.MathUtils.clamp((x - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
 /**
- * Generates an organically wrinkled/messy sheet or duvet slab by displacing top vertices
- * with layered low-frequency cloth waves and subtle corner overhang droop.
+ * Builds a plump, natural sculpted pillow mesh with pinched perimeter seam,
+ * softly rounded corners, and cushioned crown loft (no boxy edges).
  */
-function createMessyDuvetGeometry(
+function createPlumpPillowGeometry(
   width: number,
   height: number,
   depth: number,
-  phaseOffset: number,
-  amplitude = 1.65,
 ): THREE.BufferGeometry {
-  const geo = new THREE.BoxGeometry(width, height, depth, 24, 2, 28);
+  const geo = new THREE.BoxGeometry(width, height, depth, 14, 3, 10);
   const pos = geo.attributes.position;
+  const hw = width / 2;
+  const hh = height / 2;
+  const hd = depth / 2;
+
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const y = pos.getY(i);
     const z = pos.getZ(i);
 
-    const nx = x / (width / 2);
-    const nz = z / (depth / 2);
-    const topMask = y > 0 ? 1.0 : 0.25;
+    const nx = x / hw;
+    const ny = y / hh;
+    const nz = z / hd;
 
-    // Layered diagonal cloth folds & casual rumpling
-    const wave1 = Math.sin(x * 0.085 + z * 0.055 + phaseOffset) * amplitude;
-    const wave2 = Math.cos(x * 0.14 - z * 0.09 + phaseOffset * 1.7) * (amplitude * 0.55);
-    const wave3 = Math.sin(z * 0.18 + phaseOffset * 0.6) * (amplitude * 0.32);
+    // Soft pillow envelope fading toward perimeter seam
+    const edgeX = Math.max(0, 1 - nx * nx);
+    const edgeZ = Math.max(0, 1 - nz * nz);
+    const dome = Math.pow(edgeX * edgeZ, 0.55);
 
-    // Gentle overhang drape on side edges & foot of mattress
-    const edgeDrop = Math.max(0, Math.abs(nx) - 0.78) * 7.5;
-    const footDrop = Math.max(0, nz - 0.82) * 5.2;
+    // Subtle organic center crease/dimple like soft down fill
+    const seamPinch = 0.14 + 0.86 * dome;
+    const cornerPull = 1 - 0.08 * (nx * nx) * (nz * nz);
+    const crownRipple =
+      Math.sin(nx * Math.PI * 1.5) * Math.cos(nz * Math.PI) * 0.24 * dome;
 
-    pos.setY(i, y + (wave1 + wave2 + wave3) * topMask - edgeDrop - footDrop);
-    // Slightly irregular messy outline
-    pos.setX(i, x + Math.sin(z * 0.07 + phaseOffset) * 1.1 * Math.abs(nx));
+    pos.setX(i, x * cornerPull);
+    pos.setZ(i, z * (1 - 0.06 * (nx * nx) * (nz * nz)));
+    pos.setY(i, y * seamPinch + (ny > 0 ? crownRipple : -crownRipple * 0.35));
   }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Generates a smooth C2-continuous draped duvet blanket that rests flush over
+ * the mattress deck and cascades softly down both sides and the foot corners
+ * with organic linen folds and zero torn geometry.
+ */
+function createSmoothDrapedDuvetGeometry(params: {
+  mattressHalfW: number;
+  mattressBackZ: number;
+  mattressFrontZ: number;
+  sideDrop: number;
+  footDrop: number;
+  thickness: number;
+}): THREE.BufferGeometry {
+  const {
+    mattressHalfW,
+    mattressBackZ,
+    mattressFrontZ,
+    sideDrop,
+    footDrop,
+    thickness,
+  } = params;
+
+  const totalFlatW = (mattressHalfW + sideDrop) * 2;
+  const totalFlatD = mattressFrontZ - mattressBackZ + footDrop;
+  const segX = 24;
+  const segY = 1;
+  const segZ = 28;
+
+  const geo = new THREE.BoxGeometry(totalFlatW, thickness, totalFlatD, segX, segY, segZ);
+  const pos = geo.attributes.position;
+
+  const bendStartSide = mattressHalfW - 3.6;
+  const bendRadiusSide = 5.2;
+  const bendStartFoot = mattressFrontZ - 4.2;
+  const bendRadiusFoot = 5.6;
+
+  for (let i = 0; i < pos.count; i++) {
+    const fx = pos.getX(i);
+    const fy = pos.getY(i);
+    const fz = pos.getZ(i) + (mattressBackZ + totalFlatD / 2);
+
+    const signX = fx >= 0 ? 1 : -1;
+    const absX = Math.abs(fx);
+
+    let outX = fx;
+    let outY = fy;
+    let outZ = fz;
+
+    // Smooth quarter-circle drape over left & right mattress edges
+    let sideFall = 0;
+    if (absX > bendStartSide) {
+      const s = absX - bendStartSide;
+      const arcLen = bendRadiusSide * (Math.PI / 2);
+      if (s <= arcLen) {
+        const ang = s / bendRadiusSide;
+        outX = signX * (bendStartSide + bendRadiusSide * Math.sin(ang));
+        sideFall = bendRadiusSide * (1 - Math.cos(ang));
+      } else {
+        const extra = s - arcLen;
+        outX = signX * (bendStartSide + bendRadiusSide + extra * 0.14);
+        sideFall = bendRadiusSide + extra * 0.99;
+      }
+    }
+
+    // Smooth quarter-circle drape over foot of mattress
+    let footFall = 0;
+    if (fz > bendStartFoot) {
+      const s = fz - bendStartFoot;
+      const arcLen = bendRadiusFoot * (Math.PI / 2);
+      if (s <= arcLen) {
+        const ang = s / bendRadiusFoot;
+        outZ = bendStartFoot + bendRadiusFoot * Math.sin(ang);
+        footFall = bendRadiusFoot * (1 - Math.cos(ang));
+      } else {
+        const extra = s - arcLen;
+        outZ = bendStartFoot + bendRadiusFoot + extra * 0.16;
+        footFall = bendRadiusFoot + extra * 0.99;
+      }
+    }
+
+    // Blend smooth corner overhang drop without pinching
+    const dropWeightSide = smoothstep(bendStartSide, bendStartSide + 7, absX);
+    const dropWeightFoot = smoothstep(bendStartFoot, bendStartFoot + 7, fz);
+    const combinedFall = Math.max(sideFall, footFall) + Math.min(sideFall, footFall) * 0.24;
+
+    // Gentle low-frequency soft cloth surface ripples across bed top
+    const topBlend = 1 - Math.max(dropWeightSide, dropWeightFoot) * 0.65;
+    const softWave =
+      (Math.sin(fx * 0.075 + fz * 0.045) * 0.42 +
+        Math.cos(fx * 0.12 - fz * 0.08) * 0.26) *
+      topBlend;
+
+    // Natural hanging corner fold flare at the front-left / front-right corners
+    const cornerFlare =
+      dropWeightSide *
+      dropWeightFoot *
+      (Math.sin(fz * 0.25 + signX) * 1.15 - 1.6);
+
+    // Subtle soft folded cuff at top edge near pillows
+    const cuffMask = smoothstep(mattressBackZ + 10, mattressBackZ, fz);
+    const cuffLoft = cuffMask * 1.35 * (fy > 0 ? 1 : 0.35);
+
+    outX += signX * cornerFlare * 0.45;
+    outY = fy - combinedFall + softWave + cuffLoft;
+
+    pos.setXYZ(i, outX, outY, outZ);
+  }
+
   geo.computeVertexNormals();
   return geo;
 }
@@ -158,8 +280,10 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
   const felt = createFeltMatTextures(anisotropy);
   const wallTex = createWallPlasterTextures(anisotropy);
   const floorTex = createStudioFloorTextures(anisotropy);
-  const duvetTex = createLinenFabricTextures(anisotropy, '#3A3F48');
-  const sheetTex = createLinenFabricTextures(anisotropy, '#D5C7B3');
+  const duvetTex = createHerringboneLinenTextures(anisotropy, '#B5AA9A', 5, 6);
+  const throwTex = createHerringboneLinenTextures(anisotropy, '#B46949', 4, 4);
+  const sheetTex = createLinenFabricTextures(anisotropy, '#F4F1EA');
+  const boucleTex = createBoucleFabricTextures(anisotropy, '#383F4B');
   const contactTex = createContactShadowTexture();
 
   // 1. Sculpted Rich Walnut Tabletop (186cm W x 92cm D x 4.4cm H), smooth curved front edge & chamfered bevel
@@ -354,70 +478,74 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
   group.add(floor);
 
   // =========================================================================
-  // 4. COZY WARM BED TOUCHING LEFT & BACK WALLS
-  //    x=-166, y=-74, z=28 (width 104 -> spans x=[-218..-114], clean gap from desk -88)
+  // 4. ARCHITECTURAL CHANNEL-TUFTED BED TOUCHING LEFT & BACK WALLS
+  //    x=-166, y=-74, z=28 — Walnut surround & brass reveal trim, 7-channel
+  //    bouclé headboard, pillow-top mattress, crisp white sheet cuff, sculpted
+  //    herringbone-linen duvet, folded terracotta foot throw & 4+1 pillows.
   // =========================================================================
   const bedGroup = new THREE.Group();
   bedGroup.position.set(-166, -74, 28);
 
-  const oakFrameMat = new THREE.MeshStandardMaterial({
-    color: 0x9b704c,
-    roughness: 0.52,
-    metalness: 0.03,
-  });
-  const beddingMaterial = new THREE.MeshStandardMaterial({
-    map: duvetTex.map,
-    bumpMap: duvetTex.bumpMap,
-    bumpScale: 0.04,
-    roughness: 0.94,
-    metalness: 0.0,
-  });
-  const pillowMaterial = new THREE.MeshStandardMaterial({
-    map: sheetTex.map,
-    bumpMap: sheetTex.bumpMap,
-    bumpScale: 0.03,
-    roughness: 0.92,
-    metalness: 0.0,
-  });
-  const headboardFabricMat = new THREE.MeshStandardMaterial({
-    color: 0x7b756b,
-    roughness: 0.9,
-    metalness: 0.01,
+  const bedWalnutMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: walnut.map,
+    bumpMap: walnut.bumpMap,
+    bumpScale: 0.032,
+    roughness: 0.48,
+    metalness: 0.04,
   });
 
-  // Cohesive pillows & throw materials matching Warm Ivory (#E9D9BF), Terracotta (#C96F4D) & Golden Ochre (#D49B4B)
-  const pillowSageMat = new THREE.MeshStandardMaterial({
-    color: 0xe9d9bf,
-    bumpMap: sheetTex.bumpMap,
-    bumpScale: 0.03,
-    roughness: 0.9,
-  });
-  const pillowTerracottaMat = new THREE.MeshStandardMaterial({
-    color: 0xc96f4d,
-    bumpMap: sheetTex.bumpMap,
-    bumpScale: 0.03,
-    roughness: 0.9,
-  });
-  const pillowOchreMat = new THREE.MeshStandardMaterial({
-    color: 0xd49b4b,
-    bumpMap: sheetTex.bumpMap,
-    bumpScale: 0.03,
-    roughness: 0.88,
-  });
-  const throwBlanketMat = new THREE.MeshStandardMaterial({
-    color: 0xc96f4d,
+  // Sculpted herringbone-linen duvet material
+  const beddingMaterial = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: duvetTex.map,
     bumpMap: duvetTex.bumpMap,
-    bumpScale: 0.04,
-    roughness: 0.94,
+    bumpScale: 0.052,
+    roughness: 0.9,
+    metalness: 0.0,
+    envMapIntensity: 0.55,
+  });
+
+  // Crisp natural off-white percale cotton sheets & pillows
+  const pillowMaterial = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: sheetTex.map,
+    bumpMap: sheetTex.bumpMap,
+    bumpScale: 0.028,
+    roughness: 0.88,
+    metalness: 0.0,
+    envMapIntensity: 0.5,
+  });
+
+  // Deep charcoal-slate bouclé upholstery
+  const headboardFabricMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: boucleTex.map,
+    bumpMap: boucleTex.bumpMap,
+    bumpScale: 0.06,
+    roughness: 0.92,
+    metalness: 0.02,
+    envMapIntensity: 0.48,
+  });
+
+  // Warm terracotta-ochre woven foot throw & lumbar cushion textile
+  const throwFabricMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: throwTex.map,
+    bumpMap: throwTex.bumpMap,
+    bumpScale: 0.055,
+    roughness: 0.9,
+    metalness: 0.0,
+    envMapIntensity: 0.52,
   });
 
   // Contact shadow under bed on floor
   const bedShadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(118, 174),
+    new THREE.PlaneGeometry(122, 178),
     new THREE.MeshBasicMaterial({
       map: contactTex,
       transparent: true,
-      opacity: 0.45,
+      opacity: 0.48,
       depthWrite: false,
     }),
   );
@@ -425,113 +553,175 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
   bedShadow.position.y = 0.05;
   bedGroup.add(bedShadow);
 
-  // 4 taller solid oak legs raising the cot noticeably off the floor
-  const bedLegGeo = new THREE.CylinderGeometry(2.6, 1.9, 26, 14);
+  // 4 tapered turned walnut cylinder legs with champagne-brass ferrules
+  const bedLegGeo = new THREE.CylinderGeometry(2.55, 1.75, 7.6, 20);
+  const bedFerruleGeo = new THREE.CylinderGeometry(1.85, 1.65, 1.8, 20);
   (
     [
-      [-46, -68],
-      [46, -68],
-      [-46, 68],
-      [46, 68],
+      [-45, -67],
+      [45, -67],
+      [-45, 67],
+      [45, 67],
     ] as [number, number][]
   ).forEach(([bx, bz]) => {
-    const leg = new THREE.Mesh(bedLegGeo, oakFrameMat);
-    leg.position.set(bx, 13.0, bz);
+    const leg = new THREE.Mesh(bedLegGeo, bedWalnutMat);
+    leg.position.set(bx, 4.6, bz);
     leg.castShadow = true;
     bedGroup.add(leg);
+
+    const ferrule = new THREE.Mesh(bedFerruleGeo, brassInlayMat);
+    ferrule.position.set(bx, 0.9, bz);
+    ferrule.castShadow = true;
+    bedGroup.add(ferrule);
   });
 
-  // Raised oak platform base (104 x 11.5 x 150) — left edge touches x=-194 wall
+  // Tailored charcoal-slate bouclé upholstered box-frame base + piping collar
   const bedFrame = new THREE.Mesh(
-    new RoundedBoxGeometry(104, 11.5, 150, 3, 1.5),
-    oakFrameMat,
+    new RoundedBoxGeometry(102, 20.5, 148, 4, 2.2),
+    headboardFabricMat,
   );
-  bedFrame.position.set(0, 29.5, 0);
+  bedFrame.position.set(0, 18.2, 0);
   bedFrame.castShadow = true;
   bedFrame.receiveShadow = true;
   bedGroup.add(bedFrame);
 
-  // Taller upholstered headboard flush against back wall
-  const headboard = new THREE.Mesh(
-    new RoundedBoxGeometry(104, 80, 7.5, 4, 1.8),
+  const framePipingTrim = new THREE.Mesh(
+    new RoundedBoxGeometry(102.8, 1.15, 148.8, 3, 0.5),
     headboardFabricMat,
   );
-  headboard.position.set(0, 58, -72);
-  headboard.castShadow = true;
-  headboard.receiveShadow = true;
-  bedGroup.add(headboard);
+  framePipingTrim.position.set(0, 28.0, 0);
+  bedGroup.add(framePipingTrim);
 
-  // Thick raised plush mattress (99 x 23 x 142 -> top deck at y = 55.5)
+  // Architectural walnut outer headboard surround + champagne-brass reveal trim
+  const headboardWalnutSurround = new THREE.Mesh(
+    new RoundedBoxGeometry(108.0, 86.0, 6.2, 4, 2.0),
+    bedWalnutMat,
+  );
+  headboardWalnutSurround.position.set(0, 51.0, -72.8);
+  headboardWalnutSurround.castShadow = true;
+  headboardWalnutSurround.receiveShadow = true;
+  bedGroup.add(headboardWalnutSurround);
+
+  const headboardBrassReveal = new THREE.Mesh(
+    new RoundedBoxGeometry(99.6, 76.6, 1.4, 3, 0.5),
+    brassInlayMat,
+  );
+  headboardBrassReveal.position.set(0, 51.6, -69.9);
+  bedGroup.add(headboardBrassReveal);
+
+  // 7 plush vertical channel-tufted bouclé headboard cushions creating tailored depth
+  const channelGeo = new RoundedBoxGeometry(13.15, 69.0, 5.4, 4, 2.35);
+  for (let c = 0; c < 7; c++) {
+    const cx = -40.5 + c * 13.5;
+    const channel = new THREE.Mesh(channelGeo, headboardFabricMat);
+    channel.position.set(cx, 54.0, -67.6);
+    channel.castShadow = true;
+    channel.receiveShadow = true;
+    bedGroup.add(channel);
+  }
+
+  // Crisp off-white plush mattress + quilted pillow-top deck (top deck y = 47.4)
   const mattress = new THREE.Mesh(
-    new RoundedBoxGeometry(99, 23, 142, 5, 3.6),
+    new RoundedBoxGeometry(96, 19.2, 140, 4, 2.8),
     pillowMaterial,
   );
-  mattress.position.set(0, 44.0, 1);
+  mattress.position.set(0, 36.8, 1);
   mattress.castShadow = true;
   mattress.receiveShadow = true;
   bedGroup.add(mattress);
 
-  // Readjusted messy wrinkled bottom/top bedsheet layer hugging raised mattress
-  const messySheetGeo = createMessyDuvetGeometry(102, 4.8, 122, 0.7, 1.55);
-  const messySheet = new THREE.Mesh(messySheetGeo, pillowMaterial);
-  messySheet.position.set(0.8, 55.8, 8);
-  messySheet.rotation.y = -0.032;
-  messySheet.castShadow = true;
-  messySheet.receiveShadow = true;
-  bedGroup.add(messySheet);
+  const pillowTopDeck = new THREE.Mesh(
+    new RoundedBoxGeometry(96.6, 4.2, 140.6, 4, 1.8),
+    pillowMaterial,
+  );
+  pillowTopDeck.position.set(0, 45.8, 1);
+  pillowTopDeck.castShadow = true;
+  pillowTopDeck.receiveShadow = true;
+  bedGroup.add(pillowTopDeck);
 
-  // Readjusted unmade rumpled comforter/duvet draped diagonally over the raised cot
-  const messyDuvetGeo = createMessyDuvetGeometry(105, 10.0, 96, 2.25, 2.55);
-  const duvet = new THREE.Mesh(messyDuvetGeo, beddingMaterial);
-  duvet.position.set(1.8, 57.6, 22);
-  duvet.rotation.y = 0.068;
+  // Crisp white percale top sheet layer + tailored folded cuff roll near pillows
+  const topSheetFold = new THREE.Mesh(
+    new RoundedBoxGeometry(98.0, 2.0, 24.0, 3, 0.9),
+    pillowMaterial,
+  );
+  topSheetFold.position.set(0, 47.4, -29.0);
+  topSheetFold.receiveShadow = true;
+  bedGroup.add(topSheetFold);
+
+  const sheetCuffRoll = new THREE.Mesh(
+    new RoundedBoxGeometry(99.2, 2.8, 7.6, 4, 1.35),
+    pillowMaterial,
+  );
+  sheetCuffRoll.position.set(0, 48.2, -19.5);
+  sheetCuffRoll.castShadow = true;
+  sheetCuffRoll.receiveShadow = true;
+  bedGroup.add(sheetCuffRoll);
+
+  // Thick sculpted herringbone-linen duvet draped smoothly over mattress sides & foot
+  const smoothDuvetGeo = createSmoothDrapedDuvetGeometry({
+    mattressHalfW: 48.6,
+    mattressBackZ: -20.5,
+    mattressFrontZ: 70.5,
+    sideDrop: 18.0,
+    footDrop: 17.5,
+    thickness: 3.5,
+  });
+  const duvet = new THREE.Mesh(smoothDuvetGeo, beddingMaterial);
+  duvet.position.set(0, 48.35, 0);
   duvet.castShadow = true;
   duvet.receiveShadow = true;
   bedGroup.add(duvet);
 
-  // Messy folded-back diagonal corner flap exposing sheet underneath
-  const cornerFlapGeo = createMessyDuvetGeometry(48, 4.2, 24, 3.4, 1.55);
-  const cornerFlap = new THREE.Mesh(cornerFlapGeo, pillowMaterial);
-  cornerFlap.position.set(20, 61.2, -18);
-  cornerFlap.rotation.set(0.08, -0.38, -0.06);
-  cornerFlap.castShadow = true;
-  bedGroup.add(cornerFlap);
+  // Folded warm terracotta-ochre woven throw blanket draped cleanly across foot of bed
+  const footThrowGeo = createSmoothDrapedDuvetGeometry({
+    mattressHalfW: 49.4,
+    mattressBackZ: 34.0,
+    mattressFrontZ: 63.5,
+    sideDrop: 19.8,
+    footDrop: 0.0,
+    thickness: 2.1,
+  });
+  const footThrow = new THREE.Mesh(footThrowGeo, throwFabricMat);
+  footThrow.position.set(0, 49.8, 0);
+  footThrow.castShadow = true;
+  footThrow.receiveShadow = true;
+  bedGroup.add(footThrow);
 
-  // Rumpled slate-blue throw blanket bunched naturally near the foot of the raised bed
-  const messyThrowGeo = createMessyDuvetGeometry(90, 5.4, 34, 4.5, 2.15);
-  const throwFold = new THREE.Mesh(messyThrowGeo, throwBlanketMat);
-  throwFold.position.set(2.2, 61.4, 49);
-  throwFold.rotation.y = -0.11;
-  throwFold.castShadow = true;
-  bedGroup.add(throwFold);
+  // Stratified 4+1 pillow ensemble: 2 Euro shams, 2 sleeping pillows, 1 lumbar cushion
+  const euroShamGeo = createPlumpPillowGeometry(42, 14.5, 30);
+  [-1, 1].forEach((side) => {
+    const sham = new THREE.Mesh(euroShamGeo, beddingMaterial);
+    sham.position.set(side * 23.5, 59.5, -58.5);
+    sham.rotation.set(1.18, side * -0.04, side * -0.02);
+    sham.castShadow = true;
+    sham.receiveShadow = true;
+    bedGroup.add(sham);
+  });
 
-  // Colored layered pillows raised cleanly atop the taller mattress
-  const leftPillow = new THREE.Mesh(
-    new RoundedBoxGeometry(39, 13, 25, 5, 4.6),
-    pillowSageMat,
-  );
-  leftPillow.position.set(-23, 61.5, -52);
-  leftPillow.rotation.set(0.28, 0.08, 0.03);
+  const sleepingPillowGeo = createPlumpPillowGeometry(40.5, 13.0, 24);
+  const leftPillow = new THREE.Mesh(sleepingPillowGeo, pillowMaterial);
+  leftPillow.position.set(-22.5, 55.2, -47.5);
+  leftPillow.rotation.set(0.46, 0.05, 0.02);
   leftPillow.castShadow = true;
+  leftPillow.receiveShadow = true;
   bedGroup.add(leftPillow);
 
-  const rightPillow = new THREE.Mesh(
-    new RoundedBoxGeometry(39, 13, 25, 5, 4.6),
-    pillowTerracottaMat,
-  );
-  rightPillow.position.set(23, 61.5, -51);
-  rightPillow.rotation.set(0.25, -0.09, -0.02);
+  const rightPillow = new THREE.Mesh(sleepingPillowGeo, pillowMaterial);
+  rightPillow.position.set(22.5, 55.2, -47.0);
+  rightPillow.rotation.set(0.44, -0.06, -0.02);
   rightPillow.castShadow = true;
+  rightPillow.receiveShadow = true;
   bedGroup.add(rightPillow);
 
-  const frontAccentPillow = new THREE.Mesh(
-    new RoundedBoxGeometry(28, 11, 17, 5, 4.0),
-    pillowOchreMat,
+  const lumbarCushion = new THREE.Mesh(
+    createPlumpPillowGeometry(36, 9.6, 16),
+    throwFabricMat,
   );
-  frontAccentPillow.position.set(4, 63.2, -37);
-  frontAccentPillow.rotation.set(0.46, -0.14, 0.06);
-  frontAccentPillow.castShadow = true;
-  bedGroup.add(frontAccentPillow);
+  lumbarCushion.position.set(-1.0, 53.5, -36.5);
+  lumbarCushion.rotation.set(0.62, -0.04, 0.015);
+  lumbarCushion.castShadow = true;
+  lumbarCushion.receiveShadow = true;
+  bedGroup.add(lumbarCushion);
 
   group.add(bedGroup);
 
@@ -677,23 +867,6 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
   binBasePan.receiveShadow = true;
   binGroup.add(binBasePan);
 
-  // Printed bottom interior message: "I never make mistakes"
-  const binBottomTex = createBinBottomTextTexture(anisotropy);
-  const binBottomMessage = new THREE.Mesh(
-    new THREE.CircleGeometry(8.45, 32),
-    new THREE.MeshStandardMaterial({
-      map: binBottomTex,
-      emissiveMap: binBottomTex,
-      emissive: new THREE.Color(0xffffff),
-      emissiveIntensity: 0.7,
-      roughness: 0.68,
-      metalness: 0.05,
-    }),
-  );
-  binBottomMessage.rotation.x = -Math.PI / 2;
-  binBottomMessage.position.y = 2.45;
-  binGroup.add(binBottomMessage);
-
   // Rolled brushed-steel top rim collar + upper structural band
   const binUpperBand = new THREE.Mesh(
     new THREE.CylinderGeometry(10.8, 10.55, 1.3, 32, 1, true),
@@ -741,11 +914,10 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
       binProxy,
       binMeshWall,
       binBasePan,
-      binBottomMessage,
       binUpperBand,
       binRim,
     ],
-    hoverLiftCm: 1.1,
+    hoverLiftCm: 0.45,
     getFocusInfo: () => ({
       center: { x: 12, y: -70, z: 58 },
       size: { x: 22, y: 28, z: 22 },

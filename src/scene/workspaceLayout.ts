@@ -82,16 +82,17 @@ export const DESK_LAYOUT_FOOTPRINTS: DeskRectFootprint[] = [
   { id: 'switchboard', x: 2.5, z: -39.5, halfW: 9.8, halfD: 2.8, surface: 'desk' },
   { id: 'monitor', x: 2.5, z: -27, halfW: 31.0, halfD: 8.2, surface: 'desk' },
   { id: 'tablet', x: 48.5, z: -14, halfW: 12.6, halfD: 7.5, rotY: -0.30, surface: 'desk' },
-  { id: 'cpu', x: 78, z: -19, halfW: 9.6, halfD: 17.2, rotY: -0.24, surface: 'desk' },
+  { id: 'cpu', x: 77, z: -19, halfW: 9.6, halfD: 17.2, rotY: -0.18, surface: 'desk' },
 
   // Mid-ground working zone & prominently visible collectibles
   { id: 'keyboard', x: -4, z: 10, halfW: 16.2, halfD: 6.8, rotY: 0.03, surface: 'mat' },
   { id: 'mouse', x: 20.5, z: 11.5, halfW: 3.9, halfD: 6.1, rotY: -0.09, surface: 'mat' },
   { id: 'phone', x: 58.5, z: 15.5, halfW: 4.2, halfD: 4.5, rotY: -0.34, surface: 'desk' },
-  { id: 'headphones', x: 78.5, z: 22.5, halfW: 6.2, halfD: 5.0, rotY: -0.48, surface: 'desk' },
+  { id: 'headphones', x: 79.0, z: 24.5, halfW: 6.5, halfD: 7.5, rotY: -0.52, surface: 'desk' },
 
   // Foreground tactile stationery, collectibles & coffee ritual
-  { id: 'companion', x: -79.5, z: 22.0, halfW: 4.8, halfD: 4.8, rotY: 0.44, surface: 'desk' },
+  { id: 'photoFrame', x: -77.5, z: 3.5, halfW: 5.2, halfD: 3.4, rotY: 0.48, surface: 'desk' },
+  { id: 'companion', x: -80.5, z: 22.5, halfW: 5.6, halfD: 5.6, rotY: 0.56, surface: 'desk' },
   { id: 'notebook', x: -51, z: 26, halfW: 18.5, halfD: 10.9, rotY: 0.16, surface: 'desk' },
   { id: 'mug', x: 41, z: 29.5, halfW: 4.3, halfD: 4.3, rotY: -0.24, surface: 'desk' },
   { id: 'cactus', x: 60.5, z: 34.5, halfW: 4.2, halfD: 4.2, surface: 'desk' },

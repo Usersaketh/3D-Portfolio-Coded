@@ -8,6 +8,8 @@ export type InteractiveKind =
   | 'companion'
   | 'cactus'
   | 'note'
+  | 'poster'
+  | 'photoFrame'
   | 'headphones'
   | 'mug';
 
@@ -19,6 +21,8 @@ export interface InteractiveRegistration {
   group: THREE.Group;
   hitProxies: THREE.Object3D[];
   noteId?: string;
+  posterId?: string;
   hoverLiftCm?: number;
+  hoverZCm?: number;
   getFocusInfo?: () => ObjectBoundsInfo;
 }

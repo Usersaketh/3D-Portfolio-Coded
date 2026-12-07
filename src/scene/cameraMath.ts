@@ -144,12 +144,12 @@ export function computeOverviewPose(aspect: number): CameraPose {
   const isNarrow = aspect < 0.9;
   if (isNarrow) {
     return {
-      position: { x: 8, y: 110, z: 212 },
-      target: { x: 4, y: 10, z: -10 },
+      position: { x: 0, y: 110, z: 212 },
+      target: { x: 0, y: 10, z: -10 },
     };
   }
   return {
-    position: { x: 2, y: 76, z: 146 },
+    position: { x: 0, y: 76, z: 146 },
     target: { x: 0, y: 10, z: -12 },
   };
 }
@@ -264,6 +264,12 @@ export function getFocusLabel(target: FocusTarget): string {
       return 'Notebook · Skills';
     case 'board':
       return 'Wall Board · Achievements';
+    case 'poster':
+      return 'Wall Posters · My Favourites';
+    case 'shelf':
+      return 'Wall Shelf · Books';
+    case 'photoFrame':
+      return 'Photo Frame · Studio Memory';
     case 'cpu':
       return 'Workstation Tower · System Info';
     case 'bin':

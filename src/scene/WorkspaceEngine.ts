@@ -14,7 +14,8 @@ import { buildWorkspaceAccessories } from './models/accessories';
 import { buildWorkspaceDevices } from './models/devices';
 import { buildStudioEnvironment } from './models/environment';
 import type { InteractiveKind, InteractiveRegistration } from './types';
-import type { FocusTarget } from '../state/workspaceState';
+import type { FocusTarget, PersistedPosterLikes } from '../state/workspaceState';
+import { PORTFOLIO_DATA } from '../data/portfolio';
 
 export interface HoverPayload {
   id: string;
@@ -32,6 +33,7 @@ export interface CompanionScreenPos {
 
 export interface SelectObjectMeta {
   noteId?: string;
+  posterId?: string;
 }
 
 export interface WorkspaceEngineCallbacks {
@@ -43,6 +45,7 @@ export interface WorkspaceEngineCallbacks {
 
 export interface WorkspaceEngineOptions {
   skipIntro?: boolean;
+  initialPosterLikes?: PersistedPosterLikes;
 }
 
 export interface ScreenMountElements {
@@ -123,12 +126,15 @@ export class WorkspaceEngine {
 
   private focusedTarget: FocusTarget = 'overview';
   private focusedNoteId: string | null = null;
+  private focusedPosterId: string | null = null;
+  private posterLikeCounts = new Map<string, number>();
   private isLampOn = true;
   private themeMix = 1; // 1 = Light room, 0 = Dark room + spotlight focus
   private targetThemeMix = 1;
   private binPullMix = 0; // 0 = under desk, 1 = slid out to show bottom interior
 
   private baseGroupY = new Map<THREE.Group, number>();
+  private baseGroupZ = new Map<THREE.Group, number>();
   private hoverLiftMix = new Map<string, number>();
 
   private introStarted = false;
@@ -141,7 +147,6 @@ export class WorkspaceEngine {
 
   private waveProgress = -1;
   private cactusBounceProgress = -1;
-  private blinkTimer = 0;
   private coffeeFill = 1.0;
   private coffeeTargetFill = 1.0;
   private coffeeRefillDelay = 0;
@@ -150,6 +155,7 @@ export class WorkspaceEngine {
   private pointerDownPos = { x: 0, y: 0 };
 
   private frameId = 0;
+  private calendarTimerId = 0;
   private renderBusy = false;
   private renderDirty = false;
   private lastTime = performance.now();
@@ -262,11 +268,20 @@ export class WorkspaceEngine {
     this.accessories = buildWorkspaceAccessories(
       maxAnisotropy,
       !this.isSoftwareGl,
+      {
+        initialPosterLikes: options?.initialPosterLikes,
+        onTextureLoaded: () => this.requestRender(),
+      },
     );
     this.scene.add(this.accessories.group);
     this.scene.add(this.accessories.lampSpotLight);
     this.scene.add(this.accessories.lampSpotLight.target);
     this.scene.add(this.accessories.lampBounceLight);
+
+    PORTFOLIO_DATA.wallPosters.forEach((p) => {
+      const count = options?.initialPosterLikes?.likes[p.id] ?? p.defaultLikes;
+      this.posterLikeCounts.set(p.id, count);
+    });
 
     this.interactives = [
       ...this.envMaterials.interactives,
@@ -275,6 +290,7 @@ export class WorkspaceEngine {
     ];
     this.interactives.forEach((item) => {
       this.baseGroupY.set(item.group, item.group.position.y);
+      this.baseGroupZ.set(item.group, item.group.position.z);
       this.hoverLiftMix.set(item.id, 0);
       item.hitProxies.forEach((proxy) => {
         this.hitProxyToInteractive.set(proxy, item);
@@ -340,6 +356,12 @@ export class WorkspaceEngine {
     this.syncThemeValues();
     this.updateScreenInteractivity();
     this.requestRender();
+
+    this.calendarTimerId = window.setInterval(() => {
+      if (this.disposed) return;
+      this.accessories.refreshCalendarDate(new Date());
+      this.requestRender();
+    }, 60_000);
   }
 
   private bindEvents() {
@@ -374,8 +396,15 @@ export class WorkspaceEngine {
         .filter((i) => i.kind === 'note')
         .flatMap((i) => i.hitProxies);
     }
+    if (this.focusedTarget === 'poster') {
+      return this.interactives
+        .filter((i) => i.kind === 'poster' && Boolean(i.posterId))
+        .flatMap((i) => i.hitProxies);
+    }
     if (this.focusedTarget === 'overview') {
-      return this.interactives.flatMap((i) => i.hitProxies);
+      return this.interactives
+        .filter((i) => i.kind !== 'note' && !(i.kind === 'poster' && i.posterId))
+        .flatMap((i) => i.hitProxies);
     }
     return [];
   }
@@ -388,6 +417,17 @@ export class WorkspaceEngine {
     const hits = this.raycaster.intersectObjects(proxies, false);
     if (hits.length === 0) return null;
     return this.hitProxyToInteractive.get(hits[0].object) ?? null;
+  }
+
+  private resolveHoverLabel(item: InteractiveRegistration): string {
+    if (item.kind === 'poster' && item.posterId) {
+      const poster = PORTFOLIO_DATA.wallPosters.find((p) => p.id === item.posterId);
+      const count = this.posterLikeCounts.get(item.posterId) ?? poster?.defaultLikes ?? 0;
+      if (poster) {
+        return `Poster — ${poster.title} · ♥ ${count}`;
+      }
+    }
+    return item.label;
   }
 
   private handlePointerDown = (e: PointerEvent) => {
@@ -407,7 +447,8 @@ export class WorkspaceEngine {
 
     const isSubInteractive =
       this.focusedTarget === 'overview' ||
-      (this.focusedTarget === 'board' && hit.kind === 'note');
+      (this.focusedTarget === 'board' && hit.kind === 'note') ||
+      (this.focusedTarget === 'poster' && hit.kind === 'poster' && Boolean(hit.posterId));
 
     if (!isSubInteractive) return;
 
@@ -415,6 +456,7 @@ export class WorkspaceEngine {
     this.callbacks.onHoverChange(null);
     this.callbacks.onSelectObject(hit.kind, {
       noteId: hit.noteId,
+      posterId: hit.posterId,
     });
   };
 
@@ -425,7 +467,8 @@ export class WorkspaceEngine {
 
     const interactiveFocus =
       this.focusedTarget === 'overview' ||
-      this.focusedTarget === 'board';
+      this.focusedTarget === 'board' ||
+      this.focusedTarget === 'poster';
 
     if (!interactiveFocus) {
       this.renderer.domElement.style.cursor = 'default';
@@ -451,10 +494,14 @@ export class WorkspaceEngine {
         this.hoveredId = hit.id;
         this.requestRender();
       }
+      const label =
+        this.focusedTarget === 'poster' && hit.posterId === this.focusedPosterId
+          ? `Click to Like Poster · ♥ ${this.posterLikeCounts.get(hit.posterId) ?? 0}`
+          : this.resolveHoverLabel(hit);
       this.callbacks.onHoverChange({
         id: hit.id,
         kind: hit.kind,
-        label: hit.label,
+        label,
         x: e.clientX,
         y: e.clientY,
       });
@@ -556,12 +603,17 @@ export class WorkspaceEngine {
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
     this.cssRenderer.setSize(width, height);
-    this.focusTarget(this.focusedTarget, this.focusedNoteId);
+    this.focusTarget(this.focusedTarget, this.focusedNoteId, this.focusedPosterId);
   };
 
-  public focusTarget(target: FocusTarget, noteId?: string | null) {
+  public focusTarget(
+    target: FocusTarget,
+    noteId?: string | null,
+    posterId?: string | null,
+  ) {
     this.focusedTarget = target;
     this.focusedNoteId = target === 'board' ? (noteId ?? null) : null;
+    this.focusedPosterId = target === 'poster' ? (posterId ?? null) : null;
     this.userInterruptedTransition = false;
     this.hoveredId = null;
     this.callbacks.onHoverChange(null);
@@ -588,7 +640,12 @@ export class WorkspaceEngine {
         target === 'board' && this.focusedNoteId
           ? this.interactives.find((i) => i.id === `note-${this.focusedNoteId}`) ??
             this.interactives.find((i) => i.kind === target)
-          : this.interactives.find((i) => i.kind === target);
+          : target === 'poster'
+            ? this.focusedPosterId
+              ? this.interactives.find((i) => i.id === `poster-${this.focusedPosterId}`) ??
+                this.interactives.find((i) => i.kind === 'poster' && !i.posterId)
+              : this.interactives.find((i) => i.kind === 'poster' && !i.posterId)
+            : this.interactives.find((i) => i.kind === target);
       if (reg?.getFocusInfo) {
         const info = reg.getFocusInfo();
         this.activeCameraGoal = computeObjectFocusPose(
@@ -605,6 +662,7 @@ export class WorkspaceEngine {
   public resetCamera() {
     this.focusedTarget = 'overview';
     this.focusedNoteId = null;
+    this.focusedPosterId = null;
     this.controls.enabled = true;
     this.userInterruptedTransition = false;
     this.activeCameraGoal = computeOverviewPose(this.camera.aspect);
@@ -659,6 +717,12 @@ export class WorkspaceEngine {
 
   public setSelectedNote(noteId: string | null) {
     this.accessories.selectNoteVisual(noteId);
+    this.requestRender();
+  }
+
+  public updatePosterVisual(posterId: string, likes: number, liked: boolean) {
+    this.posterLikeCounts.set(posterId, likes);
+    this.accessories.updatePosterLikeVisual(posterId, likes, liked);
     this.requestRender();
   }
 
@@ -801,7 +865,16 @@ export class WorkspaceEngine {
     });
     this.devices.pcChamberLight.intensity = THREE.MathUtils.lerp(85, 34, t);
 
-    this.accessories.companionEyeMat.emissiveIntensity = THREE.MathUtils.lerp(2.0, 1.6, t);
+    // Subtle warm miniature under-shelf spotlights (present in light mode, warmer accent in dark)
+    const shelfSpotFactor = THREE.MathUtils.lerp(1.45, 0.9, t);
+    this.accessories.shelfSpotLights.forEach((spot, idx) => {
+      const base = idx === 0 ? 290 : idx === 3 ? 185 : 220;
+      spot.intensity = base * shelfSpotFactor;
+    });
+    const puckEmissive = THREE.MathUtils.lerp(2.4, 1.6, t);
+    this.accessories.shelfPuckLedMats.forEach((mat) => {
+      mat.emissiveIntensity = puckEmissive;
+    });
   }
 
   private afterDraw(cb: () => void) {
@@ -848,8 +921,8 @@ export class WorkspaceEngine {
       this.renderDirty = false;
       const rawDt = Math.max(0.001, (now - this.lastTime) / 1000);
       const dt = Math.min(0.036, rawDt);
-      const animDt = this.isSoftwareGl ? Math.min(0.1, rawDt) : dt;
-      const camLambda = this.isSoftwareGl ? 12.0 : 5.6;
+      const animDt = this.isSoftwareGl ? Math.min(0.15, rawDt) : dt;
+      const camLambda = this.isSoftwareGl ? 15.0 : 5.6;
       this.lastTime = now;
 
       let needsNextFrame = false;
@@ -959,17 +1032,9 @@ export class WorkspaceEngine {
         const duration = 1.75;
         if (this.waveProgress >= duration) {
           this.waveProgress = -1;
-          this.accessories.companionRightArmPivot.rotation.set(0, 0, 0);
-          this.accessories.companionHeadPivot.rotation.set(0, 0, 0);
+          this.accessories.setCompanionGreetingPhase(null);
         } else {
-          const p = this.waveProgress / duration;
-          const s = Math.sin(p * Math.PI);
-          const env = s * s * (3 - 2 * s);
-          this.accessories.companionRightArmPivot.rotation.z =
-            env * (2.25 + Math.sin(p * Math.PI * 6) * 0.4);
-          this.accessories.companionHeadPivot.rotation.z =
-            env * Math.sin(p * Math.PI * 2) * 0.12;
-          this.accessories.companionHeadPivot.rotation.y = env * 0.15;
+          this.accessories.setCompanionGreetingPhase(this.waveProgress / duration);
           needsNextFrame = true;
         }
       }
@@ -993,8 +1058,8 @@ export class WorkspaceEngine {
 
       this.interactives.forEach((item) => {
         const hovered = this.introCompleted && this.hoveredId === item.id;
-        if (item.kind === 'note') {
-          const targetScale = hovered ? 1.06 : 1.0;
+        if (item.kind === 'note' || (item.kind === 'poster' && Boolean(item.posterId))) {
+          const targetScale = hovered ? (item.kind === 'poster' ? 1.02 : 1.035) : 1.0;
           const curScale = item.group.scale.x;
           if (Math.abs(curScale - targetScale) > 0.002) {
             const next = THREE.MathUtils.damp(curScale, targetScale, 10, animDt);
@@ -1003,8 +1068,9 @@ export class WorkspaceEngine {
           }
         }
 
-        // Tactile Hover Lift Effect: smoothly lift any hovered clickable 3D object slightly (+Y)
+        // Subtle tactile hover lift (+Y or +Z for wall posters)
         const baseY = this.baseGroupY.get(item.group) ?? item.group.position.y;
+        const baseZ = this.baseGroupZ.get(item.group) ?? item.group.position.z;
         const curLift = this.hoverLiftMix.get(item.id) ?? 0;
         const targetLift = hovered ? 1 : 0;
         if (Math.abs(curLift - targetLift) > 0.003) {
@@ -1015,18 +1081,19 @@ export class WorkspaceEngine {
             animDt,
           );
           this.hoverLiftMix.set(item.id, nextLift);
-          item.group.position.y = baseY + nextLift * (item.hoverLiftCm ?? 1.75);
+          item.group.position.y = baseY + nextLift * (item.hoverLiftCm ?? 0.55);
+          if (item.hoverZCm) {
+            item.group.position.z = baseZ + nextLift * item.hoverZCm;
+          }
           needsNextFrame = true;
         } else {
           this.hoverLiftMix.set(item.id, targetLift);
-          item.group.position.y = baseY + targetLift * (item.hoverLiftCm ?? 1.75);
+          item.group.position.y = baseY + targetLift * (item.hoverLiftCm ?? 0.55);
+          if (item.hoverZCm) {
+            item.group.position.z = baseZ + targetLift * item.hoverZCm;
+          }
         }
       });
-
-      this.blinkTimer += animDt;
-      const blinkScale = this.blinkTimer % 4.5 > 4.35 ? 0.15 : 1.0;
-      this.accessories.companionEyeLeft.scale.y = blinkScale;
-      this.accessories.companionEyeRight.scale.y = blinkScale;
 
       this.updateCss3dBackfaceVisibility();
       this.updateCompanionScreenProjection();
@@ -1054,6 +1121,7 @@ export class WorkspaceEngine {
     this.disposed = true;
     cancelAnimationFrame(this.frameId);
     clearTimeout(this.frameId);
+    clearInterval(this.calendarTimerId);
     this.unbindEvents();
     this.controls.dispose();
     this.envRT.dispose();

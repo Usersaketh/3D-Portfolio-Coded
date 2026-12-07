@@ -115,9 +115,11 @@ test('dampCameraPose converges smoothly and marks settled near target', () => {
   assert.equal(current.position.x, goal.position.x);
 });
 
-test('focus labels include workstation cpu and empty trash bin', () => {
+test('focus labels include workstation cpu, empty trash bin, wall shelf books, and my favourites posters', () => {
   assert.equal(getFocusLabel('cpu'), 'Workstation Tower · System Info');
   assert.equal(getFocusLabel('bin'), 'Trash Bin · Empty');
+  assert.equal(getFocusLabel('shelf'), 'Wall Shelf · Books');
+  assert.equal(getFocusLabel('poster'), 'Wall Posters · My Favourites');
 });
 
 test('overview pose zooms closer and elevated to focus desk over bed', () => {
