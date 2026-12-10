@@ -174,10 +174,9 @@ export function selectVisibleClassicProjects(
 }
 
 export const DOCUMENT_PDF_URLS: Record<string, string> = {
-  'resume-pdf': '/documents/Resume/RESUME_SAKETH.pdf',
+  'resume-pdf': '/documents/Resume/Dussa_Pranay_Saketh_Resume.pdf',
   'oracle-cert': '/documents/Certifications/Oracle_Foundations_Associate.pdf',
   'icrisd-paper': '/documents/Publications/ICRISD_2026_Acceptance.pdf',
-  'oneplus-bounty': '/documents/Certifications/OnePlus_Research_Recognition.pdf',
   'stackathon-award': '/documents/Awards/STACKATHON_2025_First_Place.pdf',
 };
 

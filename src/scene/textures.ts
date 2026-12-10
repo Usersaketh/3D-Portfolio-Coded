@@ -2092,7 +2092,7 @@ export function createWallPosterTexture(
       }
       ctx.drawImage(loadedImg, sx, sy, sw, sh, m, m, pw, ph);
       drawCottonPaperTexture(409, 0.45);
-    } else if (poster.id === 'poster-citrus-botanical') {
+    } else if (poster.id === 'spidey-poster') {
       // Rich painterly watercolor & gouache citrus still life with warm sunlight contrast
       drawWatercolorWash(w * 0.48, h * 0.50, 320, 240, '#E8C594', 0.62);
       drawWatercolorWash(w * 0.24, h * 0.64, 210, 150, '#DDA362', 0.45);
@@ -2180,7 +2180,7 @@ export function createWallPosterTexture(
       ctx.fill();
 
       drawCottonPaperTexture(101, 0.85);
-    } else if (poster.id === 'poster-sage-florals') {
+    } else if (poster.id === 'ironman-poster') {
       // Rich matte cream border over warm deep oat field with vibrant botanical blossoms
       ctx.fillStyle = '#F2ECE1';
       ctx.fillRect(0, 0, w, h);
@@ -2241,7 +2241,7 @@ export function createWallPosterTexture(
       });
 
       drawCottonPaperTexture(202, 0.85);
-    } else if (poster.id === 'poster-morris-willow') {
+    } else if (poster.id === 'virat-poster') {
       // Deep heritage William Morris willow tapestry over warm cream mat
       ctx.fillStyle = '#F5EFE4';
       ctx.fillRect(0, 0, w, h);
@@ -2303,7 +2303,7 @@ export function createWallPosterTexture(
       ctx.fillText('HERITAGE BOTANICAL EDITION · NO. 03', w / 2, h - 78);
 
       drawCottonPaperTexture(303, 0.85);
-    } else if (poster.id === 'poster-ceramic-stilllife') {
+    } else if (poster.id === 'hanuman-poster') {
       // High-contrast gallery stoneware vessels, warm sunlit plaster dunes & ink branches
       const bgGrad = ctx.createLinearGradient(0, 0, w, h);
       bgGrad.addColorStop(0, '#F4EBDD');
@@ -2381,7 +2381,7 @@ export function createWallPosterTexture(
       drawVessel(w * 0.23, h * 0.74, 25, 29, false);
 
       drawCottonPaperTexture(404, 0.85);
-    } else if (poster.id === 'poster-editorial-quote') {
+    } else if (poster.id === 'NarutoSasuke-poster') {
       // Rich archival letterpress contrast: forest-emerald serif ink over warm champagne & taupe panels
       ctx.fillStyle = '#F7F2E8';
       ctx.fillRect(0, 0, w, h);
