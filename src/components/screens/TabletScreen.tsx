@@ -63,7 +63,7 @@ function getDocIcon(kind: string) {
   }
 }
 
-export const TabletScreen: React.FC<TabletScreenProps> = ({
+export const TabletScreen: React.FC<TabletScreenProps> = React.memo(({
   activeDocId,
   resumeZoom,
   isDark,
@@ -1042,4 +1042,4 @@ export const TabletScreen: React.FC<TabletScreenProps> = ({
       </div>
     </div>
   );
-};
+});

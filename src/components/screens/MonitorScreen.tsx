@@ -103,7 +103,7 @@ function createChromeSvgIcon(size = 16) {
   );
 }
 
-export const MonitorScreen: React.FC<MonitorScreenProps> = ({
+export const MonitorScreen: React.FC<MonitorScreenProps> = React.memo(({
   activeSection,
   isDark,
   onSelectSection,
@@ -2434,4 +2434,4 @@ export const MonitorScreen: React.FC<MonitorScreenProps> = ({
       </div>
     </div>
   );
-};
+});

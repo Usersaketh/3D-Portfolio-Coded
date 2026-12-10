@@ -708,6 +708,7 @@ export function buildWorkspaceAccessories(
   const _glbVert = new THREE.Vector3();
   const STUDIO_HELPER_REGEX = /^(concrete|floor|ground|backdrop|plane|camera|lamp|light|sphere)/i;
 
+  const _meshBox = new THREE.Box3();
   const computeVisibleVertexBounds = (root: THREE.Object3D): THREE.Box3 => {
     root.updateMatrixWorld(true);
     const box = new THREE.Box3();
@@ -715,13 +716,12 @@ export function buildWorkspaceAccessories(
 
     root.traverse((child) => {
       if (!child.visible) return;
-      if (child instanceof THREE.SkinnedMesh) {
+      if (child instanceof THREE.SkinnedMesh && child.geometry) {
         child.skeleton?.update();
-      }
-      if (child instanceof THREE.Mesh && child.geometry) {
         const posAttr = child.geometry.attributes.position;
         if (!posAttr || posAttr.count === 0) return;
-        for (let i = 0; i < posAttr.count; i++) {
+        const step = posAttr.count > 4000 ? Math.ceil(posAttr.count / 4000) : 1;
+        for (let i = 0; i < posAttr.count; i += step) {
           child.getVertexPosition(i, _glbVert);
           _glbVert.applyMatrix4(child.matrixWorld);
           if (
@@ -732,6 +732,15 @@ export function buildWorkspaceAccessories(
             box.expandByPoint(_glbVert);
             hasPoint = true;
           }
+        }
+      } else if (child instanceof THREE.Mesh && child.geometry) {
+        if (!child.geometry.boundingBox) {
+          child.geometry.computeBoundingBox();
+        }
+        if (child.geometry.boundingBox && !child.geometry.boundingBox.isEmpty()) {
+          _meshBox.copy(child.geometry.boundingBox).applyMatrix4(child.matrixWorld);
+          box.union(_meshBox);
+          hasPoint = true;
         }
       }
     });
@@ -767,12 +776,12 @@ export function buildWorkspaceAccessories(
         : targetHeightCm / maxDim;
     root.scale.multiplyScalar(scale);
 
-    const scaledBox = computeVisibleVertexBounds(root);
+    // Compute scaled center and bottom directly without traversing all vertices a second time
     const center = new THREE.Vector3();
-    scaledBox.getCenter(center);
-    root.position.x -= center.x;
-    root.position.z -= center.z;
-    root.position.y -= scaledBox.min.y;
+    box.getCenter(center);
+    root.position.x -= center.x * scale;
+    root.position.z -= center.z * scale;
+    root.position.y -= box.min.y * scale;
     root.updateMatrixWorld(true);
 
     root.traverse((child) => {

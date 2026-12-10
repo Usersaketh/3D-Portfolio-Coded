@@ -1,516 +1,625 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { AmbientAudioController } from './audio/ambientAudio';
+import React, {
+  Component,
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { LoadingScreen } from './components/LoadingScreen';
-import { MonitorScreen } from './components/screens/MonitorScreen';
-import { LaptopScreen } from './components/screens/LaptopScreen';
-import { PhoneScreen } from './components/screens/PhoneScreen';
-import { TabletScreen } from './components/screens/TabletScreen';
-import { ShareModal } from './components/ShareModal';
-import { WorkspaceHUD } from './components/WorkspaceHUD';
+import { ClassicPortfolio } from './experiences/ClassicPortfolio';
 import {
-  WorkspaceEngine,
-  type CompanionScreenPos,
-  type HoverPayload,
-  type SelectObjectMeta,
-} from './scene/WorkspaceEngine';
-import type { InteractiveKind } from './scene/types';
-import { PORTFOLIO_DATA } from './data/portfolio';
+  CLASSIC_SECTION_ORDER,
+  parseClassicSectionId,
+  persistClassicTheme,
+  readStoredClassicTheme,
+  resolveActiveClassicSection,
+  resolveInitialClassicHash,
+  scrollToClassicSection,
+  type ClassicSectionId,
+  type ClassicTheme,
+} from './components/classic/classicUtils';
 import {
-  adjustTabletResumeZoom,
-  createInitialWorkspaceState,
-  cycleBoardNote,
-  cycleLaptopProject,
-  cycleWallPoster,
-  exitToDeskOverview,
-  focusWorkspaceTarget,
-  openLaptopProject,
-  openTabletDocument,
-  resetWorkspaceCamera,
-  returnToLaptopDesktop,
-  setAudioVolume,
-  setMonitorSection,
-  setPhoneApp,
-  setShareModalOpen,
-  setTabletResumePage,
-  toggleAudioPlayback,
-  toggleDeskLamp,
-  togglePosterLike,
-  triggerCactusNote,
-  triggerCompanionGreeting,
-  type FocusTarget,
-  type MonitorSection,
-  type PhoneAppId,
-  type WorkspaceState,
-} from './state/workspaceState';
+  buildExperienceUrl,
+  isClassicOnlyDevice,
+  resolveExperienceRoute,
+  type ExperienceRoute,
+} from './routing/experienceRouter';
 
-function createScreenElement(
-  width: number,
-  height: number,
-  borderRadius = '8px',
-): HTMLDivElement {
-  const el = document.createElement('div');
-  el.style.width = `${width}px`;
-  el.style.height = `${height}px`;
-  el.style.overflow = 'hidden';
-  el.style.backfaceVisibility = 'hidden';
-  el.style.borderRadius = borderRadius;
-  return el;
+const loadWorkspace3D = () => import('./experiences/Workspace3DExperience');
+const Workspace3DExperience = lazy(loadWorkspace3D);
+
+function detectClassicOnlyDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  const hasCoarsePointer =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: coarse)').matches;
+  return isClassicOnlyDevice({
+    width: window.innerWidth,
+    height: window.innerHeight,
+    hasCoarsePointer,
+    maxTouchPoints: typeof navigator !== 'undefined' ? navigator.maxTouchPoints ?? 0 : 0,
+    userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
+  });
 }
 
-function shouldSkipLoadingScreen(): boolean {
+function getNavigationType(): string {
+  if (typeof performance === 'undefined' || !performance.getEntriesByType) {
+    return 'navigate';
+  }
+  const entry = performance.getEntriesByType(
+    'navigation',
+  )[0] as PerformanceNavigationTiming | undefined;
+  return entry?.type ?? 'navigate';
+}
+
+function shouldSkipBootLoader(): boolean {
   if (typeof window === 'undefined') return false;
   return new URLSearchParams(window.location.search).get('autostart') === '1';
 }
 
-export default function App() {
-  const skipBoot = shouldSkipLoadingScreen();
-  const [loadingDone, setLoadingDone] = useState<boolean>(skipBoot);
-  const [introReady, setIntroReady] = useState<boolean>(skipBoot);
-  const [state, setState] = useState<WorkspaceState>(createInitialWorkspaceState);
-  const initialPosterLikesRef = useRef({
-    likes: state.posterLikes,
-    liked: state.likedPosterIds,
-  });
-  const [hover, setHover] = useState<HoverPayload | null>(null);
-  const [companionPos, setCompanionPos] = useState<CompanionScreenPos>({
-    x: 0,
-    y: 0,
-    visible: false,
-  });
-  const [cactusPos, setCactusPos] = useState<CompanionScreenPos>({
-    x: 0,
-    y: 0,
-    visible: false,
-  });
-  const [screensReady, setScreensReady] = useState(false);
+function getInitialRoute(isClassicOnly: boolean): ExperienceRoute {
+  if (typeof window === 'undefined') {
+    return isClassicOnly ? '/classic' : '/';
+  }
+  if ('scrollRestoration' in window.history) {
+    window.history.scrollRestoration = 'manual';
+  }
+  const resolved = resolveExperienceRoute(window.location.pathname, isClassicOnly);
+  const navType = getNavigationType();
+  const hashCheck =
+    resolved.route === '/classic'
+      ? resolveInitialClassicHash(window.location.hash, navType)
+      : { targetSectionId: null, shouldClearHashInUrl: false };
 
-  const webglMountRef = useRef<HTMLDivElement | null>(null);
-  const cssMountRef = useRef<HTMLDivElement | null>(null);
-  const engineRef = useRef<WorkspaceEngine | null>(null);
-  const audioRef = useRef<AmbientAudioController | null>(null);
+  if (resolved.shouldRedirectTo || hashCheck.shouldClearHashInUrl) {
+    const nextRoute = resolved.shouldRedirectTo ?? resolved.route;
+    const nextHash = hashCheck.shouldClearHashInUrl ? '' : window.location.hash;
+    const redirectUrl = buildExperienceUrl(
+      nextRoute,
+      window.location.search,
+      nextHash,
+    );
+    window.history.replaceState({ route: nextRoute }, '', redirectUrl);
+  }
+  return resolved.route;
+}
 
-  const screenElsRef = useRef<{
-    monitorEl: HTMLDivElement;
-    laptopEl: HTMLDivElement;
-    tabletEl: HTMLDivElement;
-    phoneEl: HTMLDivElement;
-  } | null>(null);
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
 
-  if (!screenElsRef.current && typeof document !== 'undefined') {
-    screenElsRef.current = {
-      monitorEl: createScreenElement(1800, 820, '8px'),
-      laptopEl: createScreenElement(1272, 792, '24px'),
-      tabletEl: createScreenElement(1280, 800, '24px'),
-      phoneEl: createScreenElement(560, 1168, '56px'),
-    };
+interface ThreeDErrorBoundaryProps {
+  onOpenClassic: () => void;
+  children: React.ReactNode;
+}
+
+interface ThreeDErrorBoundaryState {
+  hasError: boolean;
+}
+
+class ThreeDErrorBoundary extends Component<
+  ThreeDErrorBoundaryProps,
+  ThreeDErrorBoundaryState
+> {
+  constructor(props: ThreeDErrorBoundaryProps) {
+    super(props);
+    this.state = { hasError: false };
   }
 
-  useEffect(() => {
-    const root = document.documentElement;
-    if (state.isLampOn) {
-      root.classList.remove('dark');
-    } else {
-      root.classList.add('dark');
-    }
-    document.body.dataset.theme = state.isLampOn ? 'light' : 'dark';
-    document.body.dataset.focus = state.focusedTarget;
-  }, [state.isLampOn, state.focusedTarget]);
+  static getDerivedStateFromError(): ThreeDErrorBoundaryState {
+    return { hasError: true };
+  }
 
-  useEffect(() => {
-    const ctrl = new AmbientAudioController();
-    audioRef.current = ctrl;
-    return () => {
-      ctrl.dispose();
-      audioRef.current = null;
-    };
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div
+          data-testid="workspace-3d-error"
+          className="w-screen h-screen bg-[#10151E] text-zinc-100 flex flex-col items-center justify-center gap-4 px-6 text-center"
+        >
+          <p className="font-display text-lg font-semibold">
+            Unable to initialize the 3D studio on this browser context.
+          </p>
+          <p className="text-sm text-zinc-400 max-w-md">
+            The classic developer portfolio remains fully available.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              this.setState({ hasError: false });
+              this.props.onOpenClassic();
+            }}
+            className="rounded-lg bg-[#2563EB] hover:bg-[#3B82F6] px-5 py-2.5 text-sm font-medium text-white cursor-pointer"
+          >
+            Open Classic Portfolio →
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+type SheetState = 'closed' | 'entering-start' | 'entering' | 'open' | 'exiting';
+
+export default function App() {
+  const initialClassicOnlyRef = useRef<boolean>(detectClassicOnlyDevice());
+  const initialRouteRef = useRef<ExperienceRoute>(
+    getInitialRoute(initialClassicOnlyRef.current),
+  );
+  const initialSkipLoader =
+    shouldSkipBootLoader() ||
+    (!initialClassicOnlyRef.current && initialRouteRef.current === '/classic');
+
+  const [isClassicOnly, setIsClassicOnly] = useState<boolean>(
+    initialClassicOnlyRef.current,
+  );
+  const [activeRoute, setActiveRoute] = useState<ExperienceRoute>(
+    initialRouteRef.current,
+  );
+  const [sheetState, setSheetState] = useState<SheetState>(
+    initialRouteRef.current === '/classic' ? 'open' : 'closed',
+  );
+  const [theme, setTheme] = useState<ClassicTheme>(readStoredClassicTheme);
+  const [activeSection, setActiveSection] = useState<ClassicSectionId>('top');
+  const [loadingDone, setLoadingDone] = useState<boolean>(initialSkipLoader);
+  const [introReady, setIntroReady] = useState<boolean>(initialSkipLoader);
+  const [startedOnClassic] = useState<boolean>(
+    initialRouteRef.current === '/classic',
+  );
+  // Strict performance rule: never mount or fetch 3D assets on mobile/tablet or unsolicited on /classic cold load
+  const [mountBackground3D, setMountBackground3D] = useState<boolean>(
+    !initialClassicOnlyRef.current && initialRouteRef.current === '/',
+  );
+  const [scene3DReady, setScene3DReady] = useState<boolean>(false);
+  const [pendingExitTo3D, setPendingExitTo3D] = useState<boolean>(false);
+
+  const activeRouteRef = useRef<ExperienceRoute>(activeRoute);
+  activeRouteRef.current = activeRoute;
+
+  const classicScrollRef = useRef<HTMLDivElement | null>(null);
+  const transitionTimerRef = useRef<number | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const initialHashHandledRef = useRef(false);
+
+  const clearTimers = useCallback(() => {
+    if (transitionTimerRef.current !== null) {
+      window.clearTimeout(transitionTimerRef.current);
+      transitionTimerRef.current = null;
+    }
+    if (rafRef.current !== null) {
+      window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearTimers, [clearTimers]);
+
+  const isClassicVisible = sheetState !== 'closed';
+  const isClassicInteractive = sheetState === 'open';
+  const is3DInteractive =
+    !isClassicOnly && activeRoute === '/' && sheetState === 'closed';
+  const is3DVisualActive =
+    !isClassicOnly &&
+    mountBackground3D &&
+    (activeRoute === '/' ||
+      sheetState === 'entering-start' ||
+      sheetState === 'entering' ||
+      sheetState === 'exiting');
+
+  // Single shared theme state across Classic and 3D
+  const handleToggleTheme = useCallback(() => {
+    setTheme((prev) => {
+      const next: ClassicTheme = prev === 'dark' ? 'light' : 'dark';
+      persistClassicTheme(next);
+      return next;
+    });
+  }, []);
+
+  const handleEnableDarkMode = useCallback(() => {
+    setTheme('dark');
+    persistClassicTheme('dark');
   }, []);
 
   useEffect(() => {
-    engineRef.current?.setAudioPlaying(state.audioPlaying);
-    void audioRef.current?.setPlaying(state.audioPlaying, state.audioVolume);
-  }, [state.audioPlaying, state.audioVolume]);
+    document.documentElement.classList.add('mode-3d');
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    document.body.dataset.theme = theme;
+    document.body.dataset.experience =
+      activeRoute === '/classic' || isClassicOnly ? 'classic' : '3d';
 
-  const handleSelect3DObject = useCallback(
-    (kind: InteractiveKind, meta?: SelectObjectMeta) => {
-      if (kind === 'lamp') {
-        setState((prev) => toggleDeskLamp(prev));
-        return;
+    if (activeRoute === '/classic' || isClassicOnly) {
+      delete document.body.dataset.focus;
+    }
+
+    document.title =
+      activeRoute === '/classic' || isClassicOnly
+        ? 'Dussa Pranay Saketh — AI Full Stack Developer'
+        : 'Dussa Pranay Saketh — 3D Developer Workspace';
+  }, [activeRoute, isClassicOnly, theme]);
+
+  // Live responsive mobile & tablet enforcement: unmounts 3D immediately on mobile/tablet
+  useEffect(() => {
+    const syncViewport = () => {
+      const nextClassicOnly = detectClassicOnlyDevice();
+      setIsClassicOnly(nextClassicOnly);
+      if (nextClassicOnly) {
+        clearTimers();
+        setPendingExitTo3D(false);
+        setMountBackground3D(false);
+        setScene3DReady(false);
+        setActiveRoute('/classic');
+        setSheetState('open');
+        if (window.location.pathname !== '/classic') {
+          const nextUrl = buildExperienceUrl(
+            '/classic',
+            window.location.search,
+            window.location.hash,
+          );
+          window.history.replaceState({ route: '/classic' }, '', nextUrl);
+        }
       }
-      if (kind === 'headphones') {
-        setState((prev) => toggleAudioPlayback(prev));
-        return;
-      }
-      if (kind === 'companion') {
-        setState((prev) => triggerCompanionGreeting(prev));
-        engineRef.current?.triggerCompanionWave();
-        return;
-      }
-      if (kind === 'cactus') {
-        setState((prev) => triggerCactusNote(prev));
-        engineRef.current?.triggerCactusBounce();
-        return;
-      }
-      if (kind === 'mug') {
-        engineRef.current?.triggerCoffeeSip();
-        return;
-      }
-      if (kind === 'note') {
-        setState((prev) =>
-          focusWorkspaceTarget(prev, 'board', { noteId: meta?.noteId ?? null }),
-        );
-        return;
-      }
-      if (kind === 'poster') {
-        setState((prev) => {
-          const targetId = meta?.posterId ?? null;
-          if (!targetId) {
-            return focusWorkspaceTarget(prev, 'poster', { posterId: null });
-          }
-          if (
-            prev.focusedTarget === 'poster' &&
-            prev.selectedPosterId === targetId
-          ) {
-            return togglePosterLike(prev, targetId);
-          }
-          return focusWorkspaceTarget(prev, 'poster', { posterId: targetId });
+    };
+
+    const widthMql =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(max-width: 767px)')
+        : null;
+    const pointerMql =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(pointer: coarse)')
+        : null;
+    widthMql?.addEventListener('change', syncViewport);
+    pointerMql?.addEventListener('change', syncViewport);
+    window.addEventListener('resize', syncViewport);
+    return () => {
+      widthMql?.removeEventListener('change', syncViewport);
+      pointerMql?.removeEventListener('change', syncViewport);
+      window.removeEventListener('resize', syncViewport);
+    };
+  }, [clearTimers]);
+
+  // Ensure initial Classic view resets scroll cleanly (and honors intentional deep links on fresh navigate)
+  useEffect(() => {
+    if (
+      initialHashHandledRef.current ||
+      activeRoute !== '/classic' ||
+      sheetState !== 'open'
+    ) {
+      return;
+    }
+    initialHashHandledRef.current = true;
+    const scrollEl = classicScrollRef.current;
+    if (!scrollEl) return;
+
+    const navType = getNavigationType();
+    const { targetSectionId } = resolveInitialClassicHash(
+      window.location.hash,
+      navType,
+    );
+
+    if (targetSectionId) {
+      window.requestAnimationFrame(() => {
+        scrollToClassicSection(scrollEl, `#${targetSectionId}`, {
+          behavior: 'auto',
         });
+        const parsed = parseClassicSectionId(targetSectionId);
+        if (parsed) {
+          setActiveSection(parsed as ClassicSectionId);
+        }
+      });
+    } else {
+      window.scrollTo(0, 0);
+      scrollEl.scrollTop = 0;
+      setActiveSection('top');
+    }
+  }, [activeRoute, sheetState]);
+
+  // Passive active-section tracking on the Classic scroll root
+  useEffect(() => {
+    const scrollEl = classicScrollRef.current;
+    if (!scrollEl || !isClassicVisible) return;
+
+    const computeCurrentSection = () => {
+      const containerRect = scrollEl.getBoundingClientRect();
+      const offsets = CLASSIC_SECTION_ORDER.map((item) => {
+        const el = scrollEl.querySelector<HTMLElement>(`#${item.id}`);
+        if (!el) return { id: item.id, top: Number.MAX_SAFE_INTEGER };
+        const rect = el.getBoundingClientRect();
+        return {
+          id: item.id,
+          top:
+            item.id === 'top'
+              ? 0
+              : Math.max(0, rect.top - containerRect.top + scrollEl.scrollTop),
+        };
+      });
+
+      const nextActive = resolveActiveClassicSection({
+        scrollTop: scrollEl.scrollTop,
+        clientHeight: scrollEl.clientHeight,
+        scrollHeight: scrollEl.scrollHeight,
+        sections: offsets,
+      });
+      setActiveSection((prev) => (prev === nextActive ? prev : nextActive));
+    };
+
+    computeCurrentSection();
+    scrollEl.addEventListener('scroll', computeCurrentSection, { passive: true });
+    window.addEventListener('resize', computeCurrentSection);
+    return () => {
+      scrollEl.removeEventListener('scroll', computeCurrentSection);
+      window.removeEventListener('resize', computeCurrentSection);
+    };
+  }, [isClassicVisible]);
+
+  const handleNavigateSection = useCallback((href: string) => {
+    const parsed = parseClassicSectionId(href) as ClassicSectionId | null;
+    if (parsed) {
+      setActiveSection(parsed);
+    }
+    scrollToClassicSection(classicScrollRef.current, href, {
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+      updateUrlHash: true,
+    });
+  }, []);
+
+  const slideOpenClassic = useCallback(
+    (pushHistory: boolean, targetHash = '') => {
+      clearTimers();
+      setPendingExitTo3D(false);
+      if (pushHistory) {
+        const nextUrl = buildExperienceUrl('/classic', '', targetHash);
+        window.history.pushState({ route: '/classic' }, '', nextUrl);
+      }
+      setActiveRoute('/classic');
+
+      const applyScrollTarget = () => {
+        if (!classicScrollRef.current) return;
+        if (targetHash && targetHash !== '#top') {
+          scrollToClassicSection(classicScrollRef.current, targetHash, {
+            behavior: 'auto',
+          });
+          const parsed = parseClassicSectionId(targetHash) as ClassicSectionId | null;
+          if (parsed) setActiveSection(parsed);
+        } else {
+          classicScrollRef.current.scrollTop = 0;
+          setActiveSection('top');
+        }
+      };
+
+      if (prefersReducedMotion()) {
+        setSheetState('open');
+        window.requestAnimationFrame(applyScrollTarget);
         return;
       }
-      if (kind === 'photoFrame') {
-        setState((prev) => focusWorkspaceTarget(prev, 'photoFrame'));
-        return;
-      }
-      setState((prev) => focusWorkspaceTarget(prev, kind));
+
+      setSheetState('entering-start');
+      rafRef.current = window.requestAnimationFrame(() => {
+        rafRef.current = window.requestAnimationFrame(() => {
+          setSheetState('entering');
+          applyScrollTarget();
+          transitionTimerRef.current = window.setTimeout(() => {
+            setSheetState('open');
+          }, 420);
+        });
+      });
     },
-    [],
+    [clearTimers],
   );
 
-  const selectCallbackRef = useRef(handleSelect3DObject);
-  selectCallbackRef.current = handleSelect3DObject;
+  const performSlideCloseClassic = useCallback(
+    (pushHistory: boolean) => {
+      if (detectClassicOnlyDevice()) return;
+      clearTimers();
+      setPendingExitTo3D(false);
+      if (pushHistory) {
+        const nextUrl = buildExperienceUrl('/');
+        window.history.pushState({ route: '/' }, '', nextUrl);
+      }
 
+      if (prefersReducedMotion()) {
+        setActiveRoute('/');
+        setSheetState('closed');
+        return;
+      }
+
+      setSheetState('exiting');
+      transitionTimerRef.current = window.setTimeout(() => {
+        setActiveRoute('/');
+        setSheetState('closed');
+      }, 420);
+    },
+    [clearTimers],
+  );
+
+  const slideCloseClassic = useCallback(
+    (pushHistory: boolean) => {
+      if (detectClassicOnlyDevice()) return;
+      void loadWorkspace3D();
+      setMountBackground3D(true);
+      if (!scene3DReady) {
+        if (pushHistory) {
+          const nextUrl = buildExperienceUrl('/');
+          window.history.pushState({ route: '/' }, '', nextUrl);
+        }
+        setPendingExitTo3D(true);
+        return;
+      }
+      performSlideCloseClassic(pushHistory);
+    },
+    [performSlideCloseClassic, scene3DReady],
+  );
+
+  // When cold-loaded /classic finishes warming up 3D in the background, slide out smoothly without black flash
   useEffect(() => {
-    const webglEl = webglMountRef.current;
-    const cssEl = cssMountRef.current;
-    const screenEls = screenElsRef.current;
-    if (!webglEl || !cssEl || !screenEls) return;
-
-    const engine = new WorkspaceEngine(
-      webglEl,
-      cssEl,
-      screenEls,
-      {
-        onSelectObject: (kind, meta) => selectCallbackRef.current(kind, meta),
-        onHoverChange: (payload) => setHover(payload),
-        onCompanionScreenPos: (pos) => setCompanionPos(pos),
-        onCactusScreenPos: (pos) => setCactusPos(pos),
-      },
-      {
-        skipIntro: skipBoot,
-        initialPosterLikes: initialPosterLikesRef.current,
-      },
-    );
-    engineRef.current = engine;
-    setScreensReady(true);
-
-    return () => {
-      engine.dispose();
-      engineRef.current = null;
-    };
-  }, [skipBoot]);
-
-  useEffect(() => {
-    if (screensReady) {
-      engineRef.current?.requestRender();
+    if (pendingExitTo3D && scene3DReady) {
+      performSlideCloseClassic(false);
     }
-  }, [screensReady]);
+  }, [pendingExitTo3D, scene3DReady, performSlideCloseClassic]);
+
+  // Browser Back / Forward navigation
+  useEffect(() => {
+    const onPopState = () => {
+      const classicOnlyNow = detectClassicOnlyDevice();
+      const resolved = resolveExperienceRoute(
+        window.location.pathname,
+        classicOnlyNow,
+      );
+      if (resolved.shouldRedirectTo) {
+        const nextUrl = buildExperienceUrl(
+          resolved.shouldRedirectTo,
+          window.location.search,
+          window.location.hash,
+        );
+        window.history.replaceState(
+          { route: resolved.shouldRedirectTo },
+          '',
+          nextUrl,
+        );
+      }
+
+      if (resolved.route === '/classic') {
+        if (activeRouteRef.current === '/classic') {
+          const target = window.location.hash || '#top';
+          scrollToClassicSection(classicScrollRef.current, target, {
+            behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+          });
+          const parsed = parseClassicSectionId(target) as ClassicSectionId | null;
+          if (parsed) setActiveSection(parsed);
+          return;
+        }
+        slideOpenClassic(false, window.location.hash);
+      } else {
+        slideCloseClassic(false);
+      }
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [slideCloseClassic, slideOpenClassic]);
+
+  const handleOpenClassic = useCallback(() => {
+    if (sheetState === 'open' || sheetState === 'entering') return;
+    slideOpenClassic(true);
+  }, [sheetState, slideOpenClassic]);
+
+  const handleReturnTo3D = useCallback(() => {
+    if (
+      isClassicOnly ||
+      sheetState === 'closed' ||
+      sheetState === 'exiting' ||
+      pendingExitTo3D
+    ) {
+      return;
+    }
+    slideCloseClassic(true);
+  }, [isClassicOnly, pendingExitTo3D, sheetState, slideCloseClassic]);
+
+  const handlePrefetch3D = useCallback(() => {
+    if (isClassicOnly) return;
+    void loadWorkspace3D();
+    setMountBackground3D(true);
+  }, [isClassicOnly]);
+
+  const handle3DSceneReady = useCallback(() => {
+    setScene3DReady(true);
+  }, []);
 
   const handleLoadingBeginTransition = useCallback(() => {
-    engineRef.current?.startIntroReveal();
     window.setTimeout(() => {
       setIntroReady(true);
-    }, 160);
+    }, 120);
   }, []);
 
   const handleLoadingComplete = useCallback(() => {
     setLoadingDone(true);
   }, []);
 
-  useEffect(() => {
-    engineRef.current?.focusTarget(
-      state.focusedTarget,
-      state.selectedNoteId,
-      state.selectedPosterId,
-    );
-  }, [state.focusedTarget, state.selectedNoteId, state.selectedPosterId]);
+  const sheetAnimating =
+    sheetState === 'entering-start' ||
+    sheetState === 'entering' ||
+    sheetState === 'exiting';
 
-  useEffect(() => {
-    const engine = engineRef.current;
-    if (!engine) return;
-    PORTFOLIO_DATA.wallPosters.forEach((poster) => {
-      const likes = state.posterLikes[poster.id] ?? poster.defaultLikes;
-      const liked = Boolean(state.likedPosterIds[poster.id]);
-      engine.updatePosterVisual(poster.id, likes, liked);
-    });
-  }, [state.posterLikes, state.likedPosterIds]);
-
-  useEffect(() => {
-    if (state.cameraResetNonce > 0) {
-      engineRef.current?.resetCamera();
-    }
-  }, [state.cameraResetNonce]);
-
-  useEffect(() => {
-    engineRef.current?.setLampOn(state.isLampOn);
-  }, [state.isLampOn]);
-
-  useEffect(() => {
-    engineRef.current?.setSelectedNote(state.selectedNoteId);
-  }, [state.selectedNoteId]);
-
-  useEffect(() => {
-    engineRef.current?.setNotebookSpread(state.notebookSpread);
-  }, [state.notebookSpread]);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setState((prev) => {
-          if (prev.shareModalOpen) return setShareModalOpen(prev, false);
-          return exitToDeskOverview(prev);
-        });
-      } else if (
-        (e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
-        state.focusedTarget === 'board' &&
-        !(
-          e.target instanceof HTMLInputElement ||
-          e.target instanceof HTMLTextAreaElement
-        )
-      ) {
-        e.preventDefault();
-        setState((prev) => cycleBoardNote(prev, e.key === 'ArrowRight' ? 1 : -1));
-      } else if (
-        (e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
-        state.focusedTarget === 'poster' &&
-        !(
-          e.target instanceof HTMLInputElement ||
-          e.target instanceof HTMLTextAreaElement
-        )
-      ) {
-        e.preventDefault();
-        setState((prev) => cycleWallPoster(prev, e.key === 'ArrowRight' ? 1 : -1));
-      } else if (
-        e.key.toLowerCase() === 'h' &&
-        !(
-          e.target instanceof HTMLInputElement ||
-          e.target instanceof HTMLTextAreaElement
-        )
-      ) {
-        setState((prev) => ({ ...prev, hudCollapsed: !prev.hudCollapsed }));
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [state.focusedTarget]);
-
-  const handleFocusTarget = useCallback((target: FocusTarget, projectId?: string) => {
-    setHover(null);
-    setState((prev) => {
-      const next = focusWorkspaceTarget(prev, target);
-      if (target === 'laptop' && projectId) {
-        return openLaptopProject(next, projectId);
-      }
-      return next;
-    });
-  }, []);
-
-  const handleExitFocus = useCallback(() => {
-    setHover(null);
-    setState((prev) => exitToDeskOverview(prev));
-  }, []);
-
-  const handleResetCamera = useCallback(() => {
-    setHover(null);
-    setState((prev) => resetWorkspaceCamera(prev));
-  }, []);
-
-  const handleToggleLamp = useCallback(() => {
-    setState((prev) => toggleDeskLamp(prev));
-  }, []);
-
-  const handleToggleAudio = useCallback(() => {
-    setState((prev) => toggleAudioPlayback(prev));
-  }, []);
-
-  const handleChangeAudioVolume = useCallback((volume: number) => {
-    setState((prev) => setAudioVolume(prev, volume));
-  }, []);
-
-  const handleToggleHud = useCallback(() => {
-    setState((prev) => ({ ...prev, hudCollapsed: !prev.hudCollapsed }));
-  }, []);
-
-  const handleSelectNote = useCallback((noteId: string | null) => {
-    setState((prev) => ({ ...prev, selectedNoteId: noteId }));
-  }, []);
-
-  const handleCycleNote = useCallback((direction: 1 | -1) => {
-    setState((prev) => cycleBoardNote(prev, direction));
-  }, []);
-
-  const handleSelectPoster = useCallback((posterId: string | null) => {
-    setState((prev) => focusWorkspaceTarget(prev, 'poster', { posterId }));
-  }, []);
-
-  const handleCyclePoster = useCallback((direction: 1 | -1) => {
-    setState((prev) => cycleWallPoster(prev, direction));
-  }, []);
-
-  const handleTogglePosterLike = useCallback((posterId: string) => {
-    setState((prev) => togglePosterLike(prev, posterId));
-  }, []);
-
-  const handleDismissCompanion = useCallback(() => {
-    setState((prev) => ({ ...prev, companionVisible: false }));
-  }, []);
-
-  const handleDismissCactus = useCallback(() => {
-    setState((prev) => ({ ...prev, cactusVisible: false }));
-  }, []);
-
-  const isDark = !state.isLampOn;
+  const sheetTransformStyle: React.CSSProperties | undefined =
+    sheetState === 'entering-start' || sheetState === 'exiting'
+      ? { transform: 'translate3d(100%, 0, 0)', opacity: 0.98 }
+      : sheetState === 'entering'
+        ? { transform: 'translate3d(0, 0, 0)', opacity: 1 }
+        : undefined;
 
   return (
-    <main
-      className={`relative w-screen h-screen overflow-hidden ${
-        isDark ? 'bg-[#20282B]' : 'bg-[#F2ECE2]'
-      }`}
-    >
-      <div
-        ref={cssMountRef}
-        data-testid="workspace-css3d"
-        className="absolute inset-0 z-0 w-full h-full pointer-events-none"
-      />
+    <div className="relative h-dvh w-screen overflow-hidden bg-[#F4F3EF] dark:bg-[#060608]">
+      {/* Desktop-only 3D Studio Layer (never mounted or fetched on mobile & tablet devices) */}
+      {!isClassicOnly && mountBackground3D && (
+        <div
+          className={`fixed inset-0 z-10 ${
+            is3DInteractive ? 'pointer-events-auto' : 'pointer-events-none'
+          }`}
+        >
+          <ThreeDErrorBoundary onOpenClassic={handleOpenClassic}>
+            <Suspense fallback={null}>
+              <Workspace3DExperience
+                theme={theme}
+                onToggleTheme={handleToggleTheme}
+                isActive={is3DInteractive}
+                isVisualActive={is3DVisualActive || pendingExitTo3D}
+                introReady={introReady}
+                skipLoadingOverlay={startedOnClassic || initialSkipLoader}
+                onReady={handle3DSceneReady}
+                onSwitchToClassic={handleOpenClassic}
+              />
+            </Suspense>
+          </ThreeDErrorBoundary>
+        </div>
+      )}
 
-      <div
-        ref={webglMountRef}
-        data-testid="workspace-webgl"
-        className="absolute inset-0 z-10 w-full h-full"
-      />
+      {/* Editorial Classic Portfolio Layer (fully opaque isolated surface & scroll root) */}
+      {isClassicVisible && (
+        <div
+          data-testid="classic-sheet-layer"
+          aria-hidden={!isClassicInteractive}
+          style={sheetTransformStyle}
+          className={`fixed inset-0 z-30 isolate bg-[#F4F3EF] dark:bg-[#060608] transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            sheetAnimating
+              ? 'will-change-transform border-l border-[#DCDAD1] dark:border-[#1E1E24]'
+              : ''
+          } ${isClassicInteractive ? 'pointer-events-auto' : 'pointer-events-none'}`}
+        >
+          <div
+            ref={classicScrollRef}
+            data-classic-scroll-root="true"
+            className="classic-scroll h-full w-full overflow-y-auto overflow-x-clip bg-[#F4F3EF] dark:bg-[#060608] scroll-pt-20"
+          >
+            <ClassicPortfolio
+              theme={theme}
+              activeSection={activeSection}
+              isClassicOnly={isClassicOnly}
+              isClassicActive={isClassicInteractive}
+              loadingDone={loadingDone}
+              onToggleTheme={handleToggleTheme}
+              onEnableDarkMode={handleEnableDarkMode}
+              onSwitchTo3D={handleReturnTo3D}
+              onPrefetch3D={handlePrefetch3D}
+              onNavigateSection={handleNavigateSection}
+            />
+          </div>
+        </div>
+      )}
 
-      {screensReady &&
-        screenElsRef.current &&
-        createPortal(
-          <MonitorScreen
-            activeSection={state.monitorSection}
-            isDark={isDark}
-            onSelectSection={(sec: MonitorSection) =>
-              setState((prev) => setMonitorSection(prev, sec))
-            }
-            onFocusWorkspace={handleFocusTarget}
-          />,
-          screenElsRef.current.monitorEl,
-        )}
-
-      {screensReady &&
-        screenElsRef.current &&
-        createPortal(
-          <LaptopScreen
-            activeProjectId={state.activeProjectId}
-            isDark={isDark}
-            audioPlaying={state.audioPlaying}
-            audioVolume={state.audioVolume}
-            onOpenProject={(id) =>
-              setState((prev) => openLaptopProject(prev, id))
-            }
-            onReturnDesktop={() =>
-              setState((prev) => returnToLaptopDesktop(prev))
-            }
-            onCycleProject={(dir) =>
-              setState((prev) => cycleLaptopProject(prev, dir))
-            }
-            onFocusWorkspace={handleFocusTarget}
-            onTriggerCompanion={() => {
-              setState((prev) => triggerCompanionGreeting(prev));
-              engineRef.current?.triggerCompanionWave();
-            }}
-            onToggleLamp={handleToggleLamp}
-            onToggleAudio={handleToggleAudio}
-            onChangeAudioVolume={handleChangeAudioVolume}
-          />,
-          screenElsRef.current.laptopEl,
-        )}
-
-      {screensReady &&
-        screenElsRef.current &&
-        createPortal(
-          <TabletScreen
-            activeDocId={state.tabletActiveDocId}
-            resumePage={state.tabletResumePage}
-            resumeZoom={state.tabletResumeZoom}
-            isDark={isDark}
-            onOpenDoc={(docId) =>
-              setState((prev) => openTabletDocument(prev, docId))
-            }
-            onSetResumePage={(page) =>
-              setState((prev) => setTabletResumePage(prev, page))
-            }
-            onAdjustZoom={(nextZoom) =>
-              setState((prev) => adjustTabletResumeZoom(prev, nextZoom))
-            }
-            onFocusWorkspace={handleFocusTarget}
-          />,
-          screenElsRef.current.tabletEl,
-        )}
-
-      {screensReady &&
-        screenElsRef.current &&
-        createPortal(
-          <PhoneScreen
-            activeApp={state.phoneApp}
-            isDark={isDark}
-            onSelectApp={(app: PhoneAppId) =>
-              setState((prev) => setPhoneApp(prev, app))
-            }
-          />,
-          screenElsRef.current.phoneEl,
-        )}
-
-      <WorkspaceHUD
-        state={state}
-        introReady={introReady}
-        hover={hover}
-        companionPos={companionPos}
-        cactusPos={cactusPos}
-        onFocusTarget={handleFocusTarget}
-        onExitFocus={handleExitFocus}
-        onResetCamera={handleResetCamera}
-        onToggleLamp={handleToggleLamp}
-        onToggleAudio={handleToggleAudio}
-        onChangeAudioVolume={handleChangeAudioVolume}
-        onOpenShareModal={() => setState((prev) => setShareModalOpen(prev, true))}
-        onToggleHud={handleToggleHud}
-        onSelectNote={handleSelectNote}
-        onCycleNote={handleCycleNote}
-        onSelectPoster={handleSelectPoster}
-        onCyclePoster={handleCyclePoster}
-        onTogglePosterLike={handleTogglePosterLike}
-        onDismissCompanion={handleDismissCompanion}
-        onDismissCactus={handleDismissCactus}
-      />
-
-      <ShareModal
-        open={state.shareModalOpen}
-        isDark={isDark}
-        onClose={() => setState((prev) => setShareModalOpen(prev, false))}
-      />
-
+      {/* Single Cohesive Branded Loading Screen (Desktop 3D & Mobile/Tablet Classic; never duplicated) */}
       {!loadingDone && (
         <LoadingScreen
           onBeginTransition={handleLoadingBeginTransition}
           onComplete={handleLoadingComplete}
         />
       )}
-    </main>
+    </div>
   );
 }

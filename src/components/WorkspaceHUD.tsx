@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { PORTFOLIO_DATA } from '../data/portfolio';
+import { clampFloatingLabelPosition } from '../scene/screenProjection';
 import type { CompanionScreenPos, HoverPayload } from '../scene/WorkspaceEngine';
 import type {
   FocusTarget,
@@ -35,6 +36,7 @@ interface WorkspaceHUDProps {
   hover: HoverPayload | null;
   companionPos: CompanionScreenPos;
   cactusPos: CompanionScreenPos;
+  binPos: CompanionScreenPos;
   onFocusTarget: (target: FocusTarget) => void;
   onExitFocus: () => void;
   onResetCamera: () => void;
@@ -50,14 +52,16 @@ interface WorkspaceHUDProps {
   onTogglePosterLike: (posterId: string) => void;
   onDismissCompanion: () => void;
   onDismissCactus: () => void;
+  onSwitchToClassic?: () => void;
 }
 
-export const WorkspaceHUD: React.FC<WorkspaceHUDProps> = ({
+export const WorkspaceHUD = React.memo<WorkspaceHUDProps>(({
   state,
   introReady,
   hover,
   companionPos,
   cactusPos,
+  binPos,
   onFocusTarget,
   onExitFocus,
   onResetCamera,
@@ -73,6 +77,7 @@ export const WorkspaceHUD: React.FC<WorkspaceHUDProps> = ({
   onTogglePosterLike,
   onDismissCompanion,
   onDismissCactus,
+  onSwitchToClassic,
 }) => {
   const isOverview = state.focusedTarget === 'overview';
   const isDark = !state.isLampOn;
@@ -99,6 +104,22 @@ export const WorkspaceHUD: React.FC<WorkspaceHUDProps> = ({
     ? 'bg-[#121620]/95 text-zinc-100 border-zinc-800'
     : 'bg-[#FAF8F4]/95 text-zinc-900 border-zinc-300/90';
 
+  const clampedBinPos =
+    state.focusedTarget === 'bin' && binPos.visible
+      ? clampFloatingLabelPosition({
+          x: binPos.x,
+          y: binPos.y,
+          viewportWidth: typeof window !== 'undefined' ? window.innerWidth : 1280,
+          viewportHeight: typeof window !== 'undefined' ? window.innerHeight : 800,
+          offsetY: 16,
+          halfLabelWidth: 122,
+          labelHeight: 38,
+          topSafePx: 68,
+          bottomSafePx: state.hudCollapsed ? 32 : 82,
+          edgePaddingPx: 14,
+        })
+      : null;
+
   const navItems: {
     id: FocusTarget;
     label: string;
@@ -123,7 +144,7 @@ export const WorkspaceHUD: React.FC<WorkspaceHUDProps> = ({
       {isOverview && (
         <header
           data-testid="workspace-header"
-          className="pointer-events-none absolute top-4 left-4 right-4 md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-[min(42rem,calc(100vw-24rem))]"
+          className="pointer-events-none absolute top-4 left-4 right-4 md:right-auto md:left-6 md:w-[min(34rem,calc(100vw-24rem))] xl:left-1/2 xl:-translate-x-1/2 xl:w-[min(34rem,calc(100vw-46rem))]"
         >
           <div
             className={`transition-all duration-700 ease-out ${
@@ -132,7 +153,7 @@ export const WorkspaceHUD: React.FC<WorkspaceHUDProps> = ({
                 : 'opacity-0 -translate-y-3'
             }`}
           >
-            <div className="flex flex-col md:items-center md:text-center">
+            <div className="flex flex-col md:items-start md:text-left xl:items-center xl:text-center">
               <div
                 style={{ transitionDelay: '80ms' }}
                 className={`text-[10.5px] font-mono-code font-semibold uppercase tracking-[0.28em] transition-all duration-500 ease-out ${
@@ -165,7 +186,7 @@ export const WorkspaceHUD: React.FC<WorkspaceHUDProps> = ({
 
               <div
                 style={{ transitionDelay: '240ms' }}
-                className={`mt-1.5 flex flex-wrap md:justify-center items-center gap-x-2.5 gap-y-1 text-xs sm:text-[13px] transition-all duration-500 ease-out ${
+                className={`mt-1.5 flex flex-wrap md:justify-start xl:justify-center items-center gap-x-2.5 gap-y-1 text-xs sm:text-[13px] transition-all duration-500 ease-out ${
                   introReady
                     ? 'opacity-100 translate-y-0'
                     : 'opacity-0 translate-y-2'
@@ -209,63 +230,103 @@ export const WorkspaceHUD: React.FC<WorkspaceHUDProps> = ({
         </header>
       )}
 
-      {/* Subtle Top-Right Social & Share Controls (Overview only) */}
+      {/* Top-Right Social Controls & Secondary Experience Switcher (Desktop Overview only) */}
       {isOverview && (
         <div
           style={{ transitionDelay: '240ms' }}
-          className={`pointer-events-auto absolute top-4 right-4 hidden sm:flex items-center gap-1.5 transition-all duration-500 ease-out ${
+          className={`pointer-events-auto absolute top-4 right-4 hidden sm:flex flex-col items-end gap-2 transition-all duration-500 ease-out ${
             introReady ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2'
           }`}
         >
-          <a
-            href={PORTFOLIO_DATA.personal.linkedin}
-            target="_blank"
-            rel="noopener noreferrer"
-            title="LinkedIn Profile"
-            className={`px-2.5 py-1.5 rounded-xl border text-xs font-medium flex items-center gap-1.5 transition-colors shadow-sm ${surfaceClass} ${
-              isDark ? 'hover:bg-zinc-800' : 'hover:bg-white'
-            }`}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              className="w-4 h-4 shrink-0 text-[#0A66C2] dark:text-[#3B82F6]"
-              fill="currentColor"
+          <div className="flex items-center gap-1.5">
+            <a
+              href={PORTFOLIO_DATA.personal.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="LinkedIn Profile"
+              className={`px-2.5 py-1.5 rounded-xl border text-xs font-medium flex items-center gap-1.5 transition-colors shadow-sm ${surfaceClass} ${
+                isDark ? 'hover:bg-zinc-800' : 'hover:bg-white'
+              }`}
             >
-              <path d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5C4.14 3.5 3.25 4.39 3.25 5.5C3.25 6.6 4.14 7.5 5.25 7.5C6.35 7.5 7.25 6.6 7.25 5.5C7.25 4.39 6.35 3.5 5.25 3.5ZM20.44 13.02C20.44 9.88 18.76 8.22 16.16 8.22C14.37 8.22 13.48 9.2 13.02 9.93V8.5H9.65C9.7 9.48 9.65 19.5 9.65 19.5H13.02V13.36C13.02 13.02 13.05 12.69 13.15 12.45C13.42 11.78 14.03 11.09 15.07 11.09C16.41 11.09 17.06 12.11 17.06 13.6V19.5H20.44V13.02Z" />
-            </svg>
-            <span className="hidden md:inline">LinkedIn</span>
-          </a>
-          <a
-            href={PORTFOLIO_DATA.personal.github}
-            target="_blank"
-            rel="noopener noreferrer"
-            title="GitHub Repositories"
-            className={`px-2.5 py-1.5 rounded-xl border text-xs font-medium flex items-center gap-1.5 transition-colors shadow-sm ${surfaceClass} ${
-              isDark ? 'hover:bg-zinc-800' : 'hover:bg-white'
-            }`}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              className="w-4 h-4 shrink-0 text-[#181717] dark:text-zinc-100"
-              fill="currentColor"
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                className="w-4 h-4 shrink-0 text-[#0A66C2] dark:text-[#3B82F6]"
+                fill="currentColor"
+              >
+                <path d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5C4.14 3.5 3.25 4.39 3.25 5.5C3.25 6.6 4.14 7.5 5.25 7.5C6.35 7.5 7.25 6.6 7.25 5.5C7.25 4.39 6.35 3.5 5.25 3.5ZM20.44 13.02C20.44 9.88 18.76 8.22 16.16 8.22C14.37 8.22 13.48 9.2 13.02 9.93V8.5H9.65C9.7 9.48 9.65 19.5 9.65 19.5H13.02V13.36C13.02 13.02 13.05 12.69 13.15 12.45C13.42 11.78 14.03 11.09 15.07 11.09C16.41 11.09 17.06 12.11 17.06 13.6V19.5H20.44V13.02Z" />
+              </svg>
+              <span className="hidden md:inline">LinkedIn</span>
+            </a>
+            <a
+              href={PORTFOLIO_DATA.personal.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="GitHub Repositories"
+              className={`px-2.5 py-1.5 rounded-xl border text-xs font-medium flex items-center gap-1.5 transition-colors shadow-sm ${surfaceClass} ${
+                isDark ? 'hover:bg-zinc-800' : 'hover:bg-white'
+              }`}
             >
-              <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
-            </svg>
-            <span className="hidden md:inline">GitHub</span>
-          </a>
-          <button
-            type="button"
-            onClick={onOpenShareModal}
-            title="Share portfolio card"
-            className={`px-2.5 py-1.5 rounded-xl border text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm ${surfaceClass} ${
-              isDark ? 'hover:bg-zinc-800' : 'hover:bg-white'
-            }`}
-          >
-            <Share2 className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-            <span className="hidden md:inline">Share</span>
-          </button>
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                className="w-4 h-4 shrink-0 text-[#181717] dark:text-zinc-100"
+                fill="currentColor"
+              >
+                <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+              </svg>
+              <span className="hidden md:inline">GitHub</span>
+            </a>
+            <button
+              type="button"
+              onClick={onOpenShareModal}
+              title="Share portfolio card"
+              className={`px-2.5 py-1.5 rounded-xl border text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm ${surfaceClass} ${
+                isDark ? 'hover:bg-zinc-800' : 'hover:bg-white'
+              }`}
+            >
+              <Share2 className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+              <span className="hidden md:inline">Share</span>
+            </button>
+          </div>
+
+          {onSwitchToClassic && (
+            <button
+              type="button"
+              data-testid="switch-to-classic-btn"
+              onClick={onSwitchToClassic}
+              aria-label="Too complex? Explore Classic Portfolio"
+              className={`group hidden md:flex items-center justify-between gap-3.5 px-3.5 py-2 rounded-xl border text-left shadow-sm transition-all duration-150 cursor-pointer ${surfaceClass} ${
+                isDark
+                  ? 'hover:border-zinc-500 hover:bg-[#171C28]'
+                  : 'hover:border-zinc-400 hover:bg-white'
+              }`}
+            >
+              <div className="min-w-0 leading-tight">
+                <span className="block text-[10.5px] font-mono-code font-semibold uppercase tracking-[0.08em] opacity-65">
+                  Too complex?
+                </span>
+                <span className="block text-[11.5px] opacity-85 mt-0.5 whitespace-nowrap">
+                  Prefer a simpler way?
+                </span>
+              </div>
+              <span
+                className={`inline-flex items-center gap-1 text-[12px] font-semibold whitespace-nowrap shrink-0 px-2.5 py-1 rounded-lg transition-colors ${
+                  isDark
+                    ? 'bg-zinc-100 text-zinc-900 group-hover:bg-white'
+                    : 'bg-[#0A0A0A] text-white group-hover:bg-[#1D4ED8]'
+                }`}
+              >
+                <span>Explore Classic Portfolio</span>
+                <span
+                  aria-hidden="true"
+                  className="transition-transform duration-150 group-hover:translate-x-0.5"
+                >
+                  →
+                </span>
+              </span>
+            </button>
+          )}
         </div>
       )}
 
@@ -291,16 +352,6 @@ export const WorkspaceHUD: React.FC<WorkspaceHUDProps> = ({
               className={`px-3 py-1.5 rounded-xl border shadow-sm text-xs opacity-85 ${surfaceClass}`}
             >
               {PORTFOLIO_DATA.hud.boardHint}
-            </div>
-          )}
-
-          {state.focusedTarget === 'bin' && (
-            <div
-              className={`px-3.5 py-2 rounded-xl border shadow-sm text-xs ${surfaceClass}`}
-            >
-              <span className="font-semibold">
-                {PORTFOLIO_DATA.hud.binLabel}
-              </span>
             </div>
           )}
 
@@ -592,6 +643,28 @@ export const WorkspaceHUD: React.FC<WorkspaceHUDProps> = ({
         </div>
       )}
 
+      {/* Trash Bin Spatial Caption Anchored Directly Below 3D Trashcan */}
+      {clampedBinPos && (
+        <div
+          data-testid="bin-easter-egg-caption"
+          className={`pointer-events-auto fixed -translate-x-1/2 px-4 py-2 rounded-full border shadow-lg text-xs sm:text-[13px] font-medium whitespace-nowrap transition-opacity duration-200 ${surfaceClass}`}
+          style={{
+            left: clampedBinPos.left,
+            top: clampedBinPos.top,
+          }}
+        >
+          <span
+            aria-hidden="true"
+            className={`absolute -top-[5px] left-1/2 -translate-x-1/2 w-2.5 h-2.5 rotate-45 border-l border-t ${
+              isDark
+                ? 'bg-[#121620] border-zinc-800'
+                : 'bg-[#FAF8F4] border-zinc-300/90'
+            }`}
+          />
+          <span className="relative z-10">{PORTFOLIO_DATA.hud.binLabel}</span>
+        </div>
+      )}
+
       {/* Bottom Curated Library Legend (Wall Shelf Focus) */}
       {state.focusedTarget === 'shelf' && (
         <div
@@ -611,7 +684,6 @@ export const WorkspaceHUD: React.FC<WorkspaceHUDProps> = ({
                     : 'bg-white/90 border-zinc-200/80 text-zinc-900'
                 }`}
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
                 <span className="font-display font-semibold">{genre}</span>
                 <span className="opacity-55 font-mono-code text-[10px]">
                   · {count} {count === 1 ? 'book' : 'books'}
@@ -848,4 +920,4 @@ export const WorkspaceHUD: React.FC<WorkspaceHUDProps> = ({
       </div>
     </div>
   );
-};
+});

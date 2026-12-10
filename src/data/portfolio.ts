@@ -134,7 +134,7 @@ export interface ShelfBookItem {
 
 export const PORTFOLIO_DATA = {
   loadingScreen: {
-    headline: 'PRANAY SAKETH',
+    headline: 'DUSSA PRANAY SAKETH',
     subtitle: 'LOADING EXPERIENCE...',
   },
   header: {
@@ -162,7 +162,7 @@ export const PORTFOLIO_DATA = {
   },
   hud: {
     backToDesk: 'Back to Desk',
-    binLabel: 'Empty Trash Can',
+    binLabel: 'I usually make no mistakes',
     boardHint: 'Click any sticky note or use the arrows below to browse',
     posterHint: 'Click any wall poster to inspect closely & like',
     shelfHint: 'Personal Bookshelf · Harry Potter, Solo Leveling, Death Note & More · Live Calendar',

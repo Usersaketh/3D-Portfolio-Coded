@@ -78,7 +78,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
   onCompleteRef.current = onComplete;
 
   useEffect(() => {
-    const durationMs = 1550;
+    const durationMs = 1350;
     const bandHeight = 28;
     let lastNow: number | null = null;
     let elapsedMs = 0;
@@ -103,16 +103,16 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
       const pct = Math.round(eased * 100);
       setProgress(pct);
 
-      // ViewBox 1160 x 180; bold 108px uppercase glyphs span roughly y = 44 .. 136
-      const levelY = 140 - eased * 102;
-      const amp = rawT > 0.92 ? 3.2 * (1 - (rawT - 0.92) / 0.08) : 5.2;
+      // ViewBox 1380 x 180; bold 86px uppercase glyphs span roughly y = 58 .. 124
+      const levelY = 130 - eased * 78;
+      const amp = rawT > 0.92 ? 3.0 * (1 - (rawT - 0.92) / 0.08) : 4.8;
       const phase = (elapsedMs / 1000) * 5.0;
-      const wavelength = 480;
+      const wavelength = 520;
 
       if (waveFillRef.current) {
         waveFillRef.current.setAttribute(
           'd',
-          buildWavePath(1160, 180, levelY, phase, amp, wavelength),
+          buildWavePath(1380, 180, levelY, phase, amp, wavelength),
         );
       }
 
@@ -120,7 +120,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
         waveSheenRef.current.setAttribute(
           'd',
           buildSheenBandPath(
-            1160,
+            1380,
             levelY,
             bandHeight,
             phase,
@@ -143,7 +143,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
         setFading(true);
         fadeTimer = window.setTimeout(() => {
           onCompleteRef.current();
-        }, 700);
+        }, 620);
       }
     };
 
@@ -157,29 +157,29 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
   return (
     <div
       data-testid="loading-screen"
-      aria-label={headline}
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-black text-white px-6 transition-opacity duration-700 ease-out ${
+      aria-label={PORTFOLIO_DATA.personal.name}
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-black text-white px-5 sm:px-8 transition-opacity duration-[620ms] ease-out ${
         fading ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >
-      <div className="w-full max-w-[1040px] flex flex-col items-center text-center">
+      <div className="w-full max-w-[1140px] flex flex-col items-center text-center">
         <div className="w-full">
           <svg
-            viewBox="0 0 1160 180"
+            viewBox="0 0 1380 180"
             role="img"
-            aria-label={headline}
+            aria-label={PORTFOLIO_DATA.personal.name}
             className="w-full h-auto block select-none overflow-visible"
           >
             <defs>
               <clipPath id={clipId}>
                 <text
-                  x="580"
-                  y="130"
+                  x="690"
+                  y="122"
                   textAnchor="middle"
                   fontFamily="'Plus Jakarta Sans', system-ui, -apple-system, sans-serif"
                   fontWeight="800"
-                  fontSize="106"
-                  letterSpacing="2"
+                  fontSize="86"
+                  letterSpacing="1.5"
                 >
                   {headline}
                 </text>
@@ -190,9 +190,9 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
                 id={sheenGradId}
                 gradientUnits="userSpaceOnUse"
                 x1="0"
-                y1="112"
+                y1="102"
                 x2="0"
-                y2="142"
+                y2="132"
               >
                 <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
                 <stop offset="55%" stopColor="#FFFFFF" stopOpacity="0.18" />
@@ -203,13 +203,13 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
 
             {/* Hollow Dark Interior + Crisp Subtle Outline */}
             <text
-              x="580"
-              y="130"
+              x="690"
+              y="122"
               textAnchor="middle"
               fontFamily="'Plus Jakarta Sans', system-ui, -apple-system, sans-serif"
               fontWeight="800"
-              fontSize="106"
-              letterSpacing="2"
+              fontSize="86"
+              letterSpacing="1.5"
               fill="#000000"
               stroke="rgba(255,255,255,0.22)"
               strokeWidth="1.25"
@@ -221,12 +221,12 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
             <g clipPath={`url(#${clipId})`}>
               <path
                 ref={waveSheenRef}
-                d="M 0 112 L 1160 112 L 1160 142 L 0 142 Z"
+                d="M 0 102 L 1380 102 L 1380 132 L 0 132 Z"
                 fill={`url(#${sheenGradId})`}
               />
               <path
                 ref={waveFillRef}
-                d="M 0 180 L 0 140 L 1160 140 L 1160 180 Z"
+                d="M 0 180 L 0 130 L 1380 130 L 1380 180 Z"
                 fill="#FFFFFF"
               />
             </g>

@@ -919,12 +919,12 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
     ],
     hoverLiftCm: 0.45,
     getFocusInfo: () => ({
-      center: { x: 12, y: -70, z: 58 },
+      center: { x: 12, y: -60, z: 58 },
       size: { x: 22, y: 28, z: 22 },
       faceNormal: { x: 0.0, y: 0.985, z: 0.17 },
       surfaceWidth: 20,
       surfaceHeight: 20,
-      fillRatio: 0.66,
+      fillRatio: 0.5,
     }),
   });
 

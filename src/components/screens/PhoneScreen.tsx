@@ -33,7 +33,7 @@ function getAppIcon(id: NonNullable<PhoneAppId>) {
   }
 }
 
-export const PhoneScreen: React.FC<PhoneScreenProps> = ({
+export const PhoneScreen: React.FC<PhoneScreenProps> = React.memo(({
   activeApp,
   isDark,
   onSelectApp,
@@ -312,4 +312,4 @@ export const PhoneScreen: React.FC<PhoneScreenProps> = ({
       </div>
     </div>
   );
-};
+});

@@ -16,6 +16,7 @@ import { buildStudioEnvironment } from './models/environment';
 import type { InteractiveKind, InteractiveRegistration } from './types';
 import type { FocusTarget, PersistedPosterLikes } from '../state/workspaceState';
 import { PORTFOLIO_DATA } from '../data/portfolio';
+import type { ScreenProjectionPoint } from './screenProjection';
 
 export interface HoverPayload {
   id: string;
@@ -25,11 +26,7 @@ export interface HoverPayload {
   y: number;
 }
 
-export interface CompanionScreenPos {
-  x: number;
-  y: number;
-  visible: boolean;
-}
+export type CompanionScreenPos = ScreenProjectionPoint;
 
 export interface SelectObjectMeta {
   noteId?: string;
@@ -41,10 +38,13 @@ export interface WorkspaceEngineCallbacks {
   onHoverChange: (hover: HoverPayload | null) => void;
   onCompanionScreenPos: (pos: CompanionScreenPos) => void;
   onCactusScreenPos: (pos: CompanionScreenPos) => void;
+  onBinScreenPos?: (pos: CompanionScreenPos) => void;
+  onSceneReady?: () => void;
 }
 
 export interface WorkspaceEngineOptions {
   skipIntro?: boolean;
+  initialTheme?: 'light' | 'dark';
   initialPosterLikes?: PersistedPosterLikes;
 }
 
@@ -57,6 +57,7 @@ export interface ScreenMountElements {
 
 const _v3A = new THREE.Vector3();
 const _v3B = new THREE.Vector3();
+const _v3C = new THREE.Vector3();
 const _quat = new THREE.Quaternion();
 const _ndc = new THREE.Vector2();
 const _deskPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -154,11 +155,26 @@ export class WorkspaceEngine {
   private mugSipDrained = false;
   private pointerDownPos = { x: 0, y: 0 };
 
+  private trackCompanionBubble = false;
+  private trackCactusBubble = false;
+  private lastCompanionPos: CompanionScreenPos = { x: -1, y: -1, visible: false };
+  private lastCactusPos: CompanionScreenPos = { x: -1, y: -1, visible: false };
+  private lastBinPos: CompanionScreenPos = { x: -1, y: -1, visible: false };
+
+  private cssDirty = true;
+  private lastCssCamElements = new Float32Array(16);
+  private lastCssProjElements = new Float32Array(16);
+  private lastCssVisMask = -1;
+  private lastCssWidth = 0;
+  private lastCssHeight = 0;
+
   private frameId = 0;
   private calendarTimerId = 0;
   private renderBusy = false;
   private renderDirty = false;
   private lastTime = performance.now();
+  private paused = false;
+  private sceneReadyNotified = false;
   private disposed = false;
 
   constructor(
@@ -173,6 +189,10 @@ export class WorkspaceEngine {
     this.screenEls = screenEls;
     this.callbacks = callbacks;
     this.isSoftwareGl = detectSoftwareWebGL();
+    const startsDark = options?.initialTheme === 'dark';
+    this.isLampOn = !startsDark;
+    this.themeMix = startsDark ? 0 : 1;
+    this.targetThemeMix = this.themeMix;
 
     const width = Math.max(1, webglContainer.clientWidth || window.innerWidth);
     const height = Math.max(1, webglContainer.clientHeight || window.innerHeight);
@@ -180,7 +200,11 @@ export class WorkspaceEngine {
 
     this.scene = new THREE.Scene();
     this.scene.background = null;
-    this.scene.fog = new THREE.Fog(_lightBg.getHex(), 260, 560);
+    this.scene.fog = new THREE.Fog(
+      startsDark ? _darkBg.getHex() : _lightBg.getHex(),
+      260,
+      560,
+    );
 
     this.camera = new THREE.PerspectiveCamera(45, aspect, 1, 700);
     const initialPose = computeOverviewPose(aspect);
@@ -203,7 +227,6 @@ export class WorkspaceEngine {
       alpha: true,
       antialias: !this.isSoftwareGl,
       powerPreference: 'high-performance',
-      preserveDrawingBuffer: true,
     });
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.setSize(width, height);
@@ -431,10 +454,12 @@ export class WorkspaceEngine {
   }
 
   private handlePointerDown = (e: PointerEvent) => {
+    if (this.paused) return;
     this.pointerDownPos = { x: e.clientX, y: e.clientY };
   };
 
   private handlePointerUp = (e: PointerEvent) => {
+    if (this.paused) return;
     const dist = Math.hypot(
       e.clientX - this.pointerDownPos.x,
       e.clientY - this.pointerDownPos.y,
@@ -461,6 +486,7 @@ export class WorkspaceEngine {
   };
 
   private handlePointerMove = (e: PointerEvent) => {
+    if (this.paused) return;
     const now = performance.now();
     if (now - this.lastHoverCheck < 24) return;
     this.lastHoverCheck = now;
@@ -526,6 +552,7 @@ export class WorkspaceEngine {
   };
 
   private handleWheel = (e: WheelEvent) => {
+    if (this.paused) return;
     const targetEl = e.target as HTMLElement | null;
     const scrollParent = targetEl?.closest('.device-scroll');
     if (scrollParent) {
@@ -603,6 +630,7 @@ export class WorkspaceEngine {
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
     this.cssRenderer.setSize(width, height);
+    this.cssDirty = true;
     this.focusTarget(this.focusedTarget, this.focusedNoteId, this.focusedPosterId);
   };
 
@@ -704,7 +732,66 @@ export class WorkspaceEngine {
     this.requestRender();
   }
 
+  public easeOverviewEntry() {
+    if (this.disposed || this.focusedTarget !== 'overview') return;
+    const goal = computeOverviewPose(this.camera.aspect);
+    this.camera.position.set(
+      goal.position.x,
+      goal.position.y + 4.5,
+      goal.position.z + 11,
+    );
+    this.controls.target.set(goal.target.x, goal.target.y, goal.target.z);
+    this.userInterruptedTransition = false;
+    this.activeCameraGoal = goal;
+    this.cssDirty = true;
+    this.lastTime = performance.now();
+    this.requestRender();
+  }
+
+  public setBubbleTracking(companion: boolean, cactus: boolean) {
+    const changed =
+      this.trackCompanionBubble !== companion || this.trackCactusBubble !== cactus;
+    this.trackCompanionBubble = companion;
+    this.trackCactusBubble = cactus;
+    if (changed && !this.paused && (companion || cactus)) {
+      this.requestRender();
+    }
+  }
+
+  public setPaused(paused: boolean) {
+    if (this.disposed || this.paused === paused) return;
+    this.paused = paused;
+    if (paused) {
+      cancelAnimationFrame(this.frameId);
+      clearTimeout(this.frameId);
+      this.renderBusy = false;
+      this.renderDirty = false;
+      this.controls.enabled = false;
+      this.hoveredId = null;
+      this.callbacks.onHoverChange(null);
+      this.renderer.domElement.style.cursor = 'default';
+    } else {
+      const width = Math.max(1, this.container.clientWidth || window.innerWidth);
+      const height = Math.max(1, this.container.clientHeight || window.innerHeight);
+      const nextAspect = width / height;
+      if (Math.abs(this.camera.aspect - nextAspect) > 0.001) {
+        this.camera.aspect = nextAspect;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(width, height);
+        this.cssRenderer.setSize(width, height);
+        this.cssDirty = true;
+      }
+      this.controls.enabled = this.focusedTarget === 'overview';
+      this.updateScreenInteractivity();
+      this.renderer.domElement.style.cursor =
+        this.focusedTarget === 'overview' ? 'grab' : 'default';
+      this.lastTime = performance.now();
+      this.requestRender();
+    }
+  }
+
   public setLampOn(on: boolean) {
+    if (this.isLampOn === on && this.targetThemeMix === (on ? 1 : 0)) return;
     this.isLampOn = on;
     this.targetThemeMix = on ? 1 : 0;
     this.requestRender();
@@ -751,31 +838,123 @@ export class WorkspaceEngine {
   }
 
   private updateCompanionScreenProjection() {
+    if (!this.trackCompanionBubble || this.focusedTarget !== 'overview') return;
     this.accessories.companionAnchor.updateWorldMatrix(true, false);
     this.accessories.companionAnchor.getWorldPosition(_v3A);
     _v3A.project(this.camera);
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
+    const x = Math.round(((_v3A.x + 1) / 2) * w);
+    const y = Math.round(((-_v3A.y + 1) / 2) * h);
     const visible = _v3A.z > -1 && _v3A.z < 1;
-    this.callbacks.onCompanionScreenPos({
-      x: ((_v3A.x + 1) / 2) * w,
-      y: ((-_v3A.y + 1) / 2) * h,
-      visible,
-    });
+    if (
+      x !== this.lastCompanionPos.x ||
+      y !== this.lastCompanionPos.y ||
+      visible !== this.lastCompanionPos.visible
+    ) {
+      this.lastCompanionPos = { x, y, visible };
+      this.callbacks.onCompanionScreenPos(this.lastCompanionPos);
+    }
   }
 
   private updateCactusScreenProjection() {
+    if (!this.trackCactusBubble || this.focusedTarget !== 'overview') return;
     this.accessories.cactusAnchor.updateWorldMatrix(true, false);
     this.accessories.cactusAnchor.getWorldPosition(_v3A);
     _v3A.project(this.camera);
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
+    const x = Math.round(((_v3A.x + 1) / 2) * w);
+    const y = Math.round(((-_v3A.y + 1) / 2) * h);
     const visible = _v3A.z > -1 && _v3A.z < 1;
-    this.callbacks.onCactusScreenPos({
-      x: ((_v3A.x + 1) / 2) * w,
-      y: ((-_v3A.y + 1) / 2) * h,
-      visible,
-    });
+    if (
+      x !== this.lastCactusPos.x ||
+      y !== this.lastCactusPos.y ||
+      visible !== this.lastCactusPos.visible
+    ) {
+      this.lastCactusPos = { x, y, visible };
+      this.callbacks.onCactusScreenPos(this.lastCactusPos);
+    }
+  }
+
+  private updateBinScreenProjection() {
+    if (this.focusedTarget !== 'bin' && this.binPullMix <= 0.01) {
+      if (this.lastBinPos.visible) {
+        this.lastBinPos = { x: this.lastBinPos.x, y: this.lastBinPos.y, visible: false };
+        this.callbacks.onBinScreenPos?.(this.lastBinPos);
+      }
+      return;
+    }
+
+    const binGroup = this.envMaterials.binGroup;
+    binGroup.updateWorldMatrix(true, false);
+
+    // Project bin mid-center, front upper rim, and front base pan to find visual bottom edge
+    _v3A.set(0, 14, 0).applyMatrix4(binGroup.matrixWorld).project(this.camera);
+    _v3B.set(0, 27.8, 11.2).applyMatrix4(binGroup.matrixWorld).project(this.camera);
+    _v3C.set(0, 0, 9.2).applyMatrix4(binGroup.matrixWorld).project(this.camera);
+
+    const w = this.container.clientWidth || window.innerWidth;
+    const h = this.container.clientHeight || window.innerHeight;
+    const x = Math.round(((_v3A.x + 1) / 2) * w);
+    const rimY = ((-_v3B.y + 1) / 2) * h;
+    const baseY = ((-_v3C.y + 1) / 2) * h;
+    const y = Math.round(Math.max(rimY, baseY));
+    const visible =
+      this.focusedTarget === 'bin' &&
+      _v3A.z > -1 &&
+      _v3A.z < 1 &&
+      x >= -120 &&
+      x <= w + 120;
+
+    if (
+      Math.abs(x - this.lastBinPos.x) >= 1 ||
+      Math.abs(y - this.lastBinPos.y) >= 1 ||
+      visible !== this.lastBinPos.visible
+    ) {
+      this.lastBinPos = { x, y, visible };
+      this.callbacks.onBinScreenPos?.(this.lastBinPos);
+    }
+  }
+
+  private shouldRenderCss3d(): boolean {
+    const w = this.container.clientWidth || window.innerWidth;
+    const h = this.container.clientHeight || window.innerHeight;
+    const visMask =
+      (this.monitorCssObj.visible ? 1 : 0) |
+      (this.laptopCssObj.visible ? 2 : 0) |
+      (this.tabletCssObj.visible ? 4 : 0) |
+      (this.phoneCssObj.visible ? 8 : 0);
+
+    let changed =
+      this.cssDirty ||
+      w !== this.lastCssWidth ||
+      h !== this.lastCssHeight ||
+      visMask !== this.lastCssVisMask;
+
+    const camEls = this.camera.matrixWorldInverse.elements;
+    const projEls = this.camera.projectionMatrix.elements;
+    if (!changed) {
+      for (let i = 0; i < 16; i++) {
+        if (
+          Math.abs(camEls[i] - this.lastCssCamElements[i]) > 1e-5 ||
+          Math.abs(projEls[i] - this.lastCssProjElements[i]) > 1e-5
+        ) {
+          changed = true;
+          break;
+        }
+      }
+    }
+
+    if (changed) {
+      this.cssDirty = false;
+      this.lastCssWidth = w;
+      this.lastCssHeight = h;
+      this.lastCssVisMask = visMask;
+      this.lastCssCamElements.set(camEls);
+      this.lastCssProjElements.set(projEls);
+    }
+    return changed;
   }
 
   private updateCss3dBackfaceVisibility() {
@@ -909,7 +1088,7 @@ export class WorkspaceEngine {
   }
 
   public requestRender() {
-    if (this.disposed) return;
+    if (this.disposed || this.paused) return;
     if (this.renderBusy) {
       this.renderDirty = true;
       return;
@@ -917,7 +1096,10 @@ export class WorkspaceEngine {
     this.renderBusy = true;
 
     this.frameId = requestAnimationFrame((now) => {
-      if (this.disposed) return;
+      if (this.disposed || this.paused) {
+        this.renderBusy = false;
+        return;
+      }
       this.renderDirty = false;
       const rawDt = Math.max(0.001, (now - this.lastTime) / 1000);
       const dt = Math.min(0.036, rawDt);
@@ -1098,13 +1280,20 @@ export class WorkspaceEngine {
       this.updateCss3dBackfaceVisibility();
       this.updateCompanionScreenProjection();
       this.updateCactusScreenProjection();
+      this.updateBinScreenProjection();
 
       this.renderer.render(this.scene, this.camera);
-      this.cssRenderer.render(this.scene, this.camera);
+      if (this.shouldRenderCss3d()) {
+        this.cssRenderer.render(this.scene, this.camera);
+      }
 
       const done = () => {
         this.renderBusy = false;
-        if (this.renderDirty || needsNextFrame) {
+        if (!this.sceneReadyNotified) {
+          this.sceneReadyNotified = true;
+          this.callbacks.onSceneReady?.();
+        }
+        if (!this.paused && (this.renderDirty || needsNextFrame)) {
           this.requestRender();
         }
       };
@@ -1124,15 +1313,53 @@ export class WorkspaceEngine {
     clearInterval(this.calendarTimerId);
     this.unbindEvents();
     this.controls.dispose();
-    this.envRT.dispose();
+
+    const textures = new Set<THREE.Texture>();
+    const geometries = new Set<THREE.BufferGeometry>();
+    const materials = new Set<THREE.Material>();
+    const texKeys = [
+      'map',
+      'alphaMap',
+      'aoMap',
+      'bumpMap',
+      'displacementMap',
+      'emissiveMap',
+      'envMap',
+      'lightMap',
+      'metalnessMap',
+      'normalMap',
+      'roughnessMap',
+      'specularMap',
+      'clearcoatMap',
+      'clearcoatNormalMap',
+      'clearcoatRoughnessMap',
+      'sheenColorMap',
+      'sheenRoughnessMap',
+    ] as const;
 
     this.scene.traverse((obj) => {
-      if (obj instanceof THREE.Mesh) {
-        obj.geometry.dispose();
+      if (obj instanceof THREE.Mesh || obj instanceof THREE.InstancedMesh) {
+        if (obj.geometry) geometries.add(obj.geometry);
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-        mats.forEach((m) => m?.dispose());
+        mats.forEach((m) => {
+          if (!m) return;
+          materials.add(m);
+          for (const key of texKeys) {
+            const val = (m as unknown as Record<string, unknown>)[key];
+            if (val instanceof THREE.Texture && val !== this.envRT.texture) {
+              textures.add(val);
+            }
+          }
+        });
       }
     });
+
+    textures.forEach((t) => t.dispose());
+    materials.forEach((m) => m.dispose());
+    geometries.forEach((g) => g.dispose());
+    this.scene.environment = null;
+    this.scene.clear();
+    this.envRT.dispose();
 
     this.renderer.dispose();
     if (this.renderer.domElement.parentNode === this.container) {

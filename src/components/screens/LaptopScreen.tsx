@@ -136,7 +136,7 @@ const ProjectMiniPreview: React.FC<{ project: ProjectItem }> = ({ project }) => 
   );
 };
 
-export const LaptopScreen: React.FC<LaptopScreenProps> = ({
+export const LaptopScreen: React.FC<LaptopScreenProps> = React.memo(({
   activeProjectId,
   isDark,
   audioPlaying = false,
@@ -1590,4 +1590,4 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = ({
       </div>
     </div>
   );
-};
+});

@@ -235,6 +235,8 @@ test('interactive shelf focus target and curated 7-book library configuration be
     );
   }
   assert.equal(PORTFOLIO_DATA.hoverLabels.posterGallery, 'Wall Posters — My Favourites');
+  assert.equal(PORTFOLIO_DATA.hud.binLabel, 'I usually make no mistakes');
+  assert.equal(PORTFOLIO_DATA.loadingScreen.headline, 'DUSSA PRANAY SAKETH');
 
   state = exitToDeskOverview(state);
   assert.equal(state.focusedTarget, 'overview');
