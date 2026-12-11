@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { PORTFOLIO_DATA } from '../../data/portfolio';
 import {
+  createBinFloorMessageTexture,
   createBoucleFabricTextures,
   createContactShadowTexture,
   createFeltMatTextures,
@@ -857,7 +858,7 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
   binMeshWall.receiveShadow = true;
   binGroup.add(binMeshWall);
 
-  // Solid bottom collar + floor pan
+  // Solid bottom collar + floor pan + recessed engraved bottom plaque
   const binBasePan = new THREE.Mesh(
     new THREE.CylinderGeometry(8.9, 8.6, 2.0, 32),
     binSolidSteelMat,
@@ -866,6 +867,24 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
   binBasePan.castShadow = true;
   binBasePan.receiveShadow = true;
   binGroup.add(binBasePan);
+
+  const binFloorPlaque = new THREE.Mesh(
+    new THREE.CircleGeometry(8.1, 32),
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: createBinFloorMessageTexture(anisotropy),
+      roughness: 0.86,
+      metalness: 0.08,
+      envMapIntensity: 0.14,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    }),
+  );
+  binFloorPlaque.rotation.x = -Math.PI / 2;
+  binFloorPlaque.position.y = 2.04;
+  binFloorPlaque.receiveShadow = true;
+  binGroup.add(binFloorPlaque);
 
   // Rolled brushed-steel top rim collar + upper structural band
   const binUpperBand = new THREE.Mesh(
@@ -914,6 +933,7 @@ export function buildStudioEnvironment(anisotropy: number): StudioEnvironmentRes
       binProxy,
       binMeshWall,
       binBasePan,
+      binFloorPlaque,
       binUpperBand,
       binRim,
     ],

@@ -13,10 +13,13 @@ import {
 import { buildWorkspaceAccessories } from './models/accessories';
 import { buildWorkspaceDevices } from './models/devices';
 import { buildStudioEnvironment } from './models/environment';
-import type { InteractiveKind, InteractiveRegistration } from './types';
-import type { FocusTarget, PersistedPosterLikes } from '../state/workspaceState';
+import type {
+  InteractiveKind,
+  InteractiveRegistration,
+  ScreenProjectionPoint,
+} from './types';
+import type { FocusTarget } from '../state/workspaceState';
 import { PORTFOLIO_DATA } from '../data/portfolio';
-import type { ScreenProjectionPoint } from './screenProjection';
 
 export interface HoverPayload {
   id: string;
@@ -38,14 +41,13 @@ export interface WorkspaceEngineCallbacks {
   onHoverChange: (hover: HoverPayload | null) => void;
   onCompanionScreenPos: (pos: CompanionScreenPos) => void;
   onCactusScreenPos: (pos: CompanionScreenPos) => void;
-  onBinScreenPos?: (pos: CompanionScreenPos) => void;
+  onDevicesReady?: () => void;
   onSceneReady?: () => void;
 }
 
 export interface WorkspaceEngineOptions {
   skipIntro?: boolean;
   initialTheme?: 'light' | 'dark';
-  initialPosterLikes?: PersistedPosterLikes;
 }
 
 export interface ScreenMountElements {
@@ -57,7 +59,6 @@ export interface ScreenMountElements {
 
 const _v3A = new THREE.Vector3();
 const _v3B = new THREE.Vector3();
-const _v3C = new THREE.Vector3();
 const _quat = new THREE.Quaternion();
 const _ndc = new THREE.Vector2();
 const _deskPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -111,24 +112,24 @@ export class WorkspaceEngine {
   private hitProxyToInteractive = new Map<THREE.Object3D, InteractiveRegistration>();
   private raycaster = new THREE.Raycaster();
 
-  private envRT: THREE.WebGLRenderTarget;
+  private envRT: THREE.WebGLRenderTarget | null = null;
   private hemiLight: THREE.HemisphereLight;
   private keyLight: THREE.DirectionalLight;
   private rimLight: THREE.DirectionalLight;
-  private envMaterials: ReturnType<typeof buildStudioEnvironment>;
-  private devices: ReturnType<typeof buildWorkspaceDevices>;
-  private accessories: ReturnType<typeof buildWorkspaceAccessories>;
+  private envMaterials: ReturnType<typeof buildStudioEnvironment> | null = null;
+  private devices: ReturnType<typeof buildWorkspaceDevices> | null = null;
+  private accessories: ReturnType<typeof buildWorkspaceAccessories> | null = null;
 
-  private monitorCssObj: CSS3DObject;
-  private laptopCssObj: CSS3DObject;
-  private tabletCssObj: CSS3DObject;
-  private phoneCssObj: CSS3DObject;
+  private monitorCssObj: CSS3DObject | null = null;
+  private laptopCssObj: CSS3DObject | null = null;
+  private tabletCssObj: CSS3DObject | null = null;
+  private phoneCssObj: CSS3DObject | null = null;
   private screenEls: ScreenMountElements;
+  private maxAnisotropy: number;
 
   private focusedTarget: FocusTarget = 'overview';
   private focusedNoteId: string | null = null;
   private focusedPosterId: string | null = null;
-  private posterLikeCounts = new Map<string, number>();
   private isLampOn = true;
   private themeMix = 1; // 1 = Light room, 0 = Dark room + spotlight focus
   private targetThemeMix = 1;
@@ -159,7 +160,6 @@ export class WorkspaceEngine {
   private trackCactusBubble = false;
   private lastCompanionPos: CompanionScreenPos = { x: -1, y: -1, visible: false };
   private lastCactusPos: CompanionScreenPos = { x: -1, y: -1, visible: false };
-  private lastBinPos: CompanionScreenPos = { x: -1, y: -1, visible: false };
 
   private cssDirty = true;
   private lastCssCamElements = new Float32Array(16);
@@ -170,10 +170,12 @@ export class WorkspaceEngine {
 
   private frameId = 0;
   private calendarTimerId = 0;
+  private pmremTimerId = 0;
   private renderBusy = false;
   private renderDirty = false;
   private lastTime = performance.now();
   private paused = false;
+  private sceneBuilt = false;
   private sceneReadyNotified = false;
   private disposed = false;
 
@@ -251,11 +253,6 @@ export class WorkspaceEngine {
     this.cssRenderer.domElement.style.overflow = 'hidden';
     cssContainer.appendChild(this.cssRenderer.domElement);
 
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
-    this.scene.environment = this.envRT.texture;
-    pmrem.dispose();
-
     this.hemiLight = new THREE.HemisphereLight(0xfffbf4, 0xdcd3c4, 1.05);
     this.scene.add(this.hemiLight);
 
@@ -280,68 +277,13 @@ export class WorkspaceEngine {
     this.rimLight.position.set(-75, 60, -70);
     this.scene.add(this.rimLight);
 
-    const maxAnisotropy = this.renderer.capabilities.getMaxAnisotropy();
-
-    this.envMaterials = buildStudioEnvironment(maxAnisotropy);
-    this.scene.add(this.envMaterials.group);
-
-    this.devices = buildWorkspaceDevices(maxAnisotropy);
-    this.scene.add(this.devices.group);
-
-    this.accessories = buildWorkspaceAccessories(
-      maxAnisotropy,
-      !this.isSoftwareGl,
-      {
-        initialPosterLikes: options?.initialPosterLikes,
-        onTextureLoaded: () => this.requestRender(),
-      },
-    );
-    this.scene.add(this.accessories.group);
-    this.scene.add(this.accessories.lampSpotLight);
-    this.scene.add(this.accessories.lampSpotLight.target);
-    this.scene.add(this.accessories.lampBounceLight);
-
-    PORTFOLIO_DATA.wallPosters.forEach((p) => {
-      const count = options?.initialPosterLikes?.likes[p.id] ?? p.defaultLikes;
-      this.posterLikeCounts.set(p.id, count);
-    });
-
-    this.interactives = [
-      ...this.envMaterials.interactives,
-      ...this.devices.interactives,
-      ...this.accessories.interactives,
-    ];
-    this.interactives.forEach((item) => {
-      this.baseGroupY.set(item.group, item.group.position.y);
-      this.baseGroupZ.set(item.group, item.group.position.z);
-      this.hoverLiftMix.set(item.id, 0);
-      item.hitProxies.forEach((proxy) => {
-        this.hitProxyToInteractive.set(proxy, item);
-      });
-    });
+    this.maxAnisotropy = this.renderer.capabilities.getMaxAnisotropy();
 
     // Entire workspace starts visible at full scale (no staggered object pop-up)
     if (options?.skipIntro) {
       this.introStarted = true;
       this.introCompleted = true;
     }
-
-    // Attach 2x HiDPI CSS3DObject screens directly onto their 3D anchors
-    this.monitorCssObj = new CSS3DObject(screenEls.monitorEl);
-    this.monitorCssObj.scale.setScalar(0.034); // 1800px * 0.034 = 61.2 cm
-    this.devices.monitorScreenAnchor.add(this.monitorCssObj);
-
-    this.laptopCssObj = new CSS3DObject(screenEls.laptopEl);
-    this.laptopCssObj.scale.setScalar(0.025); // 1272px * 0.025 = 31.8 cm
-    this.devices.laptopScreenAnchor.add(this.laptopCssObj);
-
-    this.tabletCssObj = new CSS3DObject(screenEls.tabletEl);
-    this.tabletCssObj.scale.setScalar(0.0185); // 1280px * 0.0185 = 23.68 cm
-    this.devices.tabletScreenAnchor.add(this.tabletCssObj);
-
-    this.phoneCssObj = new CSS3DObject(screenEls.phoneEl);
-    this.phoneCssObj.scale.setScalar(0.0126); // 560px * 0.0126 = 7.056 cm
-    this.devices.phoneScreenAnchor.add(this.phoneCssObj);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.target.set(
@@ -372,19 +314,121 @@ export class WorkspaceEngine {
 
     this.bindEvents();
 
-    if (!this.isSoftwareGl) {
-      this.renderer.compile(this.scene, this.camera);
-    }
-
-    this.syncThemeValues();
+    _tmpBgColor.lerpColors(_darkBg, _lightBg, this.themeMix);
+    this.cssContainer.style.backgroundColor = `#${_tmpBgColor.getHexString()}`;
     this.updateScreenInteractivity();
-    this.requestRender();
+
+    void this.buildSceneAsync();
 
     this.calendarTimerId = window.setInterval(() => {
-      if (this.disposed) return;
+      if (this.disposed || !this.accessories) return;
       this.accessories.refreshCalendarDate(new Date());
       this.requestRender();
     }, 60_000);
+  }
+
+  private yieldToMain(): Promise<void> {
+    return new Promise((resolve) => window.setTimeout(resolve, 0));
+  }
+
+  private registerInteractiveItems(items: InteractiveRegistration[]) {
+    items.forEach((item) => {
+      this.interactives.push(item);
+      this.baseGroupY.set(item.group, item.group.position.y);
+      this.baseGroupZ.set(item.group, item.group.position.z);
+      this.hoverLiftMix.set(item.id, 0);
+      item.hitProxies.forEach((proxy) => {
+        this.hitProxyToInteractive.set(proxy, item);
+      });
+    });
+  }
+
+  private scheduleDeferredEnvironmentMap() {
+    if (this.disposed || this.isSoftwareGl || this.envRT) return;
+    this.pmremTimerId = window.setTimeout(() => {
+      if (this.disposed || this.envRT) return;
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      this.envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+      this.scene.environment = this.envRT.texture;
+      pmrem.dispose();
+      this.requestRender();
+    }, 80);
+  }
+
+  private async buildSceneAsync() {
+    const envMaterials = buildStudioEnvironment(this.maxAnisotropy);
+    if (this.disposed) return;
+    this.envMaterials = envMaterials;
+    this.scene.add(envMaterials.group);
+    this.registerInteractiveItems(envMaterials.interactives);
+
+    await this.yieldToMain();
+    if (this.disposed) return;
+
+    const devices = buildWorkspaceDevices(this.maxAnisotropy);
+    if (this.disposed) return;
+    this.devices = devices;
+    this.scene.add(devices.group);
+    this.registerInteractiveItems(devices.interactives);
+
+    // Attach 2x HiDPI CSS3DObject screens directly onto their 3D anchors
+    this.monitorCssObj = new CSS3DObject(this.screenEls.monitorEl);
+    this.monitorCssObj.scale.setScalar(0.034); // 1800px * 0.034 = 61.2 cm
+    devices.monitorScreenAnchor.add(this.monitorCssObj);
+
+    this.laptopCssObj = new CSS3DObject(this.screenEls.laptopEl);
+    this.laptopCssObj.scale.setScalar(0.025); // 1272px * 0.025 = 31.8 cm
+    devices.laptopScreenAnchor.add(this.laptopCssObj);
+
+    this.tabletCssObj = new CSS3DObject(this.screenEls.tabletEl);
+    this.tabletCssObj.scale.setScalar(0.0185); // 1280px * 0.0185 = 23.68 cm
+    devices.tabletScreenAnchor.add(this.tabletCssObj);
+
+    this.phoneCssObj = new CSS3DObject(this.screenEls.phoneEl);
+    this.phoneCssObj.scale.setScalar(0.0126); // 560px * 0.0126 = 7.056 cm
+    devices.phoneScreenAnchor.add(this.phoneCssObj);
+
+    this.callbacks.onDevicesReady?.();
+
+    await this.yieldToMain();
+    if (this.disposed) return;
+
+    const accessories = buildWorkspaceAccessories(
+      this.maxAnisotropy,
+      !this.isSoftwareGl,
+      {
+        onTextureLoaded: () => this.requestRender(),
+      },
+    );
+    if (this.disposed) return;
+    this.accessories = accessories;
+    this.scene.add(accessories.group);
+    this.scene.add(accessories.lampSpotLight);
+    this.scene.add(accessories.lampSpotLight.target);
+    this.scene.add(accessories.lampBounceLight);
+    this.registerInteractiveItems(accessories.interactives);
+
+    await this.yieldToMain();
+    if (this.disposed) return;
+
+    this.sceneBuilt = true;
+    this.syncThemeValues();
+    this.updateScreenInteractivity();
+
+    if (this.focusedTarget !== 'overview') {
+      this.focusTarget(this.focusedTarget, this.focusedNoteId, this.focusedPosterId);
+    }
+
+    if (!this.isSoftwareGl) {
+      const rendererAny = this.renderer as THREE.WebGLRenderer & {
+        compileAsync?: (scene: THREE.Object3D, camera: THREE.Camera) => Promise<void>;
+      };
+      if (typeof rendererAny.compileAsync === 'function') {
+        void rendererAny.compileAsync(this.scene, this.camera).catch(() => {});
+      }
+    }
+
+    this.requestRender();
   }
 
   private bindEvents() {
@@ -433,7 +477,7 @@ export class WorkspaceEngine {
   }
 
   private raycastInteractives(): InteractiveRegistration | null {
-    if (!this.introStarted) return null;
+    if (!this.introStarted || !this.sceneBuilt) return null;
     const proxies = this.getAllowedInteractiveProxies();
     if (proxies.length === 0) return null;
     this.raycaster.setFromCamera(_ndc, this.camera);
@@ -445,9 +489,8 @@ export class WorkspaceEngine {
   private resolveHoverLabel(item: InteractiveRegistration): string {
     if (item.kind === 'poster' && item.posterId) {
       const poster = PORTFOLIO_DATA.wallPosters.find((p) => p.id === item.posterId);
-      const count = this.posterLikeCounts.get(item.posterId) ?? poster?.defaultLikes ?? 0;
       if (poster) {
-        return `Poster — ${poster.title} · ♥ ${count}`;
+        return `Poster — ${poster.title}`;
       }
     }
     return item.label;
@@ -512,7 +555,9 @@ export class WorkspaceEngine {
     const showHover =
       hit &&
       (this.focusedTarget !== 'board' ||
-        (hit.kind === 'note' && hit.noteId !== this.focusedNoteId));
+        (hit.kind === 'note' && hit.noteId !== this.focusedNoteId)) &&
+      (this.focusedTarget !== 'poster' ||
+        (hit.kind === 'poster' && hit.posterId !== this.focusedPosterId));
 
     if (showHover && hit) {
       this.renderer.domElement.style.cursor = 'pointer';
@@ -520,14 +565,10 @@ export class WorkspaceEngine {
         this.hoveredId = hit.id;
         this.requestRender();
       }
-      const label =
-        this.focusedTarget === 'poster' && hit.posterId === this.focusedPosterId
-          ? `Click to Like Poster · ♥ ${this.posterLikeCounts.get(hit.posterId) ?? 0}`
-          : this.resolveHoverLabel(hit);
       this.callbacks.onHoverChange({
         id: hit.id,
         kind: hit.kind,
-        label,
+        label: this.resolveHoverLabel(hit),
         x: e.clientX,
         y: e.clientY,
       });
@@ -798,22 +839,19 @@ export class WorkspaceEngine {
   }
 
   public setAudioPlaying(playing: boolean) {
+    if (!this.accessories) return;
     this.accessories.setHeadphoneAudioVisual(playing);
     this.requestRender();
   }
 
   public setSelectedNote(noteId: string | null) {
+    if (!this.accessories) return;
     this.accessories.selectNoteVisual(noteId);
     this.requestRender();
   }
 
-  public updatePosterVisual(posterId: string, likes: number, liked: boolean) {
-    this.posterLikeCounts.set(posterId, likes);
-    this.accessories.updatePosterLikeVisual(posterId, likes, liked);
-    this.requestRender();
-  }
-
   public setNotebookSpread(spread: 'all' | 'left' | 'right') {
+    if (!this.accessories) return;
     this.accessories.setNotebookHighlight(spread);
     this.requestRender();
   }
@@ -838,7 +876,7 @@ export class WorkspaceEngine {
   }
 
   private updateCompanionScreenProjection() {
-    if (!this.trackCompanionBubble || this.focusedTarget !== 'overview') return;
+    if (!this.accessories || !this.trackCompanionBubble || this.focusedTarget !== 'overview') return;
     this.accessories.companionAnchor.updateWorldMatrix(true, false);
     this.accessories.companionAnchor.getWorldPosition(_v3A);
     _v3A.project(this.camera);
@@ -858,7 +896,7 @@ export class WorkspaceEngine {
   }
 
   private updateCactusScreenProjection() {
-    if (!this.trackCactusBubble || this.focusedTarget !== 'overview') return;
+    if (!this.accessories || !this.trackCactusBubble || this.focusedTarget !== 'overview') return;
     this.accessories.cactusAnchor.updateWorldMatrix(true, false);
     this.accessories.cactusAnchor.getWorldPosition(_v3A);
     _v3A.project(this.camera);
@@ -877,47 +915,15 @@ export class WorkspaceEngine {
     }
   }
 
-  private updateBinScreenProjection() {
-    if (this.focusedTarget !== 'bin' && this.binPullMix <= 0.01) {
-      if (this.lastBinPos.visible) {
-        this.lastBinPos = { x: this.lastBinPos.x, y: this.lastBinPos.y, visible: false };
-        this.callbacks.onBinScreenPos?.(this.lastBinPos);
-      }
-      return;
-    }
-
-    const binGroup = this.envMaterials.binGroup;
-    binGroup.updateWorldMatrix(true, false);
-
-    // Project bin mid-center, front upper rim, and front base pan to find visual bottom edge
-    _v3A.set(0, 14, 0).applyMatrix4(binGroup.matrixWorld).project(this.camera);
-    _v3B.set(0, 27.8, 11.2).applyMatrix4(binGroup.matrixWorld).project(this.camera);
-    _v3C.set(0, 0, 9.2).applyMatrix4(binGroup.matrixWorld).project(this.camera);
-
-    const w = this.container.clientWidth || window.innerWidth;
-    const h = this.container.clientHeight || window.innerHeight;
-    const x = Math.round(((_v3A.x + 1) / 2) * w);
-    const rimY = ((-_v3B.y + 1) / 2) * h;
-    const baseY = ((-_v3C.y + 1) / 2) * h;
-    const y = Math.round(Math.max(rimY, baseY));
-    const visible =
-      this.focusedTarget === 'bin' &&
-      _v3A.z > -1 &&
-      _v3A.z < 1 &&
-      x >= -120 &&
-      x <= w + 120;
-
-    if (
-      Math.abs(x - this.lastBinPos.x) >= 1 ||
-      Math.abs(y - this.lastBinPos.y) >= 1 ||
-      visible !== this.lastBinPos.visible
-    ) {
-      this.lastBinPos = { x, y, visible };
-      this.callbacks.onBinScreenPos?.(this.lastBinPos);
-    }
-  }
-
   private shouldRenderCss3d(): boolean {
+    if (
+      !this.monitorCssObj ||
+      !this.laptopCssObj ||
+      !this.tabletCssObj ||
+      !this.phoneCssObj
+    ) {
+      return false;
+    }
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
     const visMask =
@@ -958,6 +964,15 @@ export class WorkspaceEngine {
   }
 
   private updateCss3dBackfaceVisibility() {
+    if (
+      !this.devices ||
+      !this.monitorCssObj ||
+      !this.laptopCssObj ||
+      !this.tabletCssObj ||
+      !this.phoneCssObj
+    ) {
+      return;
+    }
     const checkObj = (anchor: THREE.Object3D, cssObj: CSS3DObject, groupVisible: boolean) => {
       if (!groupVisible) {
         cssObj.visible = false;
@@ -993,8 +1008,6 @@ export class WorkspaceEngine {
   }
 
   private syncThemeValues() {
-    // t = 1: Light Mode (Warm neutral studio daylight)
-    // t = 0: Dark Mode (Deep midnight slate wall vs warm smoked oak floor + desk lamp focus)
     const t = this.themeMix;
 
     _tmpBgColor.lerpColors(_darkBg, _lightBg, t);
@@ -1005,19 +1018,22 @@ export class WorkspaceEngine {
 
     this.scene.environmentIntensity = THREE.MathUtils.lerp(0.28, 0.94, t);
 
+    this.hemiLight.color.lerpColors(_hemiSkyDark, _hemiSkyLight, t);
+    this.hemiLight.groundColor.lerpColors(_hemiGroundDark, _hemiGroundLight, t);
+    this.hemiLight.intensity = this.isSoftwareGl
+      ? THREE.MathUtils.lerp(0.46, 1.22, t)
+      : THREE.MathUtils.lerp(0.34, 1.05, t);
+
+    this.keyLight.color.lerpColors(_keyDarkCol, _keyLightCol, t);
+    this.keyLight.intensity = THREE.MathUtils.lerp(0.18, 1.02, t);
+    this.rimLight.intensity = THREE.MathUtils.lerp(0.26, 0.42, t);
+
+    if (!this.envMaterials || !this.devices || !this.accessories) return;
+
     this.envMaterials.wallMaterial.color.lerpColors(_darkWall, _lightWall, t);
     this.envMaterials.floorMaterial.color.lerpColors(_darkFloor, _lightFloor, t);
     this.envMaterials.baseboardMaterial.color.lerpColors(_baseboardDark, _baseboardLight, t);
     this.envMaterials.baseboardCapMaterial.color.lerpColors(_baseboardCapDark, _baseboardCapLight, t);
-
-    this.hemiLight.color.lerpColors(_hemiSkyDark, _hemiSkyLight, t);
-    this.hemiLight.groundColor.lerpColors(_hemiGroundDark, _hemiGroundLight, t);
-    this.hemiLight.intensity = THREE.MathUtils.lerp(0.34, 1.05, t);
-
-    this.keyLight.color.lerpColors(_keyDarkCol, _keyLightCol, t);
-    this.keyLight.intensity = THREE.MathUtils.lerp(0.18, 1.02, t);
-
-    this.rimLight.intensity = THREE.MathUtils.lerp(0.26, 0.42, t);
 
     // Desk Lamp is completely OFF in Light Mode (t=1) and warmly illuminating in Dark Mode (t=0)
     const spotIntensity = THREE.MathUtils.lerp(4800, 0, t);
@@ -1088,7 +1104,7 @@ export class WorkspaceEngine {
   }
 
   public requestRender() {
-    if (this.disposed || this.paused) return;
+    if (this.disposed || this.paused || !this.sceneBuilt) return;
     if (this.renderBusy) {
       this.renderDirty = true;
       return;
@@ -1096,7 +1112,7 @@ export class WorkspaceEngine {
     this.renderBusy = true;
 
     this.frameId = requestAnimationFrame((now) => {
-      if (this.disposed || this.paused) {
+      if (this.disposed || this.paused || !this.envMaterials || !this.accessories) {
         this.renderBusy = false;
         return;
       }
@@ -1280,7 +1296,6 @@ export class WorkspaceEngine {
       this.updateCss3dBackfaceVisibility();
       this.updateCompanionScreenProjection();
       this.updateCactusScreenProjection();
-      this.updateBinScreenProjection();
 
       this.renderer.render(this.scene, this.camera);
       if (this.shouldRenderCss3d()) {
@@ -1291,6 +1306,7 @@ export class WorkspaceEngine {
         this.renderBusy = false;
         if (!this.sceneReadyNotified) {
           this.sceneReadyNotified = true;
+          this.scheduleDeferredEnvironmentMap();
           this.callbacks.onSceneReady?.();
         }
         if (!this.paused && (this.renderDirty || needsNextFrame)) {
@@ -1310,6 +1326,7 @@ export class WorkspaceEngine {
     this.disposed = true;
     cancelAnimationFrame(this.frameId);
     clearTimeout(this.frameId);
+    clearTimeout(this.pmremTimerId);
     clearInterval(this.calendarTimerId);
     this.unbindEvents();
     this.controls.dispose();
@@ -1346,7 +1363,7 @@ export class WorkspaceEngine {
           materials.add(m);
           for (const key of texKeys) {
             const val = (m as unknown as Record<string, unknown>)[key];
-            if (val instanceof THREE.Texture && val !== this.envRT.texture) {
+            if (val instanceof THREE.Texture && val !== this.envRT?.texture) {
               textures.add(val);
             }
           }
@@ -1359,7 +1376,7 @@ export class WorkspaceEngine {
     geometries.forEach((g) => g.dispose());
     this.scene.environment = null;
     this.scene.clear();
-    this.envRT.dispose();
+    this.envRT?.dispose();
 
     this.renderer.dispose();
     if (this.renderer.domElement.parentNode === this.container) {

@@ -407,7 +407,7 @@ export default function App() {
           applyScrollTarget();
           transitionTimerRef.current = window.setTimeout(() => {
             setSheetState('open');
-          }, 420);
+          }, 320);
         });
       });
     },
@@ -434,7 +434,7 @@ export default function App() {
       transitionTimerRef.current = window.setTimeout(() => {
         setActiveRoute('/');
         setSheetState('closed');
-      }, 420);
+      }, 320);
     },
     [clearTimers],
   );
@@ -549,9 +549,9 @@ export default function App() {
 
   const sheetTransformStyle: React.CSSProperties | undefined =
     sheetState === 'entering-start' || sheetState === 'exiting'
-      ? { transform: 'translate3d(100%, 0, 0)', opacity: 0.98 }
+      ? { transform: 'translate3d(100%, 0, 0)' }
       : sheetState === 'entering'
-        ? { transform: 'translate3d(0, 0, 0)', opacity: 1 }
+        ? { transform: 'translate3d(0, 0, 0)' }
         : undefined;
 
   return (
@@ -586,7 +586,7 @@ export default function App() {
           data-testid="classic-sheet-layer"
           aria-hidden={!isClassicInteractive}
           style={sheetTransformStyle}
-          className={`fixed inset-0 z-30 isolate bg-[#F4F3EF] dark:bg-[#060608] transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`fixed inset-0 z-30 isolate bg-[#F4F3EF] dark:bg-[#060608] transition-transform duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
             sheetAnimating
               ? 'will-change-transform border-l border-[#DCDAD1] dark:border-[#1E1E24]'
               : ''

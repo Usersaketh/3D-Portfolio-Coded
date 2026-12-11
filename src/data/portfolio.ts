@@ -25,6 +25,7 @@ export interface ProjectItem {
   tech: string[];
   github: string;
   demo: string;
+  visibility: 'public' | 'private';
 }
 
 export interface AchievementNote {
@@ -34,6 +35,7 @@ export interface AchievementNote {
   year: string;
   category: 'Hackathon' | 'Security & Research' | 'Certification' | 'Publication' | 'Product';
   description: string;
+  url?: string;
   noteColor: string;
   inkColor: string;
   tiltDeg: number;
@@ -102,15 +104,8 @@ export interface WallPosterItem {
   subtitle: string;
   quote: string;
   tag: string;
-  imageUrl?: string;
+  imageUrl: string;
   orientation: 'portrait' | 'landscape';
-  palette: {
-    bg: string;
-    accent: string;
-    ink: string;
-    muted: string;
-  };
-  defaultLikes: number;
 }
 
 export interface ShelfBookItem {
@@ -131,6 +126,342 @@ export interface ShelfBookItem {
   badgeKind: 'eye' | 'orbit' | 'comic' | 'grid' | 'leaf' | 'bolt' | 'waves' | 'prism';
   spineStyle: 'classic' | 'band' | 'boxed' | 'bordered';
 }
+
+const PROJECTS: ProjectItem[] = [
+  {
+    id: 'grit-interview-hub',
+    name: 'GRIT Interview Hub',
+    shortSubtitle: 'Full-Stack · Interview Management',
+    tagline: 'End-to-End Technical Interview Scheduling & Evaluation Platform',
+    duration: '2026',
+    category: 'Full-Stack',
+    accent: '#2563EB',
+    thumbnail: '/assets/thumbnails/GRIT.png',
+    description:
+      'A role-based interview management platform built to streamline the GRIT Track Badge certification process, connecting eligible students, interviewers, and operations teams through structured scheduling, evaluation, and certification workflows.',
+    problem:
+      'Managing large-scale campus interview programs involves coordinating student eligibility, interviewer availability, booking conflicts, evaluation outcomes, retakes, and certification status across multiple teams. Fragmented workflows make it difficult to maintain consistency, visibility, and operational control.',
+    features: [
+      'Role-based access control for Students, Interviewers, Operations, and Admins',
+      'Eligibility-driven interview booking with interviewer availability management',
+      'Conflict-aware scheduling and idempotent booking workflows',
+      'Structured interview evaluations with Pass, Fail, and Retake outcomes',
+      'Malpractice reporting and controlled evaluation workflows',
+      'Automated certification state transitions with approval workflows',
+      'Operations dashboard for monitoring eligible, booked, and unbooked students',
+      'Secure authentication and database-level access control using Supabase RLS',
+    ],
+    highlights: [
+      'Designed a modular full-stack architecture separating frontend features, backend services, and validation logic.',
+      'Implemented Supabase Auth, PostgreSQL, and Row Level Security for role-aware authentication and data protection.',
+      'Built transactional booking and evaluation workflows with database-backed safeguards and idempotency.',
+      'Implemented certification lifecycle management with approval-based badge awarding and an event-driven outbox workflow.',
+      'Added automated validation and testing using Zod and Vitest, covering booking, evaluation, eligibility, and security workflows.',
+    ],
+    tech: [
+      'Next.js 15',
+      'React',
+      'TypeScript',
+      'Tailwind CSS',
+      'Supabase',
+      'PostgreSQL',
+      'Zod',
+      'Vitest',
+      'Vercel',
+    ],
+    github: 'https://github.com/Usersaketh/grit-interview-hub',
+    demo: 'https://gritinterviewhub.vercel.app',
+    visibility: 'public',
+  },
+  {
+    id: 'resumegpt',
+    name: 'ResumeGPT',
+    shortSubtitle: 'AI Resume + ATS',
+    tagline: 'AI Resume Builder & ATS Optimizer',
+    duration: 'Jun 2026 - Present',
+    category: 'AI & Agents',
+    accent: '#D97706',
+    thumbnail: '/assets/thumbnails/resume_enhancer.jpg',
+    description:
+      "An AI-powered resume platform that generates professional resumes, analyzes existing PDFs, and provides ATS-focused recommendations using Google's Gemini AI.",
+    problem:
+      'Many job seekers struggle to create ATS-friendly resumes that effectively showcase their skills and pass automated screening systems.',
+    features: [
+      'AI-powered resume analysis and ATS scoring',
+      'Multiple professional resume templates',
+      'Live preview with auto-save functionality',
+      'AI-assisted content generation and resume enhancement',
+    ],
+    highlights: [
+      'Integrated Gemini AI for resume analysis and content generation.',
+      'Built a multi-template resume builder using Next.js and TypeScript.',
+      'Implemented PDF upload, parsing, and ATS optimization.',
+      'Designed responsive UI with real-time preview and local persistence.',
+    ],
+    tech: ['Next.js', 'TypeScript', 'Tailwind CSS', 'Gemini AI', 'Zustand', 'React PDF'],
+    github: 'https://github.com/Usersaketh/ResumeGPT-ResumeEnhancer',
+    demo: 'https://ai-resume-gpt.vercel.app/',
+    visibility: 'public',
+  },
+  {
+    id: 'worknix',
+    name: 'Worknix',
+    shortSubtitle: 'Career Portal',
+    tagline: 'Job Listings & Career Portal',
+    duration: 'May 2026 - Present',
+    category: 'Full-Stack',
+    accent: '#059669',
+    thumbnail: '/assets/thumbnails/Worknix.jpg',
+    description:
+      'An enhanced fork of Worknix featuring improved job discovery, filtering, and administrative workflows for private and government job listings.',
+    problem:
+      'Job seekers often need to browse multiple platforms to discover relevant opportunities, while administrators require efficient tools to manage listings.',
+    features: [
+      'Advanced filters for private and government jobs',
+      'Featured job listings with responsive UI',
+      'Admin dashboard for managing job postings',
+      'Supabase-powered data management',
+    ],
+    highlights: [
+      'Contributed new features and bug fixes to the Worknix codebase.',
+      'Enhanced job search experience with advanced filtering.',
+      'Developed admin interfaces for manual job management.',
+      'Built responsive React components using TypeScript.',
+    ],
+    tech: ['React', 'TypeScript', 'Supabase', 'Tailwind CSS'],
+    github: 'https://github.com/Usersaketh/worknix',
+    demo: '',
+    visibility: 'public',
+  },
+  {
+    id: 'mas',
+    name: 'MAS',
+    shortSubtitle: 'Multi-Agent AI',
+    tagline: 'Multi-Agent Customer Query System',
+    duration: 'Dec 2025 - Jan 2026',
+    category: 'AI & Agents',
+    accent: '#7C3AED',
+    thumbnail: '/assets/thumbnails/multiagentsystem.jpeg',
+    description:
+      'An orchestrated multi-agent platform that routes customer queries through specialized AI agents, with semantic retrieval and a real-time operations dashboard.',
+    problem:
+      'Customer support teams struggle to route complex queries to the right knowledge base quickly, leading to slow resolution and fragmented workflows.',
+    features: [
+      'Multi-agent orchestration with LangGraph',
+      'Semantic retrieval powered by FAISS',
+      'Real-time agent workflow visualization',
+      'React dashboard for monitoring pipelines',
+    ],
+    highlights: [
+      'Built a multi-agent system using FastAPI and LangGraph.',
+      'Implemented semantic retrieval using FAISS.',
+      'Developed a React + TypeScript dashboard.',
+      'Visualized agent workflows and retrieval pipelines in real time.',
+    ],
+    tech: ['Python', 'FastAPI', 'LangGraph', 'FAISS', 'React', 'TypeScript'],
+    github: 'https://github.com/Usersaketh/Multi-Agent-Customer-Support-System',
+    demo: '',
+    visibility: 'public',
+  },
+  {
+    id: 'friday',
+    name: 'F.R.I.D.A.Y',
+    shortSubtitle: 'Agentic Assistant',
+    tagline: 'Autonomous Agentic AI Assistant',
+    duration: 'Jul 2026 - Present',
+    category: 'AI & Agents',
+    accent: '#0284C7',
+    thumbnail: '/assets/thumbnails/Friday.jpg',
+    description:
+      'A modular agentic AI assistant featuring a Planner -> Executor -> Feedback architecture capable of reasoning, searching, code execution, image generation, and voice interaction.',
+    problem:
+      'Traditional AI assistants rely on single-step reasoning and limited tool usage, making complex multi-step task automation inefficient.',
+    features: [
+      'Planner-Executor architecture with self-feedback loop',
+      'Parallel tool execution using asyncio',
+      'Vector memory with semantic retrieval',
+      'Voice interaction, code sandbox, and image generation',
+    ],
+    highlights: [
+      'Built an autonomous multi-agent workflow integrating Groq, Gemini, and Cohere.',
+      'Implemented secure Python code execution with sandboxing.',
+      'Developed semantic memory using FAISS/Chroma embeddings.',
+      'Integrated search, image generation, and voice pipelines into a unified assistant.',
+    ],
+    tech: ['Python', 'Groq', 'Gemini', 'Cohere', 'FAISS', 'ChromaDB', 'AsyncIO'],
+    github: 'https://github.com/Usersaketh/Multi-Agent-Customer-Support-System',
+    demo: '',
+    visibility: 'private',
+  },
+  {
+    id: 'stockpulse',
+    name: 'StockPulse',
+    shortSubtitle: 'Market ETL + UI',
+    tagline: 'Enterprise Stock Market ETL Platform',
+    duration: 'Jul 2026 - Present',
+    category: 'Data & Systems',
+    accent: '#0D9488',
+    thumbnail: '/assets/thumbnails/Stockpulse.avif',
+    description:
+      'An end-to-end ETL platform that collects, processes, stores, and visualizes Indian stock market data with scalable pipelines and real-time analytics.',
+    problem:
+      'Stock market data is fragmented across multiple sources, making large-scale analysis and visualization difficult for investors and analysts.',
+    features: [
+      'Scalable ETL pipeline for NSE/BSE market data',
+      'Interactive Streamlit dashboard with sector filtering',
+      'Technical indicators including SMA, momentum, and volatility',
+      'Real-time PostgreSQL data storage using Supabase',
+    ],
+    highlights: [
+      'Processed stock data for 63+ companies across 10 industry sectors.',
+      'Built a modular ETL pipeline using Python and SQLAlchemy.',
+      'Developed an interactive Streamlit analytics dashboard.',
+      'Integrated Supabase PostgreSQL for persistent financial data storage.',
+    ],
+    tech: [
+      'Python',
+      'Pandas',
+      'SQLAlchemy',
+      'PostgreSQL',
+      'Supabase',
+      'Streamlit',
+      'Altair',
+      'yfinance',
+    ],
+    github: 'https://github.com/Usersaketh/Stockpulse',
+    demo: 'https://stockpulse-visualizer.streamlit.app/',
+    visibility: 'public',
+  },
+  {
+    id: 'odyssey',
+    name: 'Odyssey',
+    shortSubtitle: 'Travel Journal',
+    tagline: 'Full-Stack Travel Journal Platform',
+    duration: 'Mar 2025 - Jul 2025',
+    category: 'Full-Stack',
+    accent: '#E11D48',
+    thumbnail: '/assets/thumbnails/odyssey.jpg',
+    description:
+      'A secure travel journaling platform where users capture trips, photos, and memories with a performant full-stack architecture.',
+    problem:
+      'Travelers need a reliable way to document journeys with fast search, secure authentication, and responsive access across devices.',
+    features: [
+      'JWT-secured REST APIs',
+      'Optimized MySQL with indexing and pagination',
+      'Responsive React frontend',
+      'Dockerized deployment workflow',
+    ],
+    highlights: [
+      'Developed secure REST APIs using Java 17 and Spring Boot.',
+      'Implemented JWT authentication.',
+      'Optimized MySQL queries with indexing and pagination.',
+      'Built responsive React frontend components.',
+    ],
+    tech: ['Java', 'Spring Boot', 'MySQL', 'React', 'Docker'],
+    github: 'https://github.com/Usersaketh/odyssey',
+    demo: '',
+    visibility: 'public',
+  },
+  {
+    id: 'fake-news-detection',
+    name: 'Fake News Detection',
+    shortSubtitle: 'Hybrid AI Verifier',
+    tagline: 'AI Hybrid Verification System',
+    duration: 'Sep 2025 - Feb 2026',
+    category: 'AI & Agents',
+    accent: '#4F46E5',
+    thumbnail: '/assets/thumbnails/fakenewsdetection.jpg',
+    description:
+      'A hybrid verification system that combines fine-tuned language models with evidence retrieval to assess news credibility.',
+    problem:
+      'Misinformation spreads faster than manual fact-checking can keep up — automated, evidence-backed verification is essential.',
+    features: [
+      'DeBERTa-v3 fine-tuning at 88.87% accuracy',
+      'Hybrid pipeline with evidence retrieval',
+      'Flask-based inference deployment',
+      'Confidence scoring for claims',
+    ],
+    highlights: [
+      'Fine-tuned DeBERTa-v3 achieving 88.87% accuracy.',
+      'Built hybrid verification pipeline with evidence retrieval.',
+      'Deployed the inference system using Flask.',
+    ],
+    tech: ['Python', 'PyTorch', 'Transformers', 'Flask'],
+    github: 'https://github.com/Usersaketh/fake-news-detector',
+    demo: '',
+    visibility: 'public',
+  },
+];
+
+const ACHIEVEMENTS: AchievementNote[] = [
+  {
+    id: 'stackathon-2025',
+    title: 'STACKATHON 2025',
+    subtitle: '1st Place · Hackathon',
+    year: '2025',
+    category: 'Hackathon',
+    description:
+      '1st Prize — Intra-college Hackathon, building and shipping a winning full-stack solution under tight deadlines.',
+    noteColor: '#FEF3C7',
+    inkColor: '#78350F',
+    tiltDeg: -3.2,
+  },
+  {
+    id: 'oneplus-challenge',
+    title: 'OnePlus Recognition',
+    subtitle: 'Student Research & Bug Bounty',
+    year: '2025',
+    category: 'Security & Research',
+    description:
+      'OnePlus Student Research Challenge recognition & Bug Bounty — reported and validated a real security vulnerability.',
+    noteColor: '#DBEAFE',
+    inkColor: '#1E3A8A',
+    tiltDeg: 2.5,
+  },
+  {
+    id: 'oracle-foundations',
+    title: 'Oracle Certified',
+    subtitle: 'Foundations Associate',
+    year: '2025',
+    category: 'Certification',
+    description:
+      'Oracle Foundations Associate certification validating cloud infrastructure, data, and core architectural fundamentals.',
+    noteColor: '#D1FAE5',
+    inkColor: '#064E3B',
+    tiltDeg: -1.8,
+  },
+  {
+    id: 'icrisd-2026',
+    title: 'ICRISD 2026 Paper',
+    subtitle: 'Accepted Research',
+    year: '2026',
+    category: 'Publication',
+    description:
+      'Research paper accepted at ICRISD 2026 on hybrid AI-based fake news detection with evidence retrieval.',
+    noteColor: '#EDE9FE',
+    inkColor: '#4C1D95',
+    tiltDeg: 3.1,
+  },
+  {
+    id: 'nanogram-game',
+    title: 'Nanogram Game',
+    subtitle: '110k+ Plays · 1.5k+ Saves',
+    year: '2026',
+    category: 'Product',
+    description:
+      'Launched an AI-developed puzzle game reaching over 110,000 plays and 1.5k+ player saves.',
+    url: 'https://nanogram.app/game/9ae73a1b-8d13-495f-a5d7-f8fd7ef30daa?via=ALU6SY',
+    noteColor: '#FCE7F3',
+    inkColor: '#831843',
+    tiltDeg: -2.4,
+  },
+];
+
+const nanogramAchievement = ACHIEVEMENTS.find((item) => item.id === 'nanogram-game');
+const stackathonAchievement = ACHIEVEMENTS.find((item) => item.id === 'stackathon-2025');
+const oneplusAchievement = ACHIEVEMENTS.find((item) => item.id === 'oneplus-challenge');
+const icrisdAchievement = ACHIEVEMENTS.find((item) => item.id === 'icrisd-2026');
+const fakeNewsProject = PROJECTS.find((item) => item.id === 'fake-news-detection');
 
 export const PORTFOLIO_DATA = {
   loadingScreen: {
@@ -164,7 +495,7 @@ export const PORTFOLIO_DATA = {
     backToDesk: 'Back to Desk',
     binLabel: 'I usually make no mistakes',
     boardHint: 'Click any sticky note or use the arrows below to browse',
-    posterHint: 'Click any wall poster to inspect closely & like',
+    posterHint: 'Click any wall poster to inspect closely',
     shelfHint: 'Personal Bookshelf · Harry Potter, Solo Leveling, Death Note & More · Live Calendar',
   },
   personal: {
@@ -333,109 +664,67 @@ export const PORTFOLIO_DATA = {
   photoFrame: {
     // Optional: drop a custom photo in /assets/photo-frame.jpg and set imageUrl to '/assets/photo-frame.jpg'
     imageUrl: '/assets/Photoframe/Graduation_Photo_frame.jpeg',
-    title: 'Studio Memory',
-    subtitle: 'Pranay Saketh · KITS Warangal',
+    title: 'GRADUATION 2026',
+    subtitle: 'DUSSA PRANAY SAKETH · KITS Warangal',
     caption: 'Desk keepsake frame',
   } as PhotoFrameConfig,
   
-    wallPosters: [
-      {
-        id: 'spidey-poster',
-        title: 'SPIDERMAN',
-        subtitle: 'The Amazing Spider-Man',
-        quote: 'With great power comes great responsibility.',
-        tag: '01 · MARVEL UNIVERSE',
-        imageUrl: '/assets/images/poster-1.jpg',
-        orientation: 'landscape',
-        palette: {
-          bg: '#000000',
-          accent: '#D9363E',
-          ink: '#173D68',
-          muted: '#6689A8',
-        },
-        defaultLikes: 24,
-      },
-      {
-        id: 'ironman-poster',
-        title: 'IRONMAN',
-        subtitle: 'The Genius Behind the Armor',
-        quote: 'Sometimes you gotta run before you can walk.',
-        tag: '02 · MARVEL UNIVERSE',
-        imageUrl: '/assets/images/poster-2.jpeg',
-        orientation: 'portrait',
-        palette: {
-          bg: '#000000',
-          accent: '#D94B24',
-          ink: '#F4D08A',
-          muted: '#A66A36',
-        },
-        defaultLikes: 19,
-      },
-      {
-        id: 'virat-poster',
-        title: 'VIRAT KOHLI',
-        subtitle: 'Virat Kohli · The Relentless Pursuit',
-        quote: 'A legacy built on discipline, passion and consistency.',
-        tag: '03 · CRICKET LEGENDS',
-        imageUrl: '/assets/images/poster-3.jpg',
-        orientation: 'portrait',
-        palette: {
-          bg: '#000000',
-          accent: '#548B54',
-          ink: '#F0F0E9',
-          muted: '#A2B49A',
-        },
-        defaultLikes: 31,
-      },
-      {
-        id: 'hanuman-poster',
-        title: 'HANUMAN',
-        subtitle: 'Bajrangbali · The Embodiment of Strength',
-        quote: 'Where faith takes flight, no force can hold you back.',
-        tag: '04 · DIVINE HERITAGE',
-        imageUrl: '/assets/images/poster-4.jpeg',
-        orientation: 'landscape',
-        palette: {
-          bg: '#000000',
-          accent: '#A66BB5',
-          ink: '#542F68',
-          muted: '#C18DAF',
-        },
-        defaultLikes: 22,
-      },
-      {
-        id: 'NarutoSasuke-poster',
-        title: 'Naruto vs Sasuke',
-        subtitle: 'Naruto Uzumaki × Sasuke Uchiha',
-        quote: 'Two paths. One bond. A battle that defined a generation.',
-        tag: '05 · ANIME LEGENDS',
-        imageUrl: '/assets/images/poster-5.jpg',
-        orientation: 'landscape',
-        palette: {
-          bg: '#000000',
-          accent: '#4E8EC5',
-          ink: '#F0E9DF',
-          muted: '#A17A72',
-        },
-        defaultLikes: 27,
-      },
-      {
-        id: 'max-poster',
-        title: 'MAX VERSTAPPEN',
-        subtitle: 'Max Verstappen · Red Bull Racing',
-        quote: 'Precision under pressure. Relentless on every lap.',
-        tag: '06 · FORMULA ONE',
-        imageUrl: '/assets/images/poster-6.jpg',
-        orientation: 'portrait',
-        palette: {
-          bg: '#000000',
-          accent: '#D92732',
-          ink: '#F5E9E5',
-          muted: '#9E4B50',
-        },
-        defaultLikes: 35,
-      },
-    ] as WallPosterItem[],
+  wallPosters: [
+    {
+      id: 'spidey-poster',
+      title: 'SPIDERMAN',
+      subtitle: 'The Amazing Spider-Man',
+      quote: 'With great power comes great responsibility.',
+      tag: '01 · MARVEL UNIVERSE',
+      imageUrl: '/assets/images/poster-1.jpg',
+      orientation: 'landscape',
+    },
+    {
+      id: 'ironman-poster',
+      title: 'IRONMAN',
+      subtitle: 'The Genius Behind the Armor',
+      quote: 'Sometimes you gotta run before you can walk.',
+      tag: '02 · MARVEL UNIVERSE',
+      imageUrl: '/assets/images/poster-2.jpeg',
+      orientation: 'portrait',
+    },
+    {
+      id: 'virat-poster',
+      title: 'VIRAT KOHLI',
+      subtitle: 'Virat Kohli · The Relentless Pursuit',
+      quote: 'A legacy built on discipline, passion and consistency.',
+      tag: '03 · CRICKET LEGENDS',
+      imageUrl: '/assets/images/poster-3.jpg',
+      orientation: 'portrait',
+    },
+    {
+      id: 'hanuman-poster',
+      title: 'HANUMAN',
+      subtitle: 'Bajrangbali · The Embodiment of Strength',
+      quote: 'Where faith takes flight, no force can hold you back.',
+      tag: '04 · DIVINE HERITAGE',
+      imageUrl: '/assets/images/poster-4.jpeg',
+      orientation: 'landscape',
+    },
+    {
+      id: 'NarutoSasuke-poster',
+      title: 'Naruto vs Sasuke',
+      subtitle: 'Naruto Uzumaki × Sasuke Uchiha',
+      quote: 'Two paths. One bond. A battle that defined a generation.',
+      tag: '05 · ANIME LEGENDS',
+      imageUrl: '/assets/images/poster-5.jpg',
+      orientation: 'landscape',
+    },
+    {
+      id: 'max-poster',
+      title: 'MAX VERSTAPPEN',
+      subtitle: 'Max Verstappen · Red Bull Racing',
+      quote: 'Precision under pressure. Relentless on every lap.',
+      tag: '06 · FORMULA ONE',
+      imageUrl: '/assets/images/poster-6.jpg',
+      orientation: 'portrait',
+    },
+  ] as WallPosterItem[],
   systemSpecs: {
     brand: 'ASUS',
     workstationName: 'Personal PC',
@@ -458,7 +747,7 @@ export const PORTFOLIO_DATA = {
       highlights: [
         'Live Google Chrome with real web browsing & clean About page',
         'Real codebase File Explorer with PDFs & certifications',
-        'Interactive Windows Command Prompt with 18+ commands',
+        'Interactive Windows Command Prompt with live CLI commands',
       ],
     },
     {
@@ -469,7 +758,7 @@ export const PORTFOLIO_DATA = {
       display: '14.2" Liquid Retina XDR (1272x792 HiDPI)',
       specs: 'M-Series Unified Architecture · Project Architecture Lab',
       highlights: [
-        'Interactive folders for all 8 AI & Full-Stack systems',
+        `Interactive folders for all ${PROJECTS.length} AI & Full-Stack systems`,
         'Wallpapers, Control Center audio & lamp toggles',
         'Live project source links & architecture breakdowns',
       ],
@@ -510,8 +799,7 @@ export const PORTFOLIO_DATA = {
       'Ship with intention. Measure twice, architect once, iterate with purpose.',
     courseworkSummary:
       'Core coursework spanning Data Structures & Algorithms, Object-Oriented Programming, Database Management Systems, Operating Systems, System Design, and Applied Machine Learning.',
-    experienceSummaryNote:
-      'Across independent engineering builds — including GRIT Interview Hub, ResumeGPT, Worknix, MAS, F.R.I.D.A.Y, StockPulse, Odyssey, and Hybrid Fake News Detection — explore full architecture breakdowns on the Laptop.',
+    experienceSummaryNote: `Across independent engineering builds — including ${PROJECTS.map((p) => p.name).join(', ')} — explore full architecture breakdowns on the Laptop.`,
     enjoysBuilding: [
       'Backend systems that scale without drama',
       'AI pipelines that feel invisible until you need them',
@@ -571,12 +859,12 @@ export const PORTFOLIO_DATA = {
   documents: [
     {
       id: 'resume-pdf',
-      title: 'DUSSA_PRANAY_SAKETH_RESUME.pdf',
+      title: 'Dussa_Pranay_Saketh_Resume.pdf',
       label: 'Resume · AI Full Stack Developer',
       kind: 'Resume PDF',
       updated: '2026',
       pages: 1,
-      size: '95 KB',
+      size: '93 KB',
       summary:
         'Complete academic, experience, project, skills, and achievement curriculum vitae.',
     },
@@ -587,7 +875,7 @@ export const PORTFOLIO_DATA = {
       kind: 'Certification',
       updated: '2025',
       pages: 1,
-      size: '96 KB',
+      size: '874 KB',
       summary:
         'Oracle certified credential validating cloud architecture, data management, and infrastructure fundamentals.',
     },
@@ -598,7 +886,7 @@ export const PORTFOLIO_DATA = {
       kind: 'Publication',
       updated: '2026',
       pages: 1,
-      size: '218 KB',
+      size: '344 KB',
       summary:
         'Accepted paper on Hybrid AI Fake News Detection combining DeBERTa-v3 (88.87% accuracy) with evidence retrieval.',
     },
@@ -609,7 +897,7 @@ export const PORTFOLIO_DATA = {
       kind: 'Award',
       updated: '2025',
       pages: 1,
-      size: '78 KB',
+      size: '424 KB',
       summary:
         '1st Prize winner at Intra-college Hackathon for architecting and shipping a complete full-stack solution.',
     },
@@ -640,263 +928,7 @@ export const PORTFOLIO_DATA = {
       tech: ['Node.js', 'Express.js', 'MongoDB', 'REST APIs'],
     },
   ],
-  projects: [
-    {
-      id: 'grit-interview-hub',
-      name: 'GRIT Interview Hub',
-      shortSubtitle: 'Full-Stack · Interview Management',
-      tagline: 'End-to-End Technical Interview Scheduling & Evaluation Platform',
-      duration: '2026',
-      category: 'Full-Stack',
-      accent: '#2563EB',
-      thumbnail: '/assets/thumbnails/GRIT.png',
-      description:
-        'A role-based interview management platform built to streamline the GRIT Track Badge certification process, connecting eligible students, interviewers, and operations teams through structured scheduling, evaluation, and certification workflows.',
-      problem:
-        'Managing large-scale campus interview programs involves coordinating student eligibility, interviewer availability, booking conflicts, evaluation outcomes, retakes, and certification status across multiple teams. Fragmented workflows make it difficult to maintain consistency, visibility, and operational control.',
-      features: [
-        'Role-based access control for Students, Interviewers, Operations, and Admins',
-        'Eligibility-driven interview booking with interviewer availability management',
-        'Conflict-aware scheduling and idempotent booking workflows',
-        'Structured interview evaluations with Pass, Fail, and Retake outcomes',
-        'Malpractice reporting and controlled evaluation workflows',
-        'Automated certification state transitions with approval workflows',
-        'Operations dashboard for monitoring eligible, booked, and unbooked students',
-        'Secure authentication and database-level access control using Supabase RLS',
-      ],
-      highlights: [
-        'Designed a modular full-stack architecture separating frontend features, backend services, and validation logic.',
-        'Implemented Supabase Auth, PostgreSQL, and Row Level Security for role-aware authentication and data protection.',
-        'Built transactional booking and evaluation workflows with database-backed safeguards and idempotency.',
-        'Implemented certification lifecycle management with approval-based badge awarding and an event-driven outbox workflow.',
-        'Added automated validation and testing using Zod and Vitest, covering booking, evaluation, eligibility, and security workflows.',
-      ],
-      tech: [
-        'Next.js 15',
-        'React',
-        'TypeScript',
-        'Tailwind CSS',
-        'Supabase',
-        'PostgreSQL',
-        'Zod',
-        'Vitest',
-        'Vercel',
-      ],
-      github: 'https://github.com/Usersaketh/grit-interview-hub',
-      demo: 'https://gritinterviewhub.vercel.app',
-    },
-    {
-      id: 'resumegpt',
-      name: 'ResumeGPT',
-      shortSubtitle: 'AI Resume + ATS',
-      tagline: 'AI Resume Builder & ATS Optimizer',
-      duration: 'Jun 2026 - Present',
-      category: 'AI & Agents',
-      accent: '#D97706',
-      thumbnail: '/assets/thumbnails/resume_enhancer.jpg',
-      description:
-        "An AI-powered resume platform that generates professional resumes, analyzes existing PDFs, and provides ATS-focused recommendations using Google's Gemini AI.",
-      problem:
-        'Many job seekers struggle to create ATS-friendly resumes that effectively showcase their skills and pass automated screening systems.',
-      features: [
-        'AI-powered resume analysis and ATS scoring',
-        'Multiple professional resume templates',
-        'Live preview with auto-save functionality',
-        'AI-assisted content generation and resume enhancement',
-      ],
-      highlights: [
-        'Integrated Gemini AI for resume analysis and content generation.',
-        'Built a multi-template resume builder using Next.js and TypeScript.',
-        'Implemented PDF upload, parsing, and ATS optimization.',
-        'Designed responsive UI with real-time preview and local persistence.',
-      ],
-      tech: ['Next.js', 'TypeScript', 'Tailwind CSS', 'Gemini AI', 'Zustand', 'React PDF'],
-      github: 'https://github.com/Usersaketh/ResumeGPT-ResumeEnhancer',
-      demo: '',
-    },
-    {
-      id: 'worknix',
-      name: 'Worknix',
-      shortSubtitle: 'Career Portal',
-      tagline: 'Job Listings & Career Portal',
-      duration: 'May 2026 - Present',
-      category: 'Full-Stack',
-      accent: '#059669',
-      thumbnail: '/assets/thumbnails/Worknix.jpg',
-      description:
-        'An enhanced fork of Worknix featuring improved job discovery, filtering, and administrative workflows for private and government job listings.',
-      problem:
-        'Job seekers often need to browse multiple platforms to discover relevant opportunities, while administrators require efficient tools to manage listings.',
-      features: [
-        'Advanced filters for private and government jobs',
-        'Featured job listings with responsive UI',
-        'Admin dashboard for managing job postings',
-        'Supabase-powered data management',
-      ],
-      highlights: [
-        'Contributed new features and bug fixes to the Worknix codebase.',
-        'Enhanced job search experience with advanced filtering.',
-        'Developed admin interfaces for manual job management.',
-        'Built responsive React components using TypeScript.',
-      ],
-      tech: ['React', 'TypeScript', 'Supabase', 'Tailwind CSS'],
-      github: 'https://github.com/Usersaketh/worknix',
-      demo: '',
-    },
-    {
-      id: 'mas',
-      name: 'MAS',
-      shortSubtitle: 'Multi-Agent AI',
-      tagline: 'Multi-Agent Customer Query System',
-      duration: 'Dec 2025 - Jan 2026',
-      category: 'AI & Agents',
-      accent: '#7C3AED',
-      thumbnail: '/assets/thumbnails/multiagentsystem.jpeg',
-      description:
-        'An orchestrated multi-agent platform that routes customer queries through specialized AI agents, with semantic retrieval and a real-time operations dashboard.',
-      problem:
-        'Customer support teams struggle to route complex queries to the right knowledge base quickly, leading to slow resolution and fragmented workflows.',
-      features: [
-        'Multi-agent orchestration with LangGraph',
-        'Semantic retrieval powered by FAISS',
-        'Real-time agent workflow visualization',
-        'React dashboard for monitoring pipelines',
-      ],
-      highlights: [
-        'Built a multi-agent system using FastAPI and LangGraph.',
-        'Implemented semantic retrieval using FAISS.',
-        'Developed a React + TypeScript dashboard.',
-        'Visualized agent workflows and retrieval pipelines in real time.',
-      ],
-      tech: ['Python', 'FastAPI', 'LangGraph', 'FAISS', 'React', 'TypeScript'],
-      github: 'https://github.com/Usersaketh/Multi-Agent-Customer-Support-System',
-      demo: '',
-    },
-    {
-      id: 'friday',
-      name: 'F.R.I.D.A.Y',
-      shortSubtitle: 'Agentic Assistant',
-      tagline: 'Autonomous Agentic AI Assistant',
-      duration: 'Jul 2026 - Present',
-      category: 'AI & Agents',
-      accent: '#0284C7',
-      thumbnail: '/assets/thumbnails/Friday.jpg',
-      description:
-        'A modular agentic AI assistant featuring a Planner -> Executor -> Feedback architecture capable of reasoning, searching, code execution, image generation, and voice interaction.',
-      problem:
-        'Traditional AI assistants rely on single-step reasoning and limited tool usage, making complex multi-step task automation inefficient.',
-      features: [
-        'Planner-Executor architecture with self-feedback loop',
-        'Parallel tool execution using asyncio',
-        'Vector memory with semantic retrieval',
-        'Voice interaction, code sandbox, and image generation',
-      ],
-      highlights: [
-        'Built an autonomous multi-agent workflow integrating Groq, Gemini, and Cohere.',
-        'Implemented secure Python code execution with sandboxing.',
-        'Developed semantic memory using FAISS/Chroma embeddings.',
-        'Integrated search, image generation, and voice pipelines into a unified assistant.',
-      ],
-      tech: ['Python', 'Groq', 'Gemini', 'Cohere', 'FAISS', 'ChromaDB', 'AsyncIO'],
-      github: '',
-      demo: '',
-    },
-    {
-      id: 'stockpulse',
-      name: 'StockPulse',
-      shortSubtitle: 'Market ETL + UI',
-      tagline: 'Enterprise Stock Market ETL Platform',
-      duration: 'Jul 2026 - Present',
-      category: 'Data & Systems',
-      accent: '#0D9488',
-      thumbnail: '/assets/thumbnails/Stockpulse.avif',
-      description:
-        'An end-to-end ETL platform that collects, processes, stores, and visualizes Indian stock market data with scalable pipelines and real-time analytics.',
-      problem:
-        'Stock market data is fragmented across multiple sources, making large-scale analysis and visualization difficult for investors and analysts.',
-      features: [
-        'Scalable ETL pipeline for NSE/BSE market data',
-        'Interactive Streamlit dashboard with sector filtering',
-        'Technical indicators including SMA, momentum, and volatility',
-        'Real-time PostgreSQL data storage using Supabase',
-      ],
-      highlights: [
-        'Processed stock data for 63+ companies across 10 industry sectors.',
-        'Built a modular ETL pipeline using Python and SQLAlchemy.',
-        'Developed an interactive Streamlit analytics dashboard.',
-        'Integrated Supabase PostgreSQL for persistent financial data storage.',
-      ],
-      tech: [
-        'Python',
-        'Pandas',
-        'SQLAlchemy',
-        'PostgreSQL',
-        'Supabase',
-        'Streamlit',
-        'Altair',
-        'yfinance',
-      ],
-      github: 'https://github.com/Usersaketh/Stockpulse',
-      demo: '',
-    },
-    {
-      id: 'odyssey',
-      name: 'Odyssey',
-      shortSubtitle: 'Travel Journal',
-      tagline: 'Full-Stack Travel Journal Platform',
-      duration: 'Mar 2025 - Jul 2025',
-      category: 'Full-Stack',
-      accent: '#E11D48',
-      thumbnail: '/assets/thumbnails/odyssey.jpg',
-      description:
-        'A secure travel journaling platform where users capture trips, photos, and memories with a performant full-stack architecture.',
-      problem:
-        'Travelers need a reliable way to document journeys with fast search, secure authentication, and responsive access across devices.',
-      features: [
-        'JWT-secured REST APIs',
-        'Optimized MySQL with indexing and pagination',
-        'Responsive React frontend',
-        'Dockerized deployment workflow',
-      ],
-      highlights: [
-        'Developed secure REST APIs using Java 17 and Spring Boot.',
-        'Implemented JWT authentication.',
-        'Optimized MySQL queries with indexing and pagination.',
-        'Built responsive React frontend components.',
-      ],
-      tech: ['Java', 'Spring Boot', 'MySQL', 'React', 'Docker'],
-      github: 'https://github.com/Usersaketh/odyssey',
-      demo: '',
-    },
-    {
-      id: 'fake-news-detection',
-      name: 'Fake News Detection',
-      shortSubtitle: 'Hybrid AI Verifier',
-      tagline: 'AI Hybrid Verification System',
-      duration: 'Sep 2025 - Feb 2026',
-      category: 'AI & Agents',
-      accent: '#4F46E5',
-      thumbnail: '/assets/thumbnails/fakenewsdetection.jpg',
-      description:
-        'A hybrid verification system that combines fine-tuned language models with evidence retrieval to assess news credibility.',
-      problem:
-        'Misinformation spreads faster than manual fact-checking can keep up — automated, evidence-backed verification is essential.',
-      features: [
-        'DeBERTa-v3 fine-tuning at 88.87% accuracy',
-        'Hybrid pipeline with evidence retrieval',
-        'Flask-based inference deployment',
-        'Confidence scoring for claims',
-      ],
-      highlights: [
-        'Fine-tuned DeBERTa-v3 achieving 88.87% accuracy.',
-        'Built hybrid verification pipeline with evidence retrieval.',
-        'Deployed the inference system using Flask.',
-      ],
-      tech: ['Python', 'PyTorch', 'Transformers', 'Flask'],
-      github: 'https://github.com/Usersaketh/fake-news-detector',
-      demo: '',
-    },
-  ] as ProjectItem[],
+  projects: PROJECTS,
   skills: [
     {
       id: 'languages',
@@ -947,68 +979,7 @@ export const PORTFOLIO_DATA = {
       items: ['Data Structures & Algos', 'OOP & System Design', 'DBMS & Operating Systems'],
     },
   ] as SkillGroup[],
-  achievements: [
-    {
-      id: 'stackathon-2025',
-      title: 'STACKATHON 2025',
-      subtitle: '1st Place · Hackathon',
-      year: '2025',
-      category: 'Hackathon',
-      description:
-        '1st Prize — Intra-college Hackathon, building and shipping a winning full-stack solution under tight deadlines.',
-      noteColor: '#FEF3C7',
-      inkColor: '#78350F',
-      tiltDeg: -3.2,
-    },
-    {
-      id: 'oneplus-challenge',
-      title: 'OnePlus Recognition',
-      subtitle: 'Student Research & Bug Bounty',
-      year: '2025',
-      category: 'Security & Research',
-      description:
-        'OnePlus Student Research Challenge recognition & Bug Bounty — reported and validated a real security vulnerability.',
-      noteColor: '#DBEAFE',
-      inkColor: '#1E3A8A',
-      tiltDeg: 2.5,
-    },
-    {
-      id: 'oracle-foundations',
-      title: 'Oracle Certified',
-      subtitle: 'Foundations Associate',
-      year: '2025',
-      category: 'Certification',
-      description:
-        'Oracle Foundations Associate certification validating cloud infrastructure, data, and core architectural fundamentals.',
-      noteColor: '#D1FAE5',
-      inkColor: '#064E3B',
-      tiltDeg: -1.8,
-    },
-    {
-      id: 'icrisd-2026',
-      title: 'ICRISD 2026 Paper',
-      subtitle: 'Accepted Research',
-      year: '2026',
-      category: 'Publication',
-      description:
-        'Research paper accepted at ICRISD 2026 on hybrid AI-based fake news detection with evidence retrieval.',
-      noteColor: '#EDE9FE',
-      inkColor: '#4C1D95',
-      tiltDeg: 3.1,
-    },
-    {
-      id: 'nanogram-game',
-      title: 'Nanogram Game',
-      subtitle: '110k+ Plays · 1.5k+ Saves',
-      year: '2026',
-      category: 'Product',
-      description:
-        'Launched an AI-developed puzzle game reaching over 110,000 plays and 1.5k+ player saves.',
-      noteColor: '#FCE7F3',
-      inkColor: '#831843',
-      tiltDeg: -2.4,
-    },
-  ] as AchievementNote[],
+  achievements: ACHIEVEMENTS,
   socials: [
     {
       id: 'email',
@@ -1033,7 +1004,9 @@ export const PORTFOLIO_DATA = {
       name: 'GitHub',
       handle: 'github.com/Usersaketh',
       url: 'https://github.com/Usersaketh',
-      detail: 'Source code for MAS, ResumeGPT, StockPulse, Odyssey, Worknix, and Fake News Detection.',
+      detail: `Public source code for ${PROJECTS.filter((p) => p.visibility === 'public')
+        .map((p) => p.name)
+        .join(', ')}.`,
       actionLabel: 'View Repositories',
       accent: '#18181B',
     },
@@ -1047,15 +1020,17 @@ export const PORTFOLIO_DATA = {
       accent: '#0D9488',
     },
   ] as SocialLink[],
-  
+
   companionMessages: [
     {
       greeting: 'Hey! Welcome to Saketh’s little corner of the internet.',
-      fact: 'The laptop is your gateway to MAS, ResumeGPT, Worknix, and GRIT Interview Hub. Go ahead, explore!',
+      fact: `The laptop is your gateway to ${PROJECTS.slice(0, 4)
+        .map((p) => p.name)
+        .join(', ')}, and all ${PROJECTS.length} systems. Go ahead, explore!`,
     },
     {
       greeting: 'Oh, you found your way around the desk!',
-      fact: 'Saketh’s Nanogram Game crossed 75,000+ plays and 500+ saves. Not bad for a little puzzle game!',
+      fact: `Saketh’s ${nanogramAchievement?.title ?? 'Nanogram Game'} reached ${nanogramAchievement?.subtitle ?? '110k+ Plays · 1.5k+ Saves'}. Not bad for a little puzzle game!`,
     },
     {
       greeting: 'A little mood lighting, perhaps?',
@@ -1063,11 +1038,11 @@ export const PORTFOLIO_DATA = {
     },
     {
       greeting: 'Grogu approves of this engineering setup!',
-      fact: 'Saketh built a Fake News Detection model achieving 88.87% accuracy, with a research paper accepted at ICRISD 2026.',
+      fact: `Saketh built ${fakeNewsProject?.name ?? 'Fake News Detection'} achieving 88.87% accuracy, with a research paper accepted at ${icrisdAchievement?.title ?? 'ICRISD 2026 Paper'}.`,
     },
     {
       greeting: 'Big wins deserve a little wall space!',
-      fact: 'Check the achievement board for STACKATHON 2025 – 1st Place at KITSW and OnePlus Security Researcher recognition.',
+      fact: `Check the achievement board for ${stackathonAchievement?.title ?? 'STACKATHON 2025'} (${stackathonAchievement?.subtitle ?? '1st Place'}) and ${oneplusAchievement?.title ?? 'OnePlus Recognition'}.`,
     },
   ] as CompanionMessage[],
   

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { ArrowUpRight, ChevronDown, FileText } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, ExternalLink, FileText } from 'lucide-react';
 import { PORTFOLIO_DATA } from '../../data/portfolio';
+import { resolveDocumentFileMeta } from '../../data/workspaceFiles';
 import { DOCUMENT_PDF_URLS } from './classicUtils';
 import { useSectionReveal } from './useSectionReveal';
 
@@ -198,8 +199,23 @@ export const ClassicAchievements: React.FC = () => {
               className="rounded-xl border border-[#DBD9D0] dark:border-[#222227] bg-white dark:bg-[#0E0E11] p-5 sm:p-6 flex flex-col justify-between transition-[border-color,transform] duration-200 hover:border-[#0A0A0A]/35 dark:hover:border-zinc-500/70"
             >
               <div>
-                <div className="text-[12px] font-mono-code tabular-nums text-[#646460] dark:text-[#96969F]">
-                  {item.category} · {item.year}
+                <div className="flex items-center justify-between gap-2 text-[12px] font-mono-code tabular-nums text-[#646460] dark:text-[#96969F]">
+                  <span>
+                    {item.category} · {item.year}
+                  </span>
+                  {item.url && (
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Open ${item.title} in new tab`}
+                      title={`Open ${item.title}`}
+                      data-testid={`achievement-external-link-${item.id}`}
+                      className="inline-flex items-center justify-center w-7 h-7 -mr-1.5 -my-1 rounded-md text-[#646460] dark:text-[#96969F] hover:text-[#1D4ED8] dark:hover:text-[#3B82F6] hover:bg-[#F4F3EF] dark:hover:bg-[#1A1A20] transition-colors shrink-0"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                    </a>
+                  )}
                 </div>
                 <h3 className="font-display text-lg font-bold text-[#0A0A0A] dark:text-[#FAFAFA] mt-1.5">
                   {item.title}
@@ -222,13 +238,15 @@ export const ClassicAchievements: React.FC = () => {
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {proofDocs.map((doc) => {
-              const href =
+              const docMeta = resolveDocumentFileMeta(
+                doc,
                 DOCUMENT_PDF_URLS[doc.id] ||
-                PORTFOLIO_DATA.workspaceMeta.resumePdfPath;
+                  PORTFOLIO_DATA.workspaceMeta.resumePdfPath,
+              );
               return (
                 <a
                   key={doc.id}
-                  href={href}
+                  href={docMeta.url}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="group rounded-xl border border-[#DBD9D0] dark:border-[#222227] bg-white dark:bg-[#0E0E11] hover:border-[#0A0A0A] dark:hover:border-zinc-500 active:scale-[0.99] p-4 sm:p-5 transition-[border-color,transform] duration-150 flex flex-col justify-between min-h-[118px]"
@@ -248,7 +266,7 @@ export const ClassicAchievements: React.FC = () => {
                     </div>
                   </div>
                   <div className="mt-3 inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#1D4ED8] dark:text-[#3B82F6]">
-                    <span>Open PDF ({doc.size})</span>
+                    <span>Open PDF ({docMeta.size})</span>
                     <ArrowUpRight
                       className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                       aria-hidden="true"

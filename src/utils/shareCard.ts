@@ -96,7 +96,7 @@ export function renderPortfolioShareCard(
     {
       label: 'Selected Systems',
       title: `${projects.length} Full-Stack & AI Builds`,
-      sub: 'GRIT Interview Hub · ResumeGPT · Worknix · MAS',
+      sub: projects.slice(0, 4).map((p) => p.name).join(' · '),
     },
     {
       label: 'Verified Milestones',
@@ -191,52 +191,4 @@ export async function sharePortfolioWithCard(
     await navigator.clipboard.writeText(shareUrl);
   }
   return 'copied';
-}
-
-export function downloadVerifiedResumeHtml(): void {
-  const { personal, education, experience, projects, skills, achievements } =
-    PORTFOLIO_DATA;
-
-  const html = `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8" />
-<title>${personal.name} — Resume</title>
-<style>
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #111827; max-width: 820px; margin: 40px auto; padding: 0 24px; line-height: 1.5; }
-  h1 { margin: 0; font-size: 28px; }
-  .meta { color: #4b5563; font-size: 13px; margin: 6px 0 18px; }
-  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid #d1d5db; padding-bottom: 4px; margin-top: 22px; }
-  .row { display: flex; justify-content: space-between; gap: 16px; }
-  ul { margin: 6px 0 12px 18px; padding: 0; }
-  li { font-size: 13.5px; margin-bottom: 3px; }
-  p { font-size: 13.5px; margin: 6px 0; }
-</style>
-</head>
-<body>
-  <h1>${personal.name}</h1>
-  <div class="meta">${personal.title} · ${personal.location} · ${personal.email} · ${personal.phone}<br/>${personal.website} · ${personal.linkedin} · ${personal.github}</div>
-  <p>${personal.summary}</p>
-  <h2>Education</h2>
-  ${education.map((e) => `<div class="row"><strong>${e.degree} — ${e.specialization}</strong><span>${e.duration}</span></div><div>${e.institution} · CGPA: ${e.cgpa}</div>`).join('')}
-  <h2>Experience</h2>
-  ${experience.map((ex) => `<div class="row"><strong>${ex.company} — ${ex.role}</strong><span>${ex.duration}</span></div><p>${ex.description}</p><ul>${ex.highlights.map((h) => `<li>${h}</li>`).join('')}</ul>`).join('')}
-  <h2>Selected Projects</h2>
-  ${projects.map((p) => `<div class="row"><strong>${p.name} — ${p.tagline}</strong><span>${p.duration}</span></div><p>${p.description} (${p.tech.join(', ')})</p>`).join('')}
-  <h2>Technical Skills</h2>
-  <ul>${skills.map((s) => `<li><strong>${s.title}:</strong> ${s.items.join(', ')}</li>`).join('')}</ul>
-  <h2>Achievements &amp; Certifications</h2>
-  <ul>${achievements.map((a) => `<li><strong>${a.title} (${a.year}):</strong> ${a.description}</li>`).join('')}</ul>
-</body>
-</html>`;
-
-  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = PORTFOLIO_DATA.workspaceMeta.resumeFileName;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
 }

@@ -40,6 +40,7 @@ import {
   flattenDiskFiles,
   formatBytes,
   getDiskRootTree,
+  MONITOR_TERMINAL_COMMANDS,
   searchAllWorkspaceData,
   type SearchResultItem,
   type WorkspaceDiskEntry,
@@ -109,7 +110,7 @@ export const MonitorScreen: React.FC<MonitorScreenProps> = React.memo(({
   onSelectSection,
   onFocusWorkspace,
 }) => {
-  const { personal, about, education, experience, achievements, projects, skills, workspaceMeta } =
+  const { personal, about, education, experience, achievements, projects, skills, systemSpecs, workspaceMeta } =
     PORTFOLIO_DATA;
   const diskTree = useMemo(() => getDiskRootTree(), []);
   const allDiskFiles = useMemo(() => flattenDiskFiles(diskTree), [diskTree]);
@@ -159,12 +160,12 @@ export const MonitorScreen: React.FC<MonitorScreenProps> = React.memo(({
     {
       id: 'init-1',
       type: 'accent',
-      text: `Microsoft Windows [Version 10.0.22631] — ${personal.shortName} Studio PC`,
+      text: `${systemSpecs.os} — ${personal.shortName} Studio PC`,
     },
     {
       id: 'init-2',
       type: 'output',
-      text: 'Type "help" to list 16+ working commands (dir, cd, cat, projects, skills, open, search...).',
+      text: `Type "help" to list ${MONITOR_TERMINAL_COMMANDS.length} working commands (dir, cd, cat, projects, skills, open, search...).`,
     },
   ]);
   const cmdScrollRef = useRef<HTMLDivElement | null>(null);
@@ -426,7 +427,7 @@ export const MonitorScreen: React.FC<MonitorScreenProps> = React.memo(({
           children: projects.map((p) => ({
             name: `${p.name}.link`,
             path: `Projects/${p.id}`,
-            url: p.github || personal.website,
+            url: p.visibility === 'public' && p.github ? p.github : '',
             type: 'file' as const,
             ext: 'link',
             sizeBytes: 2048,
@@ -437,7 +438,7 @@ export const MonitorScreen: React.FC<MonitorScreenProps> = React.memo(({
       list = projects.map((p) => ({
         name: `${p.name}.url`,
         path: `Projects/${p.id}`,
-        url: p.github || personal.website,
+        url: p.visibility === 'public' && p.github ? p.github : '',
         type: 'file',
         ext: 'url',
         sizeBytes: 1024,
@@ -450,7 +451,7 @@ export const MonitorScreen: React.FC<MonitorScreenProps> = React.memo(({
     const q = explorerFilter.trim().toLowerCase();
     if (!q) return list;
     return list.filter((item) => item.name.toLowerCase().includes(q));
-  }, [diskTree, explorerPath, explorerFilter, viewingRecycleBin, projects, personal.website]);
+  }, [diskTree, explorerPath, explorerFilter, viewingRecycleBin, projects]);
 
   // Windows Search results
   const searchResults = useMemo(
@@ -541,25 +542,10 @@ export const MonitorScreen: React.FC<MonitorScreenProps> = React.memo(({
     switch (cmd) {
       case 'help':
       case '?':
-        push('Available commands (18):', 'accent');
-        push('  help              Show this command reference');
-        push('  dir / ls          List files & folders in current directory');
-        push('  cd <folder|..|\\>  Change current directory');
-        push('  pwd               Print working directory path');
-        push('  cat / type <file> Display file contents or PDF metadata');
-        push('  whoami            Show active developer identity');
-        push('  about             Show bio, education & engineering focus');
-        push('  projects          List all 8 portfolio projects');
-        push('  skills            Display categorized technical stack');
-        push('  awards            List achievements, research & certifications');
-        push('  contact           Show email, phone, GitHub & LinkedIn');
-        push('  search <query>    Search all portfolio data & PDFs');
-        push('  open <target>     Launch chrome, explorer, or a URL');
-        push('  date / time       Display current IST date & time');
-        push('  systeminfo / ver  Show Windows Studio PC hardware specs');
-        push('  echo <text>       Print text to terminal');
-        push('  cls / clear       Clear terminal buffer');
-        push('  exit              Close Command Prompt');
+        push(`Available commands (${MONITOR_TERMINAL_COMMANDS.length}):`, 'accent');
+        MONITOR_TERMINAL_COMMANDS.forEach((entry) => {
+          push(`  ${entry.cmd.padEnd(18)} ${entry.desc}`);
+        });
         break;
 
       case 'cls':
@@ -645,7 +631,7 @@ export const MonitorScreen: React.FC<MonitorScreenProps> = React.memo(({
           skills.forEach((sg) => push(`${sg.title}: ${sg.items.join(', ')}`));
         } else if (match && match.type === 'file') {
           push(`File: ${match.name} (${formatBytes(match.sizeBytes)})`, 'accent');
-          push(`Path: ${match.path} | URL: ${match.url || 'local'}`);
+          push(`Path: ${match.path} | Repo: ${match.url || 'Private Repository'}`);
           if (match.ext === 'pdf') {
             push('Tip: Run "open explorer" or click in File Explorer to preview/download this PDF.');
           } else if (cmdPath[0] === 'Projects') {
@@ -744,11 +730,11 @@ export const MonitorScreen: React.FC<MonitorScreenProps> = React.memo(({
 
       case 'ver':
       case 'systeminfo':
-        push('OS:          Windows 11 Studio Edition (Portfolio Build 22631)', 'accent');
+        push(`OS:          ${systemSpecs.os}`, 'accent');
         push(`Owner:       ${personal.name}`);
-        push('Chassis:     Dual-Chamber Smoked Glass Tower · 360mm AIO');
-        push('Display:     Curved Ultrawide Studio Monitor (900x410 CSS3D)');
-        push(`Files:       ${allDiskFiles.length} indexed workspace files in public/`);
+        push(`Chassis:     ${systemSpecs.chassis} · ${systemSpecs.cooling}`);
+        push(`Compute:     ${systemSpecs.processor} · ${systemSpecs.graphics} · ${systemSpecs.memory}`);
+        push(`Storage:     ${systemSpecs.storage} (${allDiskFiles.length} indexed workspace files)`);
         break;
 
       case 'echo':
@@ -1964,7 +1950,7 @@ export const MonitorScreen: React.FC<MonitorScreenProps> = React.memo(({
                                 const pid = entry.path.split('/').pop();
                                 if (pid && onFocusWorkspace) {
                                   onFocusWorkspace('laptop', pid);
-                                } else {
+                                } else if (entry.url) {
                                   navigateChrome(entry.url);
                                 }
                               } else {

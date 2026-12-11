@@ -26,3 +26,10 @@ export interface InteractiveRegistration {
   hoverZCm?: number;
   getFocusInfo?: () => ObjectBoundsInfo;
 }
+
+export interface ScreenProjectionPoint {
+  x: number;
+  y: number;
+  visible: boolean;
+}
+

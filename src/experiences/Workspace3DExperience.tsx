@@ -34,7 +34,6 @@ import {
   setShareModalOpen,
   setTabletResumePage,
   toggleAudioPlayback,
-  togglePosterLike,
   triggerCactusNote,
   triggerCompanionGreeting,
   type FocusTarget,
@@ -82,10 +81,6 @@ export default function Workspace3DExperience({
     ...createInitialWorkspaceState(),
     isLampOn: theme === 'light',
   }));
-  const initialPosterLikesRef = useRef({
-    likes: state.posterLikes,
-    liked: state.likedPosterIds,
-  });
   const [hover, setHover] = useState<HoverPayload | null>(null);
   const [companionPos, setCompanionPos] = useState<CompanionScreenPos>({
     x: 0,
@@ -93,11 +88,6 @@ export default function Workspace3DExperience({
     visible: false,
   });
   const [cactusPos, setCactusPos] = useState<CompanionScreenPos>({
-    x: 0,
-    y: 0,
-    visible: false,
-  });
-  const [binPos, setBinPos] = useState<CompanionScreenPos>({
     x: 0,
     y: 0,
     visible: false,
@@ -229,7 +219,7 @@ export default function Workspace3DExperience({
             prev.focusedTarget === 'poster' &&
             prev.selectedPosterId === targetId
           ) {
-            return togglePosterLike(prev, targetId);
+            return prev;
           }
           return focusWorkspaceTarget(prev, 'poster', { posterId: targetId });
         });
@@ -263,7 +253,9 @@ export default function Workspace3DExperience({
         onHoverChange: (payload) => setHover(payload),
         onCompanionScreenPos: (pos) => setCompanionPos(pos),
         onCactusScreenPos: (pos) => setCactusPos(pos),
-        onBinScreenPos: (pos) => setBinPos(pos),
+        onDevicesReady: () => {
+          setScreensReady(true);
+        },
         onSceneReady: () => {
           sceneReadyFiredRef.current = true;
           if (!isVisualActiveRef.current) {
@@ -275,11 +267,9 @@ export default function Workspace3DExperience({
       {
         skipIntro: initialSkipBootRef.current,
         initialTheme: initialThemeRef.current,
-        initialPosterLikes: initialPosterLikesRef.current,
       },
     );
     engineRef.current = engine;
-    setScreensReady(true);
 
     return () => {
       engine.dispose();
@@ -325,16 +315,6 @@ export default function Workspace3DExperience({
       state.selectedPosterId,
     );
   }, [isActive, state.focusedTarget, state.selectedNoteId, state.selectedPosterId]);
-
-  useEffect(() => {
-    const engine = engineRef.current;
-    if (!engine) return;
-    PORTFOLIO_DATA.wallPosters.forEach((poster) => {
-      const likes = state.posterLikes[poster.id] ?? poster.defaultLikes;
-      const liked = Boolean(state.likedPosterIds[poster.id]);
-      engine.updatePosterVisual(poster.id, likes, liked);
-    });
-  }, [state.posterLikes, state.likedPosterIds]);
 
   useEffect(() => {
     if (state.cameraResetNonce > 0 && isActive) {
@@ -453,10 +433,6 @@ export default function Workspace3DExperience({
     setState((prev) => cycleWallPoster(prev, direction));
   }, []);
 
-  const handleTogglePosterLike = useCallback((posterId: string) => {
-    setState((prev) => togglePosterLike(prev, posterId));
-  }, []);
-
   const handleDismissCompanion = useCallback(() => {
     setState((prev) => ({ ...prev, companionVisible: false }));
   }, []);
@@ -479,11 +455,6 @@ export default function Workspace3DExperience({
 
   const handleCycleProject = useCallback((dir: 1 | -1) => {
     setState((prev) => cycleLaptopProject(prev, dir));
-  }, []);
-
-  const handleTriggerCompanion = useCallback(() => {
-    setState((prev) => triggerCompanionGreeting(prev));
-    engineRef.current?.triggerCompanionWave();
   }, []);
 
   const handleOpenTabletDoc = useCallback((docId: string | null) => {
@@ -555,7 +526,6 @@ export default function Workspace3DExperience({
             onReturnDesktop={handleReturnDesktop}
             onCycleProject={handleCycleProject}
             onFocusWorkspace={handleFocusTarget}
-            onTriggerCompanion={handleTriggerCompanion}
             onToggleLamp={handleToggleLamp}
             onToggleAudio={handleToggleAudio}
             onChangeAudioVolume={handleChangeAudioVolume}
@@ -596,7 +566,6 @@ export default function Workspace3DExperience({
         hover={hover}
         companionPos={companionPos}
         cactusPos={cactusPos}
-        binPos={binPos}
         onFocusTarget={handleFocusTarget}
         onExitFocus={handleExitFocus}
         onResetCamera={handleResetCamera}
@@ -609,7 +578,6 @@ export default function Workspace3DExperience({
         onCycleNote={handleCycleNote}
         onSelectPoster={handleSelectPoster}
         onCyclePoster={handleCyclePoster}
-        onTogglePosterLike={handleTogglePosterLike}
         onDismissCompanion={handleDismissCompanion}
         onDismissCactus={handleDismissCactus}
         onSwitchToClassic={onSwitchToClassic}

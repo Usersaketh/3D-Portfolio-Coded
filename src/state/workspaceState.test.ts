@@ -15,7 +15,6 @@ import {
   setPhoneApp,
   cycleBoardNote,
   cycleWallPoster,
-  togglePosterLike,
   toggleDeskLamp,
   toggleAudioPlayback,
   setAudioVolume,
@@ -168,9 +167,15 @@ test('cactus cycles through laid-back personality notes', () => {
   assert.equal(state.cactusIndex, 1);
 });
 
-test('wall poster gallery-first focus, independent poster selection, cycling, likes, and photoFrame focus behave cleanly', () => {
+test('wall poster gallery-first focus, independent poster selection, cycling, and photoFrame focus behave cleanly', () => {
   const posters = PORTFOLIO_DATA.wallPosters;
   assert.equal(posters.length, 6);
+  for (const poster of posters) {
+    assert.ok(
+      /^\/assets\/images\/poster-\d+\.(jpg|jpeg)$/i.test(poster.imageUrl),
+      `Expected updated poster asset for ${poster.id}, got ${poster.imageUrl}`,
+    );
+  }
 
   let state = focusWorkspaceTarget(INITIAL_WORKSPACE_STATE, 'photoFrame');
   assert.equal(state.focusedTarget, 'photoFrame');
@@ -186,17 +191,6 @@ test('wall poster gallery-first focus, independent poster selection, cycling, li
   assert.equal(state.focusedTarget, 'poster');
   assert.equal(state.selectedPosterId, posters[0].id);
 
-  const initialCount = state.posterLikes[posters[0].id];
-  assert.equal(state.likedPosterIds[posters[0].id], false);
-
-  state = togglePosterLike(state, posters[0].id);
-  assert.equal(state.likedPosterIds[posters[0].id], true);
-  assert.equal(state.posterLikes[posters[0].id], initialCount + 1);
-
-  state = togglePosterLike(state, posters[0].id);
-  assert.equal(state.likedPosterIds[posters[0].id], false);
-  assert.equal(state.posterLikes[posters[0].id], initialCount);
-
   state = cycleWallPoster(state, -1);
   assert.equal(state.focusedTarget, 'poster');
   assert.equal(state.selectedPosterId, posters[posters.length - 1].id);
@@ -210,6 +204,27 @@ test('wall poster gallery-first focus, independent poster selection, cycling, li
   state = exitToDeskOverview(state);
   assert.equal(state.focusedTarget, 'overview');
   assert.equal(state.selectedPosterId, null);
+});
+
+test('project visibility and Nanogram external achievement URL follow portfolio constraints', () => {
+  const friday = PORTFOLIO_DATA.projects.find((p) => p.id === 'friday');
+  assert.ok(friday, 'F.R.I.D.A.Y project must exist');
+  assert.equal(friday.visibility, 'private');
+  assert.equal(friday.github, '');
+
+  const publicProjects = PORTFOLIO_DATA.projects.filter((p) => p.id !== 'friday');
+  assert.equal(publicProjects.length, 7);
+  for (const project of publicProjects) {
+    assert.equal(project.visibility, 'public');
+    assert.ok(project.github.startsWith('https://github.com/'), `Expected GitHub URL for ${project.id}`);
+  }
+
+  const nanogram = PORTFOLIO_DATA.achievements.find((a) => a.id === 'nanogram-game');
+  assert.ok(nanogram, 'Nanogram achievement must exist');
+  assert.equal(
+    nanogram.url,
+    'https://nanogram.app/game/9ae73a1b-8d13-495f-a5d7-f8fd7ef30daa?via=ALU6SY',
+  );
 });
 
 test('interactive shelf focus target and curated 7-book library configuration behave cleanly', () => {

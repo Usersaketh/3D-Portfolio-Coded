@@ -1,7 +1,49 @@
 import { WORKSPACE_DISK_FILES, type WorkspaceDiskEntry } from 'virtual:workspace-files';
-import { PORTFOLIO_DATA } from './portfolio';
+import { PORTFOLIO_DATA, type DocumentItem } from './portfolio';
 
 export type { WorkspaceDiskEntry };
+
+export interface TerminalCommandEntry {
+  cmd: string;
+  desc: string;
+}
+
+export const MONITOR_TERMINAL_COMMANDS: TerminalCommandEntry[] = [
+  { cmd: 'help', desc: 'Show this command reference' },
+  { cmd: 'dir / ls', desc: 'List files & folders in current directory' },
+  { cmd: 'cd <folder|..|\\>', desc: 'Change current directory' },
+  { cmd: 'pwd', desc: 'Print working directory path' },
+  { cmd: 'cat / type <file>', desc: 'Display file contents or PDF metadata' },
+  { cmd: 'whoami', desc: 'Show active developer identity' },
+  { cmd: 'about', desc: 'Show bio, education & engineering focus' },
+  { cmd: 'projects', desc: `List all ${PORTFOLIO_DATA.projects.length} portfolio projects` },
+  { cmd: 'skills', desc: 'Display categorized technical stack' },
+  { cmd: 'awards', desc: 'List achievements, research & certifications' },
+  { cmd: 'contact', desc: 'Show email, phone, GitHub & LinkedIn' },
+  { cmd: 'search <query>', desc: 'Search all portfolio data & PDFs' },
+  { cmd: 'open <target>', desc: 'Launch chrome, explorer, or a URL' },
+  { cmd: 'date / time', desc: 'Display current IST date & time' },
+  { cmd: 'systeminfo / ver', desc: 'Show Windows Studio PC hardware specs' },
+  { cmd: 'echo <text>', desc: 'Print text to terminal' },
+  { cmd: 'cls / clear', desc: 'Clear terminal buffer' },
+  { cmd: 'exit', desc: 'Close Command Prompt' },
+];
+
+export function resolveDocumentFileMeta(
+  doc: Pick<DocumentItem, 'id' | 'title' | 'size'>,
+  fallbackUrl: string,
+): { url: string; size: string; sizeBytes?: number } {
+  const diskFiles = flattenDiskFiles();
+  const targetName = doc.title.toLowerCase();
+  const matched =
+    diskFiles.find((f) => f.name.toLowerCase() === targetName) ??
+    diskFiles.find((f) => f.url && f.url.toLowerCase() === fallbackUrl.toLowerCase());
+  return {
+    url: matched?.url ?? fallbackUrl,
+    size: matched?.sizeBytes ? formatBytes(matched.sizeBytes) : doc.size,
+    sizeBytes: matched?.sizeBytes,
+  };
+}
 
 export interface SearchResultItem {
   id: string;
@@ -87,7 +129,7 @@ export function searchAllWorkspaceData(query: string): SearchResultItem[] {
       id: 'app-cmd',
       category: 'Apps',
       title: 'Command Prompt (cmd.exe)',
-      subtitle: 'Windows terminal · 15+ interactive commands',
+      subtitle: `Windows terminal · ${MONITOR_TERMINAL_COMMANDS.length} interactive commands`,
       keywords: 'cmd terminal console shell command prompt cli',
       action: { type: 'app', app: 'cmd' },
     },

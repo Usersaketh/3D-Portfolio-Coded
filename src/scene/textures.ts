@@ -43,8 +43,8 @@ function configureDataTexture(
 }
 
 export function createWalnutTextures(anisotropy: number) {
-  const w = 1024;
-  const h = 512;
+  const w = 768;
+  const h = 384;
   const colorCanvas = document.createElement('canvas');
   colorCanvas.width = w;
   colorCanvas.height = h;
@@ -75,7 +75,7 @@ export function createWalnutTextures(anisotropy: number) {
     ctx.fillRect(0, y0, w, 1.6);
 
     // Natural walnut grain waves & subtle cathedral arcs
-    for (let i = 0; i < 74; i++) {
+    for (let i = 0; i < 42; i++) {
       const fy = y0 + Math.random() * plankH;
       const alpha = 0.06 + Math.random() * 0.09;
       const warmHighlight = Math.random() > 0.48;
@@ -135,14 +135,14 @@ export function createFeltMatTextures(anisotropy: number) {
   bCtx.fillRect(0, 0, w, h);
 
   // Fine woven wool-felt micro-texture across desk mat surface
-  for (let i = 0; i < 4200; i++) {
+  for (let i = 0; i < 280; i++) {
     const x = Math.random() * w;
     const y = Math.random() * h;
     const len = 2 + Math.random() * 3.6;
     const angle = Math.random() * Math.PI;
     ctx.strokeStyle =
       Math.random() > 0.5
-        ? 'rgba(233, 217, 191, 0.035)'
+        ? 'rgba(233, 217, 191, 0.038)'
         : 'rgba(10, 12, 16, 0.16)';
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -174,7 +174,7 @@ export function createFeltMatTextures(anisotropy: number) {
     rot: number,
     phase: number,
   ) => {
-    const steps = 110;
+    const steps = 60;
     for (let rIdx = 1; rIdx <= rings; rIdx++) {
       const baseR = rIdx * stepR;
       const isIndex = rIdx % 3 === 0;
@@ -278,7 +278,7 @@ export function createCorkBoardTextures(anisotropy: number) {
   bCtx.fillStyle = '#808080';
   bCtx.fillRect(0, 0, size, size);
 
-  for (let i = 0; i < 2400; i++) {
+  for (let i = 0; i < 750; i++) {
     const x = Math.random() * size;
     const y = Math.random() * size;
     const r = 1.0 + Math.random() * 2.0;
@@ -323,181 +323,29 @@ export function createContactShadowTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-export function createMonitorScreenTexture(
-  anisotropy: number,
-  isDark: boolean,
-): THREE.CanvasTexture {
-  const w = 1440;
-  const h = 640;
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d')!;
-
-  const bg = isDark ? '#0D1117' : '#F8FAFC';
-  const panel = isDark ? '#161B22' : '#FFFFFF';
-  const border = isDark ? '#262D38' : '#E2E8F0';
-  const textMain = isDark ? '#E6EDF3' : '#0F172A';
-  const textMuted = isDark ? '#8B949E' : '#64748B';
-  const accentBlue = isDark ? '#58A6FF' : '#2563EB';
-  const accentAmber = isDark ? '#F59E0B' : '#D97706';
-  const accentGreen = isDark ? '#3FB950' : '#059669';
-
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, w, h);
-
-  // Top bar
-  ctx.fillStyle = panel;
-  ctx.fillRect(0, 0, w, 46);
-  ctx.strokeStyle = border;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(0, 46);
-  ctx.lineTo(w, 46);
-  ctx.stroke();
-
-  // Window controls
-  ['#EF4444', '#F59E0B', '#10B981'].forEach((col, i) => {
-    ctx.fillStyle = col;
-    ctx.beginPath();
-    ctx.arc(28 + i * 20, 23, 5.5, 0, Math.PI * 2);
-    ctx.fill();
-  });
-
-  ctx.fillStyle = textMuted;
-  ctx.font = '500 16px "JetBrains Mono", monospace';
-  ctx.fillText('workspace / multi-agent-orchestrator.ts', 110, 28);
-
-  // Left sidebar (Explorer)
-  ctx.fillStyle = panel;
-  ctx.fillRect(0, 46, 260, h - 46);
-  ctx.strokeStyle = border;
-  ctx.beginPath();
-  ctx.moveTo(260, 46);
-  ctx.lineTo(260, h);
-  ctx.stroke();
-
-  const files = [
-    'src/agents/planner.ts',
-    'src/agents/executor.ts',
-    'src/retrieval/faissIndex.ts',
-    'src/pipelines/resumeAts.ts',
-    'src/api/fastapiRouter.py',
-    'src/ui/telemetryGraph.tsx',
-  ];
-  ctx.font = '500 15px "JetBrains Mono", monospace';
-  files.forEach((f, idx) => {
-    const y = 94 + idx * 38;
-    if (idx === 0) {
-      ctx.fillStyle = isDark ? 'rgba(88,166,255,0.12)' : 'rgba(37,99,235,0.08)';
-      ctx.fillRect(14, y - 22, 232, 32);
-      ctx.fillStyle = accentBlue;
-    } else {
-      ctx.fillStyle = textMuted;
-    }
-    ctx.fillText(f, 26, y);
-  });
-
-  // Center Code Pane
-  const codeLines = [
-    { num: '01', text: 'import { StateGraph, END } from "@langchain/langgraph";', col: accentBlue },
-    { num: '02', text: 'import { querySemanticIndex } from "../retrieval/faissIndex";', col: accentBlue },
-    { num: '03', text: '', col: textMain },
-    { num: '04', text: 'export async function routeCustomerQuery(query: string) {', col: textMain },
-    { num: '05', text: '  const context = await querySemanticIndex(query, { topK: 5 });', col: textMain },
-    { num: '06', text: '  const plan = await plannerAgent.decompose({ query, context });', col: accentAmber },
-    { num: '07', text: '  const result = await executorPool.runParallel(plan.steps);', col: accentGreen },
-    { num: '08', text: '  return verifyGroundedResponse(result, context.citations);', col: textMain },
-    { num: '09', text: '}', col: textMain },
-    { num: '10', text: '', col: textMain },
-    { num: '11', text: 'const pipeline = new StateGraph({ channels: AgentChannels })', col: textMain },
-    { num: '12', text: '  .addNode("retrieve", semanticRetriever)', col: accentBlue },
-    { num: '13', text: '  .addNode("reason", plannerAgent)', col: accentAmber },
-    { num: '14', text: '  .addNode("synthesize", responseBuilder)', col: accentGreen },
-    { num: '15', text: '  .addEdge("retrieve", "reason");', col: textMuted },
-  ];
-
-  ctx.font = '400 16px "JetBrains Mono", monospace';
-  codeLines.forEach((line, idx) => {
-    const y = 98 + idx * 33;
-    ctx.fillStyle = textMuted;
-    ctx.fillText(line.num, 290, y);
-    ctx.fillStyle = line.col;
-    ctx.fillText(line.text, 336, y);
-  });
-
-  // Right Architecture Diagram Panel
-  ctx.fillStyle = panel;
-  ctx.fillRect(980, 46, w - 980, h - 46);
-  ctx.strokeStyle = border;
-  ctx.beginPath();
-  ctx.moveTo(980, 46);
-  ctx.lineTo(980, h);
-  ctx.stroke();
-
-  ctx.fillStyle = textMain;
-  ctx.font = '600 18px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('Agent Execution Graph', 1016, 94);
-
-  const nodes = [
-    { x: 1120, y: 155, label: 'Query Ingress', color: accentBlue },
-    { x: 1035, y: 295, label: 'FAISS Retrieval', color: accentGreen },
-    { x: 1225, y: 295, label: 'Planner Agent', color: accentAmber },
-    { x: 1120, y: 445, label: 'Grounded Synthesis', color: accentBlue },
-  ];
-
-  // Edges
-  ctx.strokeStyle = border;
-  ctx.lineWidth = 2.5;
-  const drawEdge = (a: typeof nodes[0], b: typeof nodes[0]) => {
-    ctx.beginPath();
-    ctx.moveTo(a.x + 85, a.y + 26);
-    ctx.lineTo(b.x + 85, b.y + 26);
-    ctx.stroke();
-  };
-  drawEdge(nodes[0], nodes[1]);
-  drawEdge(nodes[0], nodes[2]);
-  drawEdge(nodes[1], nodes[3]);
-  drawEdge(nodes[2], nodes[3]);
-
-  nodes.forEach((n) => {
-    ctx.fillStyle = bg;
-    ctx.strokeStyle = n.color;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(n.x, n.y, 170, 52, 10);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = textMain;
-    ctx.font = '600 15px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(n.label, n.x + 18, n.y + 32);
-  });
-
-  return configureColorTexture(canvas, anisotropy, 1, 1);
-}
-
 /**
  * Draws the open physical notebook double-page spread with natural handwritten ink skills.
  */
-export function drawNotebookSpreadCanvas(
+function drawNotebookSpreadCanvas(
   canvas: HTMLCanvasElement,
   highlightPage: 'all' | 'left' | 'right' = 'all',
 ) {
-  const w = canvas.width;
-  const h = canvas.height;
+  const w = 2048;
+  const h = 1440;
   const ctx = canvas.getContext('2d')!;
+  ctx.save();
+  ctx.scale(canvas.width / w, canvas.height / h);
 
   // Warm ivory cotton paper (#E5D3B6) calibrated so handwriting reads crisply under studio lighting
   ctx.fillStyle = '#E5D3B6';
   ctx.fillRect(0, 0, w, h);
 
   // Subtle paper fibers
-  for (let i = 0; i < 4000; i++) {
+  for (let i = 0; i < 240; i++) {
     const x = Math.random() * w;
     const y = Math.random() * h;
     ctx.fillStyle = Math.random() > 0.5 ? 'rgba(140,120,94,0.14)' : 'rgba(255,255,255,0.22)';
-    ctx.fillRect(x, y, 2, 1);
+    ctx.fillRect(x, y, 2, 1.5);
   }
 
   // Center spine shading
@@ -626,12 +474,13 @@ export function drawNotebookSpreadCanvas(
   ctx.fillStyle = '#1E293B';
   ctx.font = '700 34px "Caveat", cursive';
   ctx.fillText(PORTFOLIO_DATA.workspaceMeta.notebookFootnote, w / 2 + 106, h - 42);
+  ctx.restore();
 }
 
 export function createNotebookPagesTexture(anisotropy: number) {
   const canvas = document.createElement('canvas');
-  canvas.width = 2048;
-  canvas.height = 1440;
+  canvas.width = 1024;
+  canvas.height = 720;
   drawNotebookSpreadCanvas(canvas, 'all');
   const tex = configureColorTexture(canvas, anisotropy, 1, 1);
 
@@ -640,7 +489,11 @@ export function createNotebookPagesTexture(anisotropy: number) {
     tex.needsUpdate = true;
   };
 
-  if (typeof document !== 'undefined' && 'fonts' in document) {
+  if (
+    typeof document !== 'undefined' &&
+    'fonts' in document &&
+    document.fonts.status !== 'loaded'
+  ) {
     document.fonts.ready.then(() => {
       refresh('all');
     });
@@ -649,7 +502,7 @@ export function createNotebookPagesTexture(anisotropy: number) {
   return { texture: tex, refresh };
 }
 
-export function drawStickyNoteCanvas(
+function drawStickyNoteCanvas(
   canvas: HTMLCanvasElement,
   note: AchievementNote,
   isSelected: boolean,
@@ -765,7 +618,11 @@ export function createStickyNoteTexture(
     tex.needsUpdate = true;
   };
 
-  if (typeof document !== 'undefined' && 'fonts' in document) {
+  if (
+    typeof document !== 'undefined' &&
+    'fonts' in document &&
+    document.fonts.status !== 'loaded'
+  ) {
     document.fonts.ready.then(() => redraw(false));
   }
 
@@ -829,11 +686,11 @@ export function createWallPlasterTextures(anisotropy: number) {
   bCtx.fillStyle = '#808080';
   bCtx.fillRect(0, 0, size, size);
 
-  for (let i = 0; i < 3600; i++) {
+  for (let i = 0; i < 900; i++) {
     const x = Math.random() * size;
     const y = Math.random() * size;
-    const r = 1 + Math.random() * 2.5;
-    const alpha = 0.014 + Math.random() * 0.02;
+    const r = 1.2 + Math.random() * 2.5;
+    const alpha = 0.015 + Math.random() * 0.02;
     ctx.fillStyle = Math.random() > 0.5 ? `rgba(0,0,0,${alpha})` : `rgba(255,255,255,${alpha})`;
     ctx.fillRect(x, y, r, r);
 
@@ -933,59 +790,6 @@ export function createStudioFloorTextures(anisotropy: number) {
   };
 }
 
-/**
- * Generates veined tropical botanical leaf texture for a realistic indoor studio plant.
- */
-export function createPlantLeafTexture(anisotropy: number): THREE.CanvasTexture {
-  const w = 256;
-  const h = 512;
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext('2d')!;
-
-  const baseGrad = ctx.createLinearGradient(0, 0, 0, h);
-  baseGrad.addColorStop(0, '#276738');
-  baseGrad.addColorStop(0.55, '#347E47');
-  baseGrad.addColorStop(1, '#4C9B5C');
-  ctx.fillStyle = baseGrad;
-  ctx.fillRect(0, 0, w, h);
-
-  // Subtle leaf blade brightness gradient toward edges
-  const edgeGrad = ctx.createLinearGradient(0, 0, w, 0);
-  edgeGrad.addColorStop(0, 'rgba(18, 52, 28, 0.25)');
-  edgeGrad.addColorStop(0.5, 'rgba(130, 200, 120, 0.14)');
-  edgeGrad.addColorStop(1, 'rgba(18, 52, 28, 0.25)');
-  ctx.fillStyle = edgeGrad;
-  ctx.fillRect(0, 0, w, h);
-
-  // Central midrib vein
-  ctx.strokeStyle = 'rgba(186, 224, 152, 0.72)';
-  ctx.lineWidth = 6;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(w / 2, h - 10);
-  ctx.lineTo(w / 2, 22);
-  ctx.stroke();
-
-  // Paired lateral veins
-  ctx.strokeStyle = 'rgba(176, 218, 144, 0.44)';
-  ctx.lineWidth = 2.6;
-  for (let y = 74; y < h - 46; y += 34) {
-    const spread = Math.sin((y / h) * Math.PI) * 102;
-    ctx.beginPath();
-    ctx.moveTo(w / 2, y);
-    ctx.quadraticCurveTo(w / 2 - spread * 0.55, y - 14, w / 2 - spread, y - 34);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(w / 2, y);
-    ctx.quadraticCurveTo(w / 2 + spread * 0.55, y - 14, w / 2 + spread, y - 34);
-    ctx.stroke();
-  }
-
-  return configureColorTexture(c, anisotropy, 1, 1);
-}
 
 /**
  * Generates a crisp stylized "S" monogram overlay for the ceramic coffee mug exterior.
@@ -1023,7 +827,11 @@ export function createMugMonogramTexture(anisotropy: number): THREE.CanvasTextur
 
   draw();
   const tex = configureColorTexture(c, anisotropy, 1, 1);
-  if (typeof document !== 'undefined' && 'fonts' in document) {
+  if (
+    typeof document !== 'undefined' &&
+    'fonts' in document &&
+    document.fonts.status !== 'loaded'
+  ) {
     document.fonts.ready.then(() => {
       draw();
       tex.needsUpdate = true;
@@ -1148,32 +956,6 @@ export function createMeshBinTextures(anisotropy: number) {
   };
 }
 
-/**
- * Generates a subtle ruled-paper texture for discarded notebook scraps inside the recycle bin.
- */
-export function createPaperScrapTexture(anisotropy: number): THREE.CanvasTexture {
-  const size = 256;
-  const c = document.createElement('canvas');
-  c.width = size;
-  c.height = size;
-  const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#F5F0E5';
-  ctx.fillRect(0, 0, size, size);
-  ctx.strokeStyle = 'rgba(59, 130, 246, 0.25)';
-  ctx.lineWidth = 1.5;
-  for (let y = 24; y < size; y += 22) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(size, y);
-    ctx.stroke();
-  }
-  ctx.strokeStyle = 'rgba(220, 38, 38, 0.28)';
-  ctx.beginPath();
-  ctx.moveTo(34, 0);
-  ctx.lineTo(34, size);
-  ctx.stroke();
-  return configureColorTexture(c, anisotropy, 1, 1);
-}
 
 /**
  * Draws crisp 75% mechanical keyboard legends on Warm Ivory (#E9D9BF),
@@ -1430,10 +1212,10 @@ export function createCactusSandTextures(anisotropy: number) {
   bCtx.fillStyle = '#808080';
   bCtx.fillRect(0, 0, size, size);
 
-  for (let i = 0; i < 4200; i++) {
+  for (let i = 0; i < 1100; i++) {
     const x = Math.random() * size;
     const y = Math.random() * size;
-    const r = 0.8 + Math.random() * 2.2;
+    const s = 1.6 + Math.random() * 2.6;
     const roll = Math.random();
     if (roll < 0.35) {
       ctx.fillStyle = '#1E2226';
@@ -1442,15 +1224,11 @@ export function createCactusSandTextures(anisotropy: number) {
     } else {
       ctx.fillStyle = '#8D959D';
     }
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillRect(x, y, s, s);
 
     const bs = Math.round(70 + Math.random() * 140);
     bCtx.fillStyle = `rgb(${bs}, ${bs}, ${bs})`;
-    bCtx.beginPath();
-    bCtx.arc(x, y, r, 0, Math.PI * 2);
-    bCtx.fill();
+    bCtx.fillRect(x, y, s, s);
   }
 
   return {
@@ -1521,34 +1299,6 @@ export function createLampBeamTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/**
- * Generates rich vertical walnut grain texture for studio wood accents.
- */
-export function createWalnutSlatTexture(anisotropy: number): THREE.CanvasTexture {
-  const w = 128;
-  const h = 512;
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext('2d')!;
-
-  ctx.fillStyle = '#6E482C';
-  ctx.fillRect(0, 0, w, h);
-
-  for (let i = 0; i < 42; i++) {
-    const x = Math.random() * w;
-    ctx.strokeStyle =
-      Math.random() > 0.45 ? 'rgba(155, 112, 76, 0.22)' : 'rgba(42, 24, 12, 0.25)';
-    ctx.lineWidth = 1 + Math.random() * 1.6;
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    const drift = (Math.random() - 0.5) * 8;
-    ctx.quadraticCurveTo(x + drift, h * 0.5, x + drift * 0.4, h);
-    ctx.stroke();
-  }
-
-  return configureColorTexture(c, anisotropy, 1, 1);
-}
 
 /**
  * Generates clean 4-line matte-black silkscreened system specs printed directly
@@ -1596,7 +1346,11 @@ export function createCpuFrontBottomSpecsTexture(anisotropy: number): THREE.Canv
 
   draw();
   const tex = configureColorTexture(c, anisotropy, 1, 1);
-  if (typeof document !== 'undefined' && 'fonts' in document) {
+  if (
+    typeof document !== 'undefined' &&
+    'fonts' in document &&
+    document.fonts.status !== 'loaded'
+  ) {
     document.fonts.ready.then(() => {
       draw();
       tex.needsUpdate = true;
@@ -1671,7 +1425,11 @@ export function createCpuBrandPlateTexture(anisotropy: number): THREE.CanvasText
 
   draw();
   const tex = configureColorTexture(c, anisotropy, 1, 1);
-  if (typeof document !== 'undefined' && 'fonts' in document) {
+  if (
+    typeof document !== 'undefined' &&
+    'fonts' in document &&
+    document.fonts.status !== 'loaded'
+  ) {
     document.fonts.ready.then(() => {
       draw();
       tex.needsUpdate = true;
@@ -1681,157 +1439,88 @@ export function createCpuBrandPlateTexture(anisotropy: number): THREE.CanvasText
 }
 
 /**
- * Generates high-detail Iron-Spider / Advanced Suit Spider-Man textures:
- * - crimsonWebMap & crimsonBumpMap: sculpted deep crimson carbon-hex weave with embossed web-lines
- * - blueWeaveMap: rich cobalt-navy tactical suit texture
- * - plinthMap: detailed cracked stone & web circular collector pedestal base
+ * Generates the brushed dark-steel interior bottom plaque engraved with the bin message.
  */
-export function createSpiderManSuitTextures(anisotropy: number) {
+export function createBinFloorMessageTexture(anisotropy: number): THREE.CanvasTexture {
   const size = 512;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d')!;
 
-  // 1. Crimson webbed suit + subtle raised web bump map
-  const redC = document.createElement('canvas');
-  redC.width = size;
-  redC.height = size;
-  const rCtx = redC.getContext('2d')!;
+  const draw = () => {
+    const cx = size / 2;
+    const cy = size / 2;
 
-  const redB = document.createElement('canvas');
-  redB.width = size;
-  redB.height = size;
-  const rbCtx = redB.getContext('2d')!;
+    const grad = ctx.createRadialGradient(cx, cy, 24, cx, cy, size * 0.5);
+    grad.addColorStop(0, '#2C323D');
+    grad.addColorStop(0.76, '#232832');
+    grad.addColorStop(1, '#191D24');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
 
-  const redGrad = rCtx.createLinearGradient(0, 0, 0, size);
-  redGrad.addColorStop(0, '#C91D24');
-  redGrad.addColorStop(0.5, '#AF161E');
-  redGrad.addColorStop(1, '#841016');
-  rCtx.fillStyle = redGrad;
-  rCtx.fillRect(0, 0, size, size);
+    // Subtle concentric stamped inner ring matching dark steel bin interior
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.18)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 206, 0, Math.PI * 2);
+    ctx.stroke();
 
-  rbCtx.fillStyle = '#909090';
-  rbCtx.fillRect(0, 0, size, size);
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 210, 0, Math.PI * 2);
+    ctx.stroke();
 
-  // Fine athletic carbon-honeycomb micro-weave
-  for (let y = 0; y < size; y += 6) {
-    for (let x = 0; x < size; x += 6) {
-      if (((x + y) / 6) % 2 === 0) {
-        rCtx.fillStyle = 'rgba(28, 4, 6, 0.14)';
-        rCtx.fillRect(x, y, 3, 3);
-        rbCtx.fillStyle = '#B8B8B8';
-        rbCtx.fillRect(x, y, 3, 3);
+    // Word-wrap bin message crisply inside the circular base pan
+    const rawMsg = PORTFOLIO_DATA.hud.binLabel || 'I usually make no mistakes';
+    const words = rawMsg.split(/\s+/);
+    const lines: string[] = [];
+    let current = '';
+    ctx.font = '700 36px "Plus Jakarta Sans", system-ui, sans-serif';
+    for (const w of words) {
+      const next = current ? `${current} ${w}` : w;
+      if (ctx.measureText(next).width > 300 && current) {
+        lines.push(current);
+        current = w;
+      } else {
+        current = next;
       }
     }
-  }
+    if (current) lines.push(current);
 
-  // Crisp dark charcoal-black web-lines with subtle recessed bump groove
-  const drawWebs = (ctx: CanvasRenderingContext2D, stroke: string, lineWidth: number) => {
-    ctx.strokeStyle = stroke;
-    ctx.lineWidth = lineWidth;
-    const cx = size * 0.5;
-    const cy = size * 0.44;
-    const spokes = 16;
-    for (let i = 0; i < spokes; i++) {
-      const ang = (i / spokes) * Math.PI * 2;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + Math.cos(ang) * size * 0.9, cy + Math.sin(ang) * size * 0.9);
-      ctx.stroke();
-    }
-    for (let ring = 34; ring < size * 0.85; ring += 34) {
-      ctx.beginPath();
-      for (let i = 0; i <= spokes; i++) {
-        const a0 = ((i % spokes) / spokes) * Math.PI * 2;
-        const a1 = (((i + 1) % spokes) / spokes) * Math.PI * 2;
-        const aMid = a0 + (Math.PI * 2) / (spokes * 2);
-        const p0x = cx + Math.cos(a0) * ring;
-        const p0y = cy + Math.sin(a0) * ring;
-        const p1x = cx + Math.cos(a1) * ring;
-        const p1y = cy + Math.sin(a1) * ring;
-        const ctrlX = cx + Math.cos(aMid) * (ring * 0.85);
-        const ctrlY = cy + Math.sin(aMid) * (ring * 0.85);
-        if (i === 0) ctx.moveTo(p0x, p0y);
-        ctx.quadraticCurveTo(ctrlX, ctrlY, p1x, p1y);
-      }
-      ctx.stroke();
-    }
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const lineHeight = 46;
+    const startY = cy - ((lines.length - 1) * lineHeight) / 2;
+
+    lines.forEach((line, idx) => {
+      const ly = startY + idx * lineHeight;
+      ctx.fillStyle = 'rgba(8, 10, 14, 0.72)';
+      ctx.fillText(line, cx, ly + 2);
+      ctx.fillStyle = '#E2E8F0';
+      ctx.fillText(line, cx, ly);
+    });
   };
 
-  drawWebs(rCtx, 'rgba(18, 5, 7, 0.82)', 2.4);
-  drawWebs(rbCtx, '#2C2C2C', 2.8);
-
-  // 2. Cobalt Blue Tactical Weave Texture
-  const blueC = document.createElement('canvas');
-  blueC.width = 256;
-  blueC.height = 256;
-  const bCtx = blueC.getContext('2d')!;
-  const blueGrad = bCtx.createLinearGradient(0, 0, 0, 256);
-  blueGrad.addColorStop(0, '#1D4ED8');
-  blueGrad.addColorStop(0.5, '#1842B6');
-  blueGrad.addColorStop(1, '#152C7A');
-  bCtx.fillStyle = blueGrad;
-  bCtx.fillRect(0, 0, 256, 256);
-
-  bCtx.fillStyle = 'rgba(8, 18, 46, 0.20)';
-  for (let y = 0; y < 256; y += 5) {
-    for (let x = 0; x < 256; x += 5) {
-      if (((x + y) / 5) % 2 === 0) {
-        bCtx.fillRect(x, y, 2.5, 2.5);
-      }
-    }
+  draw();
+  const tex = configureColorTexture(c, anisotropy, 1, 1);
+  if (
+    typeof document !== 'undefined' &&
+    'fonts' in document &&
+    document.fonts.status !== 'loaded'
+  ) {
+    document.fonts.ready.then(() => {
+      draw();
+      tex.needsUpdate = true;
+    });
   }
-  bCtx.strokeStyle = 'rgba(147, 197, 253, 0.14)';
-  bCtx.lineWidth = 1.6;
-  for (let y = 24; y < 256; y += 48) {
-    bCtx.beginPath();
-    bCtx.moveTo(0, y);
-    bCtx.lineTo(256, y);
-    bCtx.stroke();
-  }
-
-  // 3. Detailed Carved Stone & Web Collector Plinth Texture
-  const plinthC = document.createElement('canvas');
-  plinthC.width = 512;
-  plinthC.height = 512;
-  const pCtx = plinthC.getContext('2d')!;
-  const stoneGrad = pCtx.createRadialGradient(256, 256, 18, 256, 256, 256);
-  stoneGrad.addColorStop(0, '#747E8B');
-  stoneGrad.addColorStop(0.7, '#525C6A');
-  stoneGrad.addColorStop(1, '#333C49');
-  pCtx.fillStyle = stoneGrad;
-  pCtx.fillRect(0, 0, 512, 512);
-
-  for (let i = 0; i < 2400; i++) {
-    const sx = Math.random() * 512;
-    const sy = Math.random() * 512;
-    pCtx.fillStyle = Math.random() > 0.45 ? 'rgba(255,255,255,0.07)' : 'rgba(15,23,42,0.16)';
-    pCtx.fillRect(sx, sy, 2, 2);
-  }
-
-  pCtx.strokeStyle = 'rgba(186, 198, 214, 0.45)';
-  pCtx.lineWidth = 2.2;
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    pCtx.beginPath();
-    pCtx.moveTo(256, 256);
-    pCtx.lineTo(256 + Math.cos(a) * 242, 256 + Math.sin(a) * 242);
-    pCtx.stroke();
-  }
-  [64, 120, 178, 232].forEach((r) => {
-    pCtx.beginPath();
-    pCtx.arc(256, 256, r, 0, Math.PI * 2);
-    pCtx.stroke();
-  });
-
-  return {
-    crimsonWebMap: configureColorTexture(redC, anisotropy, 1, 1),
-    crimsonBumpMap: configureDataTexture(redB, anisotropy, 1, 1),
-    blueWeaveMap: configureColorTexture(blueC, anisotropy, 2, 2),
-    plinthMap: configureColorTexture(plinthC, anisotropy, 1, 1),
-  };
+  return tex;
 }
 
 /**
- * Generates the desk photo frame artwork texture with minimal clean white padding
- * inside the black border frame.
+ * Renders the desk photo frame artwork edge-to-edge with natural photo contrast
+ * and a clean bottom caption scrim kept well clear of subjects and diploma.
  */
 export function createPhotoFrameTexture(
   anisotropy: number,
@@ -1844,99 +1533,76 @@ export function createPhotoFrameTexture(
   c.height = h;
   const ctx = c.getContext('2d')!;
 
-  // Minimal slim white mat padding inside the black frame
-  const pad = 12;
-  const innerW = w - pad * 2;
-  const innerH = h - pad * 2;
+  let loadedImg: HTMLImageElement | null = null;
 
-  const drawMatBorder = () => {
-    ctx.strokeStyle = 'rgba(24, 24, 28, 0.24)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(pad - 1, pad - 1, innerW + 2, innerH + 2);
-  };
+  const drawBottomCaption = () => {
+    const scrimTop = h * 0.83;
+    const scrim = ctx.createLinearGradient(0, scrimTop, 0, h);
+    scrim.addColorStop(0, 'rgba(10, 12, 16, 0)');
+    scrim.addColorStop(0.35, 'rgba(10, 12, 16, 0.72)');
+    scrim.addColorStop(1, 'rgba(10, 12, 16, 0.92)');
+    ctx.fillStyle = scrim;
+    ctx.fillRect(0, scrimTop, w, h - scrimTop);
 
-  const drawFallback = () => {
-    ctx.fillStyle = '#F7F5F0';
-    ctx.fillRect(0, 0, w, h);
-
-    // Rich warm sunset / mountain photography aesthetic filling frame cleanly
-    const artGrad = ctx.createLinearGradient(pad, pad, pad, pad + innerH);
-    artGrad.addColorStop(0, '#1B2838');
-    artGrad.addColorStop(0.55, '#4A3F55');
-    artGrad.addColorStop(0.84, '#C97B4B');
-    artGrad.addColorStop(1, '#2B2129');
-    ctx.fillStyle = artGrad;
-    ctx.fillRect(pad, pad, innerW, innerH);
-
-    ctx.fillStyle = 'rgba(253, 224, 172, 0.90)';
-    ctx.beginPath();
-    ctx.arc(w * 0.5, pad + innerH * 0.42, 74, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = 'rgba(30, 34, 48, 0.62)';
-    ctx.beginPath();
-    ctx.moveTo(pad, pad + innerH * 0.72);
-    ctx.quadraticCurveTo(w * 0.36, pad + innerH * 0.58, w * 0.62, pad + innerH * 0.68);
-    ctx.quadraticCurveTo(w * 0.82, pad + innerH * 0.74, pad + innerW, pad + innerH * 0.64);
-    ctx.lineTo(pad + innerW, pad + innerH);
-    ctx.lineTo(pad, pad + innerH);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#14171F';
-    ctx.beginPath();
-    ctx.moveTo(pad, pad + innerH * 0.82);
-    ctx.quadraticCurveTo(w * 0.45, pad + innerH * 0.74, pad + innerW, pad + innerH * 0.80);
-    ctx.lineTo(pad + innerW, pad + innerH);
-    ctx.lineTo(pad, pad + innerH);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = 'rgba(248, 242, 232, 0.94)';
     ctx.textAlign = 'center';
-    ctx.font = '700 30px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText('PRANAY SAKETH', w / 2, pad + innerH - 58);
+    ctx.textBaseline = 'alphabetic';
 
-    ctx.fillStyle = 'rgba(248, 242, 232, 0.75)';
-    ctx.font = '500 17px "JetBrains Mono", monospace';
-    ctx.fillText(PORTFOLIO_DATA.photoFrame.subtitle, w / 2, pad + innerH - 26);
+    ctx.fillStyle = '#F8FAFC';
+    ctx.font = '700 22px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.fillText(PORTFOLIO_DATA.photoFrame.title, w / 2, h - 42, w - 40);
 
-    drawMatBorder();
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.88)';
+    ctx.font = '500 14px "JetBrains Mono", monospace';
+    ctx.fillText(PORTFOLIO_DATA.photoFrame.subtitle, w / 2, h - 18, w - 40);
   };
 
-  drawFallback();
+  const renderPhoto = () => {
+    if (loadedImg && loadedImg.naturalWidth > 0 && loadedImg.naturalHeight > 0) {
+      const imgAspect = loadedImg.naturalWidth / loadedImg.naturalHeight;
+      const boxAspect = w / h;
+      let sx = 0;
+      let sy = 0;
+      let sw = loadedImg.naturalWidth;
+      let sh = loadedImg.naturalHeight;
+      if (imgAspect > boxAspect) {
+        sw = loadedImg.naturalHeight * boxAspect;
+        sx = (loadedImg.naturalWidth - sw) / 2;
+      } else {
+        sh = loadedImg.naturalWidth / boxAspect;
+        sy = (loadedImg.naturalHeight - sh) / 2;
+      }
+      ctx.drawImage(loadedImg, sx, sy, sw, sh, 0, 0, w, h);
+    } else {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#1B2230');
+      grad.addColorStop(1, '#11151D');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+    }
+    drawBottomCaption();
+  };
+
+  renderPhoto();
   const tex = configureColorTexture(c, anisotropy, 1, 1);
+
+  if (
+    typeof document !== 'undefined' &&
+    'fonts' in document &&
+    document.fonts.status !== 'loaded'
+  ) {
+    document.fonts.ready.then(() => {
+      renderPhoto();
+      tex.needsUpdate = true;
+    });
+  }
 
   const src = PORTFOLIO_DATA.photoFrame.imageUrl;
   if (typeof Image !== 'undefined' && src) {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
-      ctx.fillStyle = '#F7F5F0';
-      ctx.fillRect(0, 0, w, h);
-
-      const imgAspect = img.width / Math.max(1, img.height);
-      const boxAspect = innerW / innerH;
-      let sx = 0;
-      let sy = 0;
-      let sw = img.width;
-      let sh = img.height;
-      if (imgAspect > boxAspect) {
-        sw = img.height * boxAspect;
-        sx = (img.width - sw) / 2;
-      } else {
-        sh = img.width / boxAspect;
-        sy = (img.height - sh) / 2;
-      }
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(pad, pad, innerW, innerH);
-      ctx.clip();
-      ctx.drawImage(img, sx, sy, sw, sh, pad, pad, innerW, innerH);
-      ctx.restore();
-
-      drawMatBorder();
+      loadedImg = img;
+      renderPhoto();
       tex.needsUpdate = true;
       onLoaded?.();
     };
@@ -1947,18 +1613,13 @@ export function createPhotoFrameTexture(
 }
 
 /**
- * Generates realistically artistic cotton-rag wall poster prints matching the
- * warm painterly gallery aesthetic (botanical gouache, William Morris tapestry,
- * ceramic stoneware still-life, archival serif print, and bold studio collage)
- * with subtle paper fibers, optional imageUrl override, and discreet heart counter.
+ * Renders the updated wall poster image edge-to-edge on the 3D sheet plane.
  */
 export function createWallPosterTexture(
   poster: WallPosterItem,
-  initialLikes: number,
-  initialLiked: boolean,
   anisotropy: number,
   onLoaded?: () => void,
-) {
+): THREE.CanvasTexture {
   const isLandscape = poster.orientation === 'landscape';
   const w = isLandscape ? 768 : 600;
   const h = isLandscape ? 604 : 856;
@@ -1968,581 +1629,51 @@ export function createWallPosterTexture(
   const ctx = c.getContext('2d')!;
 
   let loadedImg: HTMLImageElement | null = null;
-  let currentLikes = initialLikes;
-  let currentLiked = initialLiked;
 
-  const drawCottonPaperTexture = (seedBase: number, strength = 1) => {
-    let s = seedBase;
-    const rand = () => {
-      s = (s * 16807) % 2147483647;
-      return (s - 1) / 2147483646;
-    };
-
-    // Fine organic rag paper grain & short pulp fibers
-    for (let i = 0; i < 2400; i++) {
-      const px = rand() * w;
-      const py = rand() * h;
-      ctx.fillStyle =
-        rand() > 0.5
-          ? `rgba(255, 252, 245, ${0.18 * strength})`
-          : `rgba(88, 72, 54, ${0.06 * strength})`;
-      ctx.fillRect(px, py, 2 + rand() * 1.5, 2);
-    }
-    ctx.lineWidth = 1;
-    for (let i = 0; i < 180; i++) {
-      const fx = rand() * w;
-      const fy = rand() * h;
-      const ang = rand() * Math.PI * 2;
-      ctx.strokeStyle = `rgba(110, 90, 68, ${0.06 * strength})`;
-      ctx.beginPath();
-      ctx.moveTo(fx, fy);
-      ctx.lineTo(fx + Math.cos(ang) * 9, fy + Math.sin(ang) * 9);
-      ctx.stroke();
-    }
-
-    // Subtle soft paper edge vignette + crisp fine paper perimeter hairline
-    const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.25, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
-    vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(1, 'rgba(54, 42, 28, 0.14)');
-    ctx.fillStyle = vig;
+  const renderPoster = () => {
+    ctx.fillStyle = '#181B22';
     ctx.fillRect(0, 0, w, h);
 
-    ctx.strokeStyle = 'rgba(82, 68, 52, 0.26)';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(1.5, 1.5, w - 3, h - 3);
-  };
-
-  const drawWatercolorWash = (cx: number, cy: number, rx: number, ry: number, color: string, alpha: number) => {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(1, ry / Math.max(1, rx));
-    const g = ctx.createRadialGradient(0, 0, rx * 0.1, 0, 0, rx);
-    g.addColorStop(0, color);
-    g.addColorStop(0.7, color);
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(0, 0, rx, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  };
-
-  const drawHeartIcon = (cx: number, cy: number, size: number, filled: boolean, color: string) => {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.beginPath();
-    const topCurveHeight = size * 0.3;
-    ctx.moveTo(0, topCurveHeight);
-    ctx.bezierCurveTo(0, 0, -size / 2, 0, -size / 2, topCurveHeight);
-    ctx.bezierCurveTo(-size / 2, (size + topCurveHeight) / 2, 0, (size + topCurveHeight) / 1.15, 0, size);
-    ctx.bezierCurveTo(0, (size + topCurveHeight) / 1.15, size / 2, (size + topCurveHeight) / 2, size / 2, topCurveHeight);
-    ctx.bezierCurveTo(size / 2, 0, 0, 0, 0, topCurveHeight);
-    ctx.closePath();
-    if (filled) {
-      ctx.fillStyle = color;
-      ctx.fill();
-    } else {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2.4;
-      ctx.stroke();
-    }
-    ctx.restore();
-  };
-
-  const drawLeaf = (x: number, y: number, len: number, wid: number, angle: number, color: string) => {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(angle);
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(wid, -len * 0.45, 0, -len);
-    ctx.quadraticCurveTo(-wid, -len * 0.45, 0, 0);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  };
-
-  const renderPoster = (likes: number, liked: boolean) => {
-    currentLikes = likes;
-    currentLiked = liked;
-    const { bg, accent, ink, muted } = poster.palette;
-
-    // Tactile cotton-rag archival poster stock (borderless full bleed with soft margin mat inside paper)
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
-
-    if (loadedImg) {
-      const m = 18;
-      const pw = w - m * 2;
-      const ph = h - m * 2;
-      const imgAspect = loadedImg.width / Math.max(1, loadedImg.height);
-      const boxAspect = pw / ph;
+    if (loadedImg && loadedImg.naturalWidth > 0 && loadedImg.naturalHeight > 0) {
+      const imgAspect = loadedImg.naturalWidth / loadedImg.naturalHeight;
+      const boxAspect = w / h;
       let sx = 0;
       let sy = 0;
-      let sw = loadedImg.width;
-      let sh = loadedImg.height;
+      let sw = loadedImg.naturalWidth;
+      let sh = loadedImg.naturalHeight;
       if (imgAspect > boxAspect) {
-        sw = loadedImg.height * boxAspect;
-        sx = (loadedImg.width - sw) / 2;
+        sw = loadedImg.naturalHeight * boxAspect;
+        sx = (loadedImg.naturalWidth - sw) / 2;
       } else {
-        sh = loadedImg.width / boxAspect;
-        sy = (loadedImg.height - sh) / 2;
+        sh = loadedImg.naturalWidth / boxAspect;
+        sy = (loadedImg.naturalHeight - sh) / 2;
       }
-      ctx.drawImage(loadedImg, sx, sy, sw, sh, m, m, pw, ph);
-      drawCottonPaperTexture(409, 0.45);
-    } else if (poster.id === 'spidey-poster') {
-      // Rich painterly watercolor & gouache citrus still life with warm sunlight contrast
-      drawWatercolorWash(w * 0.48, h * 0.50, 320, 240, '#E8C594', 0.62);
-      drawWatercolorWash(w * 0.24, h * 0.64, 210, 150, '#DDA362', 0.45);
-      drawWatercolorWash(w * 0.74, h * 0.36, 200, 170, '#9FB798', 0.42);
-      drawWatercolorWash(w * 0.50, h * 0.22, 180, 120, '#F5DAA6', 0.48);
-
-      // Deep warm tabletop grounding shadow under pitcher
-      ctx.fillStyle = 'rgba(138, 108, 76, 0.22)';
-      ctx.fillRect(0, h * 0.80, w, h * 0.20);
-      drawWatercolorWash(w * 0.53, h * 0.83, 185, 28, '#5E3D22', 0.46);
-
-      // Crisp wooden stems rising from pitcher
-      const branches: [number, number, number, number][] = [
-        [w * 0.47, h * 0.54, w * 0.21, h * 0.22],
-        [w * 0.49, h * 0.53, w * 0.40, h * 0.14],
-        [w * 0.51, h * 0.54, w * 0.63, h * 0.16],
-        [w * 0.52, h * 0.55, w * 0.80, h * 0.27],
-      ];
-      ctx.strokeStyle = '#3B3019';
-      ctx.lineCap = 'round';
-      branches.forEach(([x0, y0, x1, y1]) => {
-        ctx.lineWidth = 4.8;
-        ctx.beginPath();
-        ctx.moveTo(x0, y0);
-        ctx.quadraticCurveTo((x0 + x1) * 0.5 + 16, (y0 + y1) * 0.5 - 12, x1, y1);
-        ctx.stroke();
-      });
-
-      // Rich layered emerald & olive leaves with sunlit highlights
-      const leafPalette = ['#234427', '#356139', '#4A7B46', '#1A341E', '#628E52'];
-      const leafCoords: [number, number, number, number][] = [
-        [0.31, 0.35, -0.72, 58], [0.27, 0.27, -1.15, 52], [0.20, 0.23, -0.42, 48],
-        [0.41, 0.23, -0.22, 60], [0.46, 0.17, 0.36, 54], [0.38, 0.35, 0.52, 50],
-        [0.57, 0.21, 0.26, 58], [0.65, 0.19, 0.86, 54], [0.61, 0.33, -0.52, 50],
-        [0.72, 0.30, 0.96, 56], [0.78, 0.25, 0.44, 48], [0.69, 0.42, 1.12, 46],
-        [0.50, 0.38, -0.15, 52], [0.24, 0.44, -0.95, 44],
-      ];
-      leafCoords.forEach(([lx, ly, ang, len], idx) => {
-        drawLeaf(w * lx, h * ly, len, len * 0.28, ang, leafPalette[idx % leafPalette.length]);
-      });
-
-      // Vibrant sun-ripened blood-orange & mandarin fruits with crisp warm highlights
-      const fruits: [number, number, number][] = [
-        [0.28, 0.41, 24], [0.37, 0.32, 26], [0.47, 0.26, 22],
-        [0.57, 0.27, 25], [0.68, 0.35, 25], [0.74, 0.45, 21],
-      ];
-      fruits.forEach(([fx, fy, r]) => {
-        const fg = ctx.createRadialGradient(w * fx - 7, h * fy - 7, 3, w * fx, h * fy, r);
-        fg.addColorStop(0, '#FFD269');
-        fg.addColorStop(0.35, '#F07E1E');
-        fg.addColorStop(0.8, '#C84C0E');
-        fg.addColorStop(1, '#8C2D08');
-        ctx.fillStyle = fg;
-        ctx.beginPath();
-        ctx.arc(w * fx, h * fy, r, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      // Terracotta glazed pitcher with sculptural rim & studio light highlight
-      ctx.strokeStyle = '#9E4C1B';
-      ctx.lineWidth = 15;
-      ctx.beginPath();
-      ctx.arc(w * 0.588, h * 0.67, 46, -0.9, 1.25);
-      ctx.stroke();
-
-      const potGrad = ctx.createLinearGradient(w * 0.39, h * 0.54, w * 0.61, h * 0.84);
-      potGrad.addColorStop(0, '#E69851');
-      potGrad.addColorStop(0.45, '#C46224');
-      potGrad.addColorStop(0.85, '#8F3C12');
-      potGrad.addColorStop(1, '#5D240A');
-      ctx.fillStyle = potGrad;
-      ctx.beginPath();
-      ctx.moveTo(w * 0.442, h * 0.53);
-      ctx.lineTo(w * 0.558, h * 0.53);
-      ctx.quadraticCurveTo(w * 0.625, h * 0.68, w * 0.568, h * 0.84);
-      ctx.lineTo(w * 0.432, h * 0.84);
-      ctx.quadraticCurveTo(w * 0.375, h * 0.68, w * 0.442, h * 0.53);
-      ctx.closePath();
-      ctx.fill();
-
-      // Glazed ceramic highlight stripe on pitcher left shoulder
-      ctx.fillStyle = 'rgba(255, 232, 198, 0.32)';
-      ctx.beginPath();
-      ctx.ellipse(w * 0.455, h * 0.67, 8, 42, -0.12, 0, Math.PI * 2);
-      ctx.fill();
-
-      drawCottonPaperTexture(101, 0.85);
-    } else if (poster.id === 'ironman-poster') {
-      // Rich matte cream border over warm deep oat field with vibrant botanical blossoms
-      ctx.fillStyle = '#F2ECE1';
-      ctx.fillRect(0, 0, w, h);
-
-      const fieldGrad = ctx.createLinearGradient(42, 46, 42, h - 46);
-      fieldGrad.addColorStop(0, '#DDD3C3');
-      fieldGrad.addColorStop(0.65, '#CFC2AE');
-      fieldGrad.addColorStop(1, '#BEA991');
-      ctx.fillStyle = fieldGrad;
-      ctx.fillRect(42, 46, w - 84, h - 92);
-
-      // Golden meadow grass blades along bottom
-      ctx.strokeStyle = '#8F7A5D';
-      ctx.lineWidth = 3.2;
-      ctx.lineCap = 'round';
-      for (let i = 0; i < 18; i++) {
-        const bx = 68 + i * 27;
-        const bh = 165 + ((i * 53) % 190);
-        ctx.beginPath();
-        ctx.moveTo(bx, h - 48);
-        ctx.quadraticCurveTo(bx + (i % 2 === 0 ? -18 : 22), h - 48 - bh * 0.55, bx + (i % 3 === 0 ? 28 : -22), h - 48 - bh);
-        ctx.stroke();
-      }
-
-      // Lush deep-emerald & forest wildflower stems + scalloped gouache petals & ochre buds
-      const stems: [number, number, number, number][] = [
-        [0.24, 0.34, 0.29, 0.92], [0.36, 0.21, 0.38, 0.92],
-        [0.50, 0.15, 0.49, 0.92], [0.64, 0.23, 0.60, 0.92],
-        [0.75, 0.35, 0.72, 0.92], [0.31, 0.48, 0.34, 0.92],
-        [0.56, 0.41, 0.54, 0.92], [0.43, 0.59, 0.45, 0.92],
-        [0.68, 0.55, 0.66, 0.92], [0.22, 0.63, 0.26, 0.92],
-      ];
-      stems.forEach(([fx, fy, bx, by], idx) => {
-        ctx.strokeStyle = '#24462F';
-        ctx.lineWidth = 3.6;
-        ctx.beginPath();
-        ctx.moveTo(w * bx, h * by);
-        ctx.quadraticCurveTo(w * ((bx + fx) * 0.5 + (idx % 2 === 0 ? -0.04 : 0.04)), h * ((by + fy) * 0.5), w * fx, h * fy);
-        ctx.stroke();
-
-        ctx.save();
-        ctx.translate(w * fx, h * fy);
-        ctx.rotate((idx % 3 - 1) * 0.22);
-        ctx.fillStyle = idx % 3 === 0 ? '#163824' : idx % 3 === 1 ? '#28583B' : '#9C5A2C';
-        for (let p = -2; p <= 2; p++) {
-          ctx.beginPath();
-          ctx.ellipse(p * 7.0, -10 - Math.abs(p) * -1.5, 7.0, 17, p * 0.22, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.fillStyle = '#E0AF4E';
-        ctx.beginPath();
-        ctx.arc(0, 2, 5.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        drawLeaf(w * ((bx + fx) * 0.5), h * ((by + fy) * 0.58), 28, 7.5, 0.65, '#2E5B3E');
-        drawLeaf(w * ((bx + fx) * 0.5), h * ((by + fy) * 0.72), 25, 6.5, -0.7, '#3D704F');
-      });
-
-      drawCottonPaperTexture(202, 0.85);
-    } else if (poster.id === 'virat-poster') {
-      // Deep heritage William Morris willow tapestry over warm cream mat
-      ctx.fillStyle = '#F5EFE4';
-      ctx.fillRect(0, 0, w, h);
-
-      const mx = 48;
-      const my = 46;
-      const mw = w - 96;
-      const mh = h - 216;
-      const tapGrad = ctx.createLinearGradient(mx, my, mx, my + mh);
-      tapGrad.addColorStop(0, '#3D4F40');
-      tapGrad.addColorStop(1, '#2B3A2E');
-      ctx.fillStyle = tapGrad;
-      ctx.fillRect(mx, my, mw, mh);
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(mx, my, mw, mh);
-      ctx.clip();
-
-      for (let row = 0; row < 11; row++) {
-        const yBase = my + row * (mh / 9.5);
-        ctx.strokeStyle = '#A88A56';
-        ctx.lineWidth = 3.2;
-        ctx.beginPath();
-        ctx.moveTo(mx - 20, yBase);
-        for (let x = mx; x <= mx + mw + 30; x += 48) {
-          ctx.quadraticCurveTo(x + 24, yBase + (row % 2 === 0 ? -34 : 34), x + 48, yBase);
-        }
-        ctx.stroke();
-
-        for (let col = 0; col < 10; col++) {
-          const lx = mx + 24 + col * 52 + (row % 2) * 22;
-          const ly = yBase + Math.sin(col * 0.9) * 18;
-          drawLeaf(
-            lx,
-            ly,
-            46,
-            10.5,
-            (col + row) * 0.45 - 0.8,
-            (col + row) % 3 === 0 ? '#C9AE7A' : '#85A383',
-          );
-          drawLeaf(lx + 10, ly + 8, 38, 8.5, (col + row) * 0.45 + 0.5, '#59745B');
-        }
-      }
-      ctx.restore();
-
-      ctx.strokeStyle = '#9C7F4D';
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(mx, my, mw, mh);
-
-      ctx.fillStyle = '#1F2421';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = '600 33px Georgia, "Times New Roman", serif';
-      ctx.fillText('WILLOW ARCHIVE', w / 2, h - 118);
-
-      ctx.fillStyle = '#6E6252';
-      ctx.font = '500 16px Georgia, "Times New Roman", serif';
-      ctx.fillText('HERITAGE BOTANICAL EDITION · NO. 03', w / 2, h - 78);
-
-      drawCottonPaperTexture(303, 0.85);
-    } else if (poster.id === 'hanuman-poster') {
-      // High-contrast gallery stoneware vessels, warm sunlit plaster dunes & ink branches
-      const bgGrad = ctx.createLinearGradient(0, 0, w, h);
-      bgGrad.addColorStop(0, '#F4EBDD');
-      bgGrad.addColorStop(0.6, '#E2D4C0');
-      bgGrad.addColorStop(1, '#CBB89E');
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, w, h);
-
-      // Warm terracotta & sand horizon arch
-      ctx.fillStyle = 'rgba(181, 134, 96, 0.34)';
-      ctx.beginPath();
-      ctx.moveTo(0, h * 0.72);
-      ctx.quadraticCurveTo(w * 0.28, h * 0.48, w * 0.58, h * 0.66);
-      ctx.quadraticCurveTo(w * 0.84, h * 0.42, w, h * 0.60);
-      ctx.lineTo(w, h);
-      ctx.lineTo(0, h);
-      ctx.closePath();
-      ctx.fill();
-
-      // Tabletop foreground contrast
-      ctx.fillStyle = '#D5C5AE';
-      ctx.fillRect(0, h * 0.77, w, h * 0.23);
-      ctx.fillStyle = 'rgba(72, 56, 40, 0.14)';
-      ctx.fillRect(0, h * 0.77, w, 3);
-
-      // Crisp directional vase shadows
-      drawWatercolorWash(w * 0.60, h * 0.79, 135, 19, '#48392B', 0.44);
-      drawWatercolorWash(w * 0.26, h * 0.80, 62, 12, '#48392B', 0.36);
-
-      // Dark espresso botanical twigs emerging from vase
-      ctx.strokeStyle = '#241D17';
-      ctx.lineCap = 'round';
-      [
-        [w * 0.48, h * 0.55, w * 0.32, h * 0.20],
-        [w * 0.49, h * 0.55, w * 0.47, h * 0.12],
-        [w * 0.50, h * 0.55, w * 0.66, h * 0.18],
-      ].forEach(([x0, y0, x1, y1], idx) => {
-        ctx.lineWidth = 3.2;
-        ctx.beginPath();
-        ctx.moveTo(x0, y0);
-        ctx.quadraticCurveTo((x0 + x1) * 0.5 + (idx - 1) * 26, (y0 + y1) * 0.5, x1, y1);
-        ctx.stroke();
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.moveTo((x0 + x1) * 0.5, (y0 + y1) * 0.48);
-        ctx.lineTo(x1 + (idx === 0 ? -36 : 38), y1 + 36);
-        ctx.stroke();
-
-        // Warm ochre/cream blossom buds on twigs
-        ctx.fillStyle = '#D98645';
-        ctx.beginPath();
-        ctx.arc(x1, y1, 5.5, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      const drawVessel = (vx: number, vy: number, rx: number, ry: number, warmTone: boolean) => {
-        const vg = ctx.createRadialGradient(vx - rx * 0.35, vy - ry * 0.28, rx * 0.10, vx, vy, Math.max(rx, ry));
-        if (warmTone) {
-          vg.addColorStop(0, '#F0DFCB');
-          vg.addColorStop(0.45, '#BA7C54');
-          vg.addColorStop(1, '#5F3722');
-        } else {
-          vg.addColorStop(0, '#F4EFE7');
-          vg.addColorStop(0.55, '#ACA293');
-          vg.addColorStop(1, '#585046');
-        }
-        ctx.fillStyle = vg;
-        ctx.beginPath();
-        ctx.ellipse(vx, vy, rx, ry, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = warmTone ? '#5C3520' : '#4E463D';
-        ctx.fillRect(vx - rx * 0.28, vy - ry - 14, rx * 0.56, 18);
-      };
-      drawVessel(w * 0.49, h * 0.67, 58, 68, true);
-      drawVessel(w * 0.23, h * 0.74, 25, 29, false);
-
-      drawCottonPaperTexture(404, 0.85);
-    } else if (poster.id === 'NarutoSasuke-poster') {
-      // Rich archival letterpress contrast: forest-emerald serif ink over warm champagne & taupe panels
-      ctx.fillStyle = '#F7F2E8';
-      ctx.fillRect(0, 0, w, h);
-
-      ctx.fillStyle = '#C9B59F';
-      ctx.fillRect(w * 0.16, 40, w * 0.68, h - 80);
-
-      ctx.fillStyle = '#EDE4D6';
-      ctx.fillRect(w * 0.21, 66, w * 0.58, h - 132);
-
-      ctx.strokeStyle = '#9D7B4D';
-      ctx.lineWidth = 2.4;
-      ctx.strokeRect(w * 0.23, 80, w * 0.54, h - 160);
-
-      ctx.fillStyle = '#153422';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = '600 96px Georgia, "Times New Roman", serif';
-
-      const drawTrackedLine = (txt: string, yPos: number, tracking: number) => {
-        const chars = txt.split('');
-        const totalW =
-          chars.reduce((acc, ch) => acc + ctx.measureText(ch).width, 0) +
-          tracking * (chars.length - 1);
-        let curX = w / 2 - totalW / 2;
-        chars.forEach((ch) => {
-          const cw = ctx.measureText(ch).width;
-          ctx.fillText(ch, curX + cw / 2, yPos);
-          curX += cw + tracking;
-        });
-      };
-
-      drawTrackedLine('GOOD', h * 0.25, 24);
-      drawTrackedLine('VIBES', h * 0.50, 22);
-      drawTrackedLine('ONLY', h * 0.75, 26);
-
-      drawCottonPaperTexture(505, 0.8);
+      ctx.drawImage(loadedImg, sx, sy, sw, sh, 0, 0, w, h);
     } else {
-      // Luminous saffron-ochre, deep crimson & emerald gallery collage portrait
-      ctx.fillStyle = '#F5EFE3';
-      ctx.fillRect(0, 0, w, h);
-
-      const px = 50;
-      const py = 54;
-      const pw = w - 100;
-      const ph = h - 108;
-
-      const ochreGrad = ctx.createLinearGradient(px, py, px, py + ph);
-      ochreGrad.addColorStop(0, '#F0B63A');
-      ochreGrad.addColorStop(0.55, '#DF961F');
-      ochreGrad.addColorStop(1, '#BA6E12');
-      ctx.fillStyle = ochreGrad;
-      ctx.fillRect(px, py, pw, ph);
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(px, py, pw, ph);
-      ctx.clip();
-
-      // Glowing golden halo wash behind figure
-      drawWatercolorWash(w * 0.48, h * 0.42, 160, 160, '#FFE38E', 0.48);
-
-      // Rich vermilion-crimson striped coat silhouette
-      ctx.fillStyle = '#BC2F16';
-      ctx.beginPath();
-      ctx.moveTo(w * 0.25, py + ph);
-      ctx.quadraticCurveTo(w * 0.34, h * 0.55, w * 0.54, h * 0.53);
-      ctx.quadraticCurveTo(w * 0.69, h * 0.66, w * 0.75, py + ph);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.strokeStyle = 'rgba(255, 241, 214, 0.78)';
-      ctx.lineWidth = 4.5;
-      for (let s = -4; s <= 5; s++) {
-        ctx.beginPath();
-        ctx.moveTo(w * 0.52 + s * 18, h * 0.56);
-        ctx.lineTo(w * 0.48 + s * 24, py + ph);
-        ctx.stroke();
-      }
-
-      ctx.fillStyle = '#E3D7C7';
-      ctx.beginPath();
-      ctx.ellipse(w * 0.44, h * 0.43, 58, 76, -0.06, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillRect(w * 0.44, h * 0.47, 36, 68);
-
-      ctx.fillStyle = '#124227';
-      ctx.beginPath();
-      ctx.ellipse(w * 0.52, h * 0.36, 78, 56, 0.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(w * 0.66, h * 0.38, 36, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(w * 0.62, h * 0.42);
-      ctx.quadraticCurveTo(w * 0.69, h * 0.54, w * 0.63, h * 0.66);
-      ctx.lineWidth = 16;
-      ctx.strokeStyle = '#124227';
-      ctx.stroke();
-
-      ctx.fillStyle = '#EC3D25';
-      ctx.beginPath();
-      ctx.arc(w * 0.38, h * 0.41, 18, 0, Math.PI * 2);
-      ctx.arc(w * 0.44, h * 0.41, 16, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#9E1414';
-      ctx.beginPath();
-      ctx.ellipse(w * 0.365, h * 0.475, 11, 5, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.restore();
-      drawCottonPaperTexture(606, 0.85);
+      ctx.fillStyle = 'rgba(241, 245, 249, 0.85)';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '700 32px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText(poster.title, w / 2, h / 2, w - 64);
     }
-
-    // Discreet fine-art gallery stamp in bottom-right corner (blends organically with paper)
-    const badgeW = 94;
-    const badgeH = 34;
-    const bx = w - badgeW - 22;
-    const by = h - badgeH - 18;
-    ctx.fillStyle = liked ? 'rgba(225, 29, 72, 0.92)' : 'rgba(28, 25, 23, 0.72)';
-    ctx.beginPath();
-    ctx.roundRect(bx, by, badgeW, badgeH, 17);
-    ctx.fill();
-
-    drawHeartIcon(bx + 24, by + 8, 18, liked, liked ? '#FFFFFF' : '#FDA4AF');
-
-    ctx.fillStyle = '#FAF8F4';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.font = '700 17px "JetBrains Mono", monospace';
-    ctx.fillText(String(likes), bx + 44, by + badgeH / 2 + 1);
   };
 
-  renderPoster(initialLikes, initialLiked);
+  renderPoster();
   const tex = configureColorTexture(c, anisotropy, 1, 1);
-
-  if (typeof document !== 'undefined' && 'fonts' in document) {
-    document.fonts.ready.then(() => {
-      renderPoster(currentLikes, currentLiked);
-      tex.needsUpdate = true;
-    });
-  }
 
   if (typeof Image !== 'undefined' && poster.imageUrl) {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
       loadedImg = img;
-      renderPoster(currentLikes, currentLiked);
+      renderPoster();
       tex.needsUpdate = true;
       onLoaded?.();
     };
     img.src = poster.imageUrl;
   }
 
-  const redraw = (likes: number, liked: boolean) => {
-    renderPoster(likes, liked);
-    tex.needsUpdate = true;
-  };
-
-  return { texture: tex, redraw };
+  return tex;
 }
 
 /**
@@ -2612,94 +1743,6 @@ export function createCalendarDrumTexture(
   return tex;
 }
 
-/**
- * Generates satin matte-black earcup face texture with tonal triangular emblem
- * and machined silver perforated acoustic/mic vent dot matching reference headphones.
- */
-export function createBoatHeadphoneCapTexture(anisotropy: number) {
-  const s = 512;
-  const c = document.createElement('canvas');
-  c.width = s;
-  c.height = s;
-  const ctx = c.getContext('2d')!;
-
-  const cx = s / 2;
-  const cy = s / 2;
-
-  // Satin matte obsidian base with subtle radial micro-finish
-  const bg = ctx.createRadialGradient(cx - 48, cy - 52, 24, cx, cy, s * 0.52);
-  bg.addColorStop(0, '#272A30');
-  bg.addColorStop(0.55, '#1B1D22');
-  bg.addColorStop(1, '#121418');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, s, s);
-
-  // Subtle concentric machined chamfer ring
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.arc(cx, cy, s * 0.44, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Signature tonal geometric triangular boat emblem in center (glossy dark contrast)
-  ctx.save();
-  ctx.translate(cx, cy + 6);
-  ctx.fillStyle = '#090A0C';
-  // Tall right sail triangle
-  ctx.beginPath();
-  ctx.moveTo(46, -54);
-  ctx.lineTo(18, 22);
-  ctx.lineTo(-22, -2);
-  ctx.closePath();
-  ctx.fill();
-  // Lower hull trapezoidal wedge
-  ctx.beginPath();
-  ctx.moveTo(-48, 28);
-  ctx.lineTo(44, 28);
-  ctx.lineTo(20, 56);
-  ctx.lineTo(-30, 56);
-  ctx.closePath();
-  ctx.fill();
-  // Left triangular cutout wing
-  ctx.beginPath();
-  ctx.moveTo(-48, -14);
-  ctx.lineTo(-10, 14);
-  ctx.lineTo(-46, 18);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-
-  // Machined silver perforated acoustic vent / mic ring at upper-right perimeter
-  const vx = cx + 92;
-  const vy = cy - 92;
-  ctx.fillStyle = '#B8BEC6';
-  ctx.beginPath();
-  ctx.arc(vx, vy, 26, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.strokeStyle = '#6E747E';
-  ctx.lineWidth = 3.5;
-  ctx.stroke();
-
-  ctx.fillStyle = '#E6EAF0';
-  ctx.beginPath();
-  ctx.arc(vx, vy, 20, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Perforated micro-dot grille inside vent
-  ctx.fillStyle = '#20242A';
-  for (let gx = -12; gx <= 12; gx += 6) {
-    for (let gy = -12; gy <= 12; gy += 6) {
-      if (gx * gx + gy * gy <= 144) {
-        ctx.beginPath();
-        ctx.arc(vx + gx, vy + gy, 1.8, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-  }
-
-  return configureColorTexture(c, anisotropy, 1, 1);
-}
 
 /**
  * Generates warm natural European honey-oak grain textures matching the reference headphone stand.
@@ -2799,7 +1842,7 @@ export function createPebbledLeatherTextures(anisotropy: number, repeatX = 3, re
     return (s - 1) / 2147483646;
   };
 
-  for (let i = 0; i < 1400; i++) {
+  for (let i = 0; i < 480; i++) {
     const px = rand() * size;
     const py = rand() * size;
     const rx = 1.6 + rand() * 2.4;
@@ -2993,26 +2036,22 @@ export function createCoffeeFoamTextures(anisotropy: number) {
   }
 
   // Natural micro-foam froth grain across entire surface
-  for (let i = 0; i < 2400; i++) {
+  for (let i = 0; i < 850; i++) {
     const r = Math.sqrt(rand()) * maxR * 0.94;
     const theta = rand() * Math.PI * 2;
     const bx = cx + Math.cos(theta) * r;
     const by = cy + Math.sin(theta) * r;
-    const br = 0.8 + rand() * 2.1;
+    const bs = 1.6 + rand() * 2.4;
     const isLight = rand() > 0.35;
 
     ctx.fillStyle = isLight
-      ? `rgba(228, 194, 156, ${0.18 + rand() * 0.22})`
-      : `rgba(116, 70, 36, ${0.16 + rand() * 0.18})`;
-    ctx.beginPath();
-    ctx.arc(bx, by, br, 0, Math.PI * 2);
-    ctx.fill();
+      ? `rgba(228, 194, 156, ${0.22 + rand() * 0.22})`
+      : `rgba(116, 70, 36, ${0.18 + rand() * 0.18})`;
+    ctx.fillRect(bx, by, bs, bs);
 
     const bv = isLight ? 168 : 96;
     bCtx.fillStyle = `rgb(${bv},${bv},${bv})`;
-    bCtx.beginPath();
-    bCtx.arc(bx, by, br, 0, Math.PI * 2);
-    bCtx.fill();
+    bCtx.fillRect(bx, by, bs, bs);
   }
 
   // Distinct clustered coffee foam bubbles with subtle caramel walls & darker pits
@@ -3351,7 +2390,11 @@ export function createBookSpineAndCoverTextures(
   const spineTex = configureColorTexture(sc, anisotropy, 1, 1);
   const coverTex = configureColorTexture(cc, anisotropy, 1, 1);
 
-  if (typeof document !== 'undefined' && 'fonts' in document) {
+  if (
+    typeof document !== 'undefined' &&
+    'fonts' in document &&
+    document.fonts.status !== 'loaded'
+  ) {
     document.fonts.ready.then(() => {
       drawAll();
       spineTex.needsUpdate = true;

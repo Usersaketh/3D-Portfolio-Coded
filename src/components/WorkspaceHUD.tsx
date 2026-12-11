@@ -6,9 +6,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Cpu,
+  ExternalLink,
   Frame,
   Headphones,
-  Heart,
   LampDesk,
   Laptop,
   LayoutGrid,
@@ -23,7 +23,6 @@ import {
   X,
 } from 'lucide-react';
 import { PORTFOLIO_DATA } from '../data/portfolio';
-import { clampFloatingLabelPosition } from '../scene/screenProjection';
 import type { CompanionScreenPos, HoverPayload } from '../scene/WorkspaceEngine';
 import type {
   FocusTarget,
@@ -36,7 +35,6 @@ interface WorkspaceHUDProps {
   hover: HoverPayload | null;
   companionPos: CompanionScreenPos;
   cactusPos: CompanionScreenPos;
-  binPos: CompanionScreenPos;
   onFocusTarget: (target: FocusTarget) => void;
   onExitFocus: () => void;
   onResetCamera: () => void;
@@ -49,7 +47,6 @@ interface WorkspaceHUDProps {
   onCycleNote: (direction: 1 | -1) => void;
   onSelectPoster: (posterId: string | null) => void;
   onCyclePoster: (direction: 1 | -1) => void;
-  onTogglePosterLike: (posterId: string) => void;
   onDismissCompanion: () => void;
   onDismissCactus: () => void;
   onSwitchToClassic?: () => void;
@@ -61,7 +58,6 @@ export const WorkspaceHUD = React.memo<WorkspaceHUDProps>(({
   hover,
   companionPos,
   cactusPos,
-  binPos,
   onFocusTarget,
   onExitFocus,
   onResetCamera,
@@ -74,7 +70,6 @@ export const WorkspaceHUD = React.memo<WorkspaceHUDProps>(({
   onCycleNote,
   onSelectPoster,
   onCyclePoster,
-  onTogglePosterLike,
   onDismissCompanion,
   onDismissCactus,
   onSwitchToClassic,
@@ -91,34 +86,12 @@ export const WorkspaceHUD = React.memo<WorkspaceHUDProps>(({
   );
   const selectedPoster =
     posterIndex >= 0 ? PORTFOLIO_DATA.wallPosters[posterIndex] : null;
-  const selectedPosterLikes = selectedPoster
-    ? state.posterLikes[selectedPoster.id] ?? selectedPoster.defaultLikes
-    : 0;
-  const selectedPosterLiked = selectedPoster
-    ? Boolean(state.likedPosterIds[selectedPoster.id])
-    : false;
   const companionMsg = PORTFOLIO_DATA.companionMessages[state.companionIndex];
   const cactusMsg = PORTFOLIO_DATA.cactusMessages[state.cactusIndex];
 
   const surfaceClass = isDark
     ? 'bg-[#121620]/95 text-zinc-100 border-zinc-800'
     : 'bg-[#FAF8F4]/95 text-zinc-900 border-zinc-300/90';
-
-  const clampedBinPos =
-    state.focusedTarget === 'bin' && binPos.visible
-      ? clampFloatingLabelPosition({
-          x: binPos.x,
-          y: binPos.y,
-          viewportWidth: typeof window !== 'undefined' ? window.innerWidth : 1280,
-          viewportHeight: typeof window !== 'undefined' ? window.innerHeight : 800,
-          offsetY: 16,
-          halfLabelWidth: 122,
-          labelHeight: 38,
-          topSafePx: 68,
-          bottomSafePx: state.hudCollapsed ? 32 : 82,
-          edgePaddingPx: 14,
-        })
-      : null;
 
   const navItems: {
     id: FocusTarget;
@@ -514,6 +487,23 @@ export const WorkspaceHUD = React.memo<WorkspaceHUDProps>(({
                 <span className="font-display font-semibold max-w-[170px] sm:max-w-[240px] truncate">
                   {selectedNote.title}
                 </span>
+                {selectedNote.url && (
+                  <a
+                    href={selectedNote.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Open ${selectedNote.title} in new tab`}
+                    title={`Open ${selectedNote.title}`}
+                    data-testid={`board-note-external-link-${selectedNote.id}`}
+                    className={`w-6 h-6 rounded-full inline-flex items-center justify-center transition-colors shrink-0 ${
+                      isDark
+                        ? 'text-zinc-300 hover:text-sky-300 hover:bg-zinc-800'
+                        : 'text-zinc-600 hover:text-blue-700 hover:bg-zinc-200/80'
+                    }`}
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                  </a>
+                )}
                 <button
                   type="button"
                   onClick={() => onSelectNote(null)}
@@ -551,10 +541,10 @@ export const WorkspaceHUD = React.memo<WorkspaceHUDProps>(({
         </div>
       )}
 
-      {/* Bottom Wall Poster Gallery & Independent Live Like Bar */}
+      {/* Bottom Wall Poster Gallery Traversal Bar */}
       {state.focusedTarget === 'poster' && (
         <div
-          data-testid="poster-like-bar"
+          data-testid="poster-nav-bar"
           className={`pointer-events-auto fixed left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border shadow-lg transition-all duration-300 ${surfaceClass} ${
             state.hudCollapsed ? 'bottom-4' : 'bottom-16'
           }`}
@@ -604,29 +594,6 @@ export const WorkspaceHUD = React.memo<WorkspaceHUDProps>(({
             )}
           </div>
 
-          {selectedPoster && (
-            <button
-              type="button"
-              data-testid="poster-like-btn"
-              onClick={() => onTogglePosterLike(selectedPoster.id)}
-              aria-pressed={selectedPosterLiked}
-              aria-label={selectedPosterLiked ? 'Unlike poster' : 'Like poster'}
-              className={`px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                selectedPosterLiked
-                  ? 'bg-rose-500 text-white hover:bg-rose-600'
-                  : isDark
-                    ? 'bg-zinc-800 text-zinc-100 hover:bg-zinc-700'
-                    : 'bg-zinc-200/85 text-zinc-900 hover:bg-zinc-300'
-              }`}
-            >
-              <Heart
-                className={`w-3.5 h-3.5 ${selectedPosterLiked ? 'fill-current' : 'text-rose-500'}`}
-              />
-              <span>{selectedPosterLiked ? 'Liked' : 'Like'}</span>
-              <span className="font-mono-code font-bold">{selectedPosterLikes}</span>
-            </button>
-          )}
-
           <button
             type="button"
             onClick={() => onCyclePoster(1)}
@@ -640,28 +607,6 @@ export const WorkspaceHUD = React.memo<WorkspaceHUDProps>(({
           >
             <ChevronRight className="w-4 h-4" />
           </button>
-        </div>
-      )}
-
-      {/* Trash Bin Spatial Caption Anchored Directly Below 3D Trashcan */}
-      {clampedBinPos && (
-        <div
-          data-testid="bin-easter-egg-caption"
-          className={`pointer-events-auto fixed -translate-x-1/2 px-4 py-2 rounded-full border shadow-lg text-xs sm:text-[13px] font-medium whitespace-nowrap transition-opacity duration-200 ${surfaceClass}`}
-          style={{
-            left: clampedBinPos.left,
-            top: clampedBinPos.top,
-          }}
-        >
-          <span
-            aria-hidden="true"
-            className={`absolute -top-[5px] left-1/2 -translate-x-1/2 w-2.5 h-2.5 rotate-45 border-l border-t ${
-              isDark
-                ? 'bg-[#121620] border-zinc-800'
-                : 'bg-[#FAF8F4] border-zinc-300/90'
-            }`}
-          />
-          <span className="relative z-10">{PORTFOLIO_DATA.hud.binLabel}</span>
         </div>
       )}
 

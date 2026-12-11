@@ -15,6 +15,7 @@ import {
   Github,
   Grid2x2,
   Laptop,
+  Lock,
   Maximize2,
   Wifi,
   ZoomIn,
@@ -22,11 +23,12 @@ import {
 } from 'lucide-react';
 import { PORTFOLIO_DATA } from '../../data/portfolio';
 import {
-  findFolderByPath,
   flattenDiskFiles,
   formatBytes,
+  resolveDocumentFileMeta,
   type WorkspaceDiskEntry,
 } from '../../data/workspaceFiles';
+import { DOCUMENT_PDF_URLS } from '../classic/classicUtils';
 import type { FocusTarget } from '../../state/workspaceState';
 
 interface TabletScreenProps {
@@ -41,14 +43,6 @@ interface TabletScreenProps {
 }
 
 type TabletApp = 'launcher' | 'resume' | 'drive' | 'projects';
-
-const DOC_PDF_PATHS: Record<string, string> = {
-  'resume-pdf': PORTFOLIO_DATA.workspaceMeta.resumePdfPath,
-  'oracle-cert': '/documents/Certifications/Oracle_Foundations_Associate.pdf',
-  'icrisd-paper': '/documents/Publications/ICRISD_2026_Acceptance.pdf',
-  'oneplus-bounty': '/documents/Certifications/OnePlus_Research_Recognition.pdf',
-  'stackathon-award': '/documents/Awards/STACKATHON_2025_First_Place.pdf',
-};
 
 function getDocIcon(kind: string) {
   switch (kind) {
@@ -90,14 +84,20 @@ export const TabletScreen: React.FC<TabletScreenProps> = React.memo(({
 
   const diskFiles = useMemo(() => flattenDiskFiles(), []);
   const codebaseResumeFile = useMemo(() => {
-    const resumeFolder = findFolderByPath(['Documents', 'Resume']);
-    const files = (resumeFolder?.children ?? []).filter((c) => c.type === 'file');
-    const pdf = files.find((c) => c.ext?.toLowerCase() === 'pdf') ?? files[0];
+    const resumeDoc = documents.find((d) => d.id === 'resume-pdf');
+    const resolved = resolveDocumentFileMeta(
+      resumeDoc ?? {
+        id: 'resume-pdf',
+        title: workspaceMeta.resumePdfName,
+        size: '',
+      },
+      workspaceMeta.resumePdfPath,
+    );
     return {
-      url: pdf?.url ?? DOC_PDF_PATHS['resume-pdf'],
-      name: pdf?.name ?? workspaceMeta.resumePdfName,
+      url: resolved.url,
+      name: resumeDoc?.title ?? workspaceMeta.resumePdfName,
     };
-  }, []);
+  }, [documents, workspaceMeta.resumePdfName, workspaceMeta.resumePdfPath]);
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 15000);
@@ -324,7 +324,11 @@ export const TabletScreen: React.FC<TabletScreenProps> = React.memo(({
                   href={
                     activeDiskFile
                       ? activeDiskFile.url
-                      : DOC_PDF_PATHS[activeDoc!.id] ?? DOC_PDF_PATHS['resume-pdf']
+                      : resolveDocumentFileMeta(
+                          activeDoc!,
+                          DOCUMENT_PDF_URLS[activeDoc!.id] ??
+                            workspaceMeta.resumePdfPath,
+                        ).url
                   }
                   download={activeDiskFile ? activeDiskFile.name : activeDoc?.title}
                   className="px-2.5 py-1 rounded-full text-[10px] font-semibold flex items-center gap-1 bg-sky-600 text-white hover:bg-sky-700"
@@ -634,10 +638,12 @@ export const TabletScreen: React.FC<TabletScreenProps> = React.memo(({
           >
             <div className="space-y-2 max-w-[590px] mx-auto">
               {projects.map((proj) => {
-                const repoHref = proj.github || personal.github;
-                const zipHref = proj.github
-                  ? `${proj.github.replace(/\/$/, '')}/archive/refs/heads/main.zip`
-                  : personal.github;
+                const isPublic =
+                  proj.visibility === 'public' && Boolean(proj.github);
+                const repoHref = proj.github;
+                const zipHref = isPublic
+                  ? `${repoHref.replace(/\/$/, '')}/archive/refs/heads/main.zip`
+                  : '';
                 return (
                   <div
                     key={proj.id}
@@ -671,31 +677,47 @@ export const TabletScreen: React.FC<TabletScreenProps> = React.memo(({
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <a
-                        href={zipHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        title={`Download ${proj.name} source zip`}
-                        className="px-2.5 py-1.5 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-[10px] font-semibold flex items-center gap-1 hover:opacity-90"
-                      >
-                        <Download className="w-3 h-3" />
-                        Source
-                      </a>
-                      <a
-                        href={repoHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        title={`Open ${proj.name} on GitHub`}
-                        className={`px-2 py-1.5 rounded-lg border text-[10px] font-medium flex items-center gap-1 ${
-                          isDark
-                            ? 'border-zinc-700 text-zinc-200 hover:bg-zinc-800'
-                            : 'border-slate-300 text-slate-700 hover:bg-slate-100'
-                        }`}
-                      >
-                        <Github className="w-3 h-3" />
-                        GitHub
-                        <ExternalLink className="w-2.5 h-2.5 opacity-60" />
-                      </a>
+                      {isPublic ? (
+                        <>
+                          <a
+                            href={zipHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={`Download ${proj.name} source zip`}
+                            className="px-2.5 py-1.5 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-[10px] font-semibold flex items-center gap-1 hover:opacity-90"
+                          >
+                            <Download className="w-3 h-3" />
+                            Source
+                          </a>
+                          <a
+                            href={repoHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={`Open ${proj.name} on GitHub`}
+                            className={`px-2 py-1.5 rounded-lg border text-[10px] font-medium flex items-center gap-1 ${
+                              isDark
+                                ? 'border-zinc-700 text-zinc-200 hover:bg-zinc-800'
+                                : 'border-slate-300 text-slate-700 hover:bg-slate-100'
+                            }`}
+                          >
+                            <Github className="w-3 h-3" />
+                            GitHub
+                            <ExternalLink className="w-2.5 h-2.5 opacity-60" />
+                          </a>
+                        </>
+                      ) : (
+                        <span
+                          data-testid={`tablet-private-badge-${proj.id}`}
+                          className={`px-2.5 py-1.5 rounded-lg border text-[10px] font-mono-code font-medium flex items-center gap-1 ${
+                            isDark
+                              ? 'border-zinc-700 bg-zinc-800/70 text-zinc-300'
+                              : 'border-slate-300 bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          <Lock className="w-3 h-3" />
+                          Private Repository
+                        </span>
+                      )}
                       <button
                         type="button"
                         onClick={() => onFocusWorkspace?.('laptop', proj.id)}
@@ -850,7 +872,10 @@ export const TabletScreen: React.FC<TabletScreenProps> = React.memo(({
               <div className="grid grid-cols-2 gap-2">
                 {documents.map((doc) => {
                   const Icon = getDocIcon(doc.kind);
-                  const pdfHref = DOC_PDF_PATHS[doc.id];
+                  const docMeta = resolveDocumentFileMeta(
+                    doc,
+                    DOCUMENT_PDF_URLS[doc.id] ?? '',
+                  );
                   return (
                     <div
                       key={doc.id}
@@ -885,13 +910,13 @@ export const TabletScreen: React.FC<TabletScreenProps> = React.memo(({
                             {doc.label}
                           </div>
                           <div className="text-[8.5px] opacity-60 truncate font-mono-code">
-                            {doc.kind} · {doc.updated}
+                            {doc.kind} · {doc.updated} · {docMeta.size}
                           </div>
                         </div>
                       </button>
-                      {pdfHref && (
+                      {docMeta.url && (
                         <a
-                          href={pdfHref}
+                          href={docMeta.url}
                           download={doc.title}
                           title={`Download ${doc.title}`}
                           className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 shrink-0"

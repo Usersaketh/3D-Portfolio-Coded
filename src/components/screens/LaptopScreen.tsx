@@ -20,6 +20,7 @@ import {
   LayoutGrid,
   LineChart,
   Linkedin,
+  Lock,
   Mail,
   Moon,
   Pause,
@@ -47,7 +48,6 @@ interface LaptopScreenProps {
   onReturnDesktop: () => void;
   onCycleProject: (dir: 1 | -1) => void;
   onFocusWorkspace?: (target: FocusTarget, projectId?: string) => void;
-  onTriggerCompanion?: () => void;
   onToggleLamp?: () => void;
   onToggleAudio?: () => void;
   onChangeAudioVolume?: (volume: number) => void;
@@ -145,12 +145,12 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = React.memo(({
   onReturnDesktop,
   onCycleProject,
   onFocusWorkspace,
-  onTriggerCompanion,
   onToggleLamp,
   onToggleAudio,
   onChangeAudioVolume,
 }) => {
-  const { personal, projects, workspaceMeta } = PORTFOLIO_DATA;
+  const { personal, projects, workspaceMeta, devicesInfo, systemSpecs } = PORTFOLIO_DATA;
+  const laptopDevice = devicesInfo.find((d) => d.id === 'laptop');
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? null;
   const diskFiles = useMemo(() => flattenDiskFiles(), []);
 
@@ -309,14 +309,6 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = React.memo(({
       bg: isDark ? 'bg-[#1D2432]' : 'bg-white',
       onClick: () => onFocusWorkspace?.('tablet'),
     },
-    {
-      id: 'bit8',
-      label: workspaceMeta.companionName,
-      icon: Bot,
-      color: 'text-white',
-      bg: 'bg-gradient-to-br from-amber-500 to-orange-600',
-      onClick: () => onTriggerCompanion?.(),
-    },
   ];
 
   const getRepoFilePreview = (proj: ProjectItem, file: 'README.md' | 'architecture.ts' | 'stack.json') => {
@@ -332,8 +324,10 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = React.memo(({
         displayName: proj.name,
         category: proj.category,
         duration: proj.duration,
+        visibility: proj.visibility,
         stack: proj.tech,
-        repository: proj.github || 'private-workspace',
+        repository:
+          proj.visibility === 'public' && proj.github ? proj.github : 'private',
       },
       null,
       2,
@@ -512,10 +506,10 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = React.memo(({
       {/* Apple Menu Dropdown */}
       {appleMenuOpen && (
         <div
-          className={`absolute top-7 left-2.5 z-30 w-44 rounded-xl border shadow-xl p-1 text-[10px] backdrop-blur-xl ${
+          className={`absolute top-7 left-2.5 z-30 w-44 rounded-xl border shadow-xl p-1 text-[10px] ${
             isDark
-              ? 'bg-[#19202E]/95 border-zinc-700 text-zinc-100'
-              : 'bg-white/95 border-zinc-200 text-zinc-900'
+              ? 'bg-[#19202E]/98 border-zinc-700 text-zinc-100'
+              : 'bg-white/98 border-zinc-200 text-zinc-900'
           }`}
         >
           <button
@@ -566,10 +560,10 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = React.memo(({
       {/* Command Centre (Control Center) Popover */}
       {controlCenterOpen && (
         <div
-          className={`absolute top-7 right-2.5 z-30 w-[238px] rounded-2xl border shadow-2xl p-2.5 backdrop-blur-xl ${
+          className={`absolute top-7 right-2.5 z-30 w-[238px] rounded-2xl border shadow-2xl p-2.5 ${
             isDark
-              ? 'bg-[#161D2B]/95 border-zinc-700 text-zinc-100'
-              : 'bg-white/92 border-white/80 text-zinc-900'
+              ? 'bg-[#161D2B]/98 border-zinc-700 text-zinc-100'
+              : 'bg-white/98 border-zinc-200 text-zinc-900'
           }`}
         >
           <div className="flex items-center justify-between mb-2">
@@ -761,10 +755,10 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = React.memo(({
       {/* Date & Time Calendar Widget Popover */}
       {calendarOpen && (
         <div
-          className={`absolute top-7 right-2.5 z-30 w-52 rounded-2xl border shadow-2xl p-2.5 backdrop-blur-xl ${
+          className={`absolute top-7 right-2.5 z-30 w-52 rounded-2xl border shadow-2xl p-2.5 ${
             isDark
-              ? 'bg-[#161D2B]/95 border-zinc-700 text-zinc-100'
-              : 'bg-white/94 border-zinc-200 text-zinc-900'
+              ? 'bg-[#161D2B]/98 border-zinc-700 text-zinc-100'
+              : 'bg-white/98 border-zinc-200 text-zinc-900'
           }`}
         >
           <div className="flex items-center justify-between pb-1.5 border-b border-black/10 dark:border-white/10">
@@ -800,9 +794,9 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = React.memo(({
             ))}
           </div>
 
-          <div className="mt-2 pt-1.5 border-t border-black/10 dark:border-white/10 flex justify-between text-[8.5px] font-mono-code opacity-65">
-            <span>UTC {utcTime}</span>
-            <span>Khammam, IN</span>
+          <div className="mt-2 pt-1.5 border-t border-black/10 dark:border-white/10 flex justify-between gap-2 text-[8.5px] font-mono-code opacity-65">
+            <span className="shrink-0">UTC {utcTime}</span>
+            <span className="truncate">{personal.location}</span>
           </div>
         </div>
       )}
@@ -810,10 +804,10 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = React.memo(({
       {/* Spotlight Search Overlay */}
       {spotlightOpen && (
         <div
-          className={`absolute top-12 left-1/2 -translate-x-1/2 z-30 w-[340px] rounded-2xl border shadow-2xl overflow-hidden backdrop-blur-xl ${
+          className={`absolute top-12 left-1/2 -translate-x-1/2 z-30 w-[340px] rounded-2xl border shadow-2xl overflow-hidden ${
             isDark
-              ? 'bg-[#161D2B]/95 border-zinc-700 text-zinc-100'
-              : 'bg-white/95 border-zinc-300 text-zinc-900'
+              ? 'bg-[#161D2B]/98 border-zinc-700 text-zinc-100'
+              : 'bg-white/98 border-zinc-300 text-zinc-900'
           }`}
         >
           <div className="px-3 py-2 flex items-center gap-2 border-b border-black/10 dark:border-white/10">
@@ -887,19 +881,21 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = React.memo(({
               
             </div>
             <h3 className="font-display font-bold text-sm mt-2">
-              MacBook Pro 16"
+              {laptopDevice?.name ?? 'MacBook Pro 14"'}
             </h3>
-            <p className="text-[9.5px] opacity-65">macOS Sequoia 15.3 · Saketh OS</p>
+            <p className="text-[9.5px] opacity-65">
+              {laptopDevice?.os ?? 'macOS Sequoia'} · {personal.shortName}
+            </p>
             <div className="mt-3 text-[9.5px] space-y-1 text-left bg-black/5 dark:bg-white/5 rounded-xl p-2.5 font-mono-code">
-              <div className="flex justify-between">
-                <span className="opacity-65">Chip</span>
-                <span>Apple M4 Max</span>
+              <div className="flex justify-between gap-2">
+                <span className="opacity-65">Display</span>
+                <span className="truncate">{laptopDevice?.display ?? 'Liquid Retina XDR'}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-2">
                 <span className="opacity-65">Memory</span>
-                <span>36 GB Unified</span>
+                <span>{systemSpecs.memory}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-2">
                 <span className="opacity-65">Owner</span>
                 <span>{personal.shortName}</span>
               </div>
@@ -1090,7 +1086,7 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = React.memo(({
                   </div>
 
                   <div className="pt-2 border-t border-black/10 dark:border-white/10 text-[8.5px] opacity-60 px-1.5">
-                    Macintosh HD · 418 GB free
+                    {projects.length} repos · {diskFiles.length} docs
                   </div>
                 </aside>
               )}
@@ -1153,7 +1149,7 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = React.memo(({
                   <div className="flex-1 p-3 overflow-y-auto device-scroll">
                     <div className="flex items-baseline justify-between mb-2">
                       <h2 className="font-display text-xs font-bold">
-                        ~/Projects · 8 Folders
+                        ~/Projects · {projects.length} Folders
                       </h2>
                       <span className="font-mono-code text-[8.5px] opacity-60">
                         Click folder to inspect repo
@@ -1171,7 +1167,7 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = React.memo(({
                               : 'bg-[#F9FAFC] border-zinc-200 hover:border-blue-400'
                           }`}
                         >
-                          <div className="relative w-full aspect-[16/10] rounded-lg overflow-hidden border border-black/10 dark:border-white/10">
+                          <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-black/10 dark:border-white/10">
                             <ProjectMiniPreview project={proj} />
                             <span className="absolute top-1 left-1 w-4 h-4 rounded bg-blue-600/90 text-white flex items-center justify-center shadow-2xs">
                               <FolderOpen className="w-2.5 h-2.5" />
@@ -1207,7 +1203,7 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = React.memo(({
                           className="group text-left cursor-pointer focus:outline-none"
                         >
                           <div
-                            className={`w-full aspect-[16/10] rounded-md border overflow-hidden shadow-2xs transition-transform duration-150 group-hover:-translate-y-0.5 ${
+                            className={`w-full aspect-video rounded-md border overflow-hidden shadow-2xs transition-transform duration-150 group-hover:-translate-y-0.5 ${
                               isDark
                                 ? 'border-zinc-700 group-hover:border-zinc-500'
                                 : 'border-zinc-200 group-hover:border-zinc-400'
@@ -1230,7 +1226,7 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = React.memo(({
                 <div className="flex-1 px-3.5 py-2.5 overflow-y-auto device-scroll">
                   <div className="flex items-start justify-between gap-2 pb-2 border-b border-zinc-200 dark:border-zinc-800">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-14 h-9 rounded-md overflow-hidden border border-black/10 dark:border-white/15 shrink-0">
+                      <div className="w-16 aspect-video rounded-md overflow-hidden border border-black/10 dark:border-white/15 shrink-0">
                         <ProjectMiniPreview project={activeProject} />
                       </div>
                       <div className="min-w-0">
@@ -1276,7 +1272,7 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = React.memo(({
                         </button>
                       </div>
 
-                      {activeProject.github && (
+                      {activeProject.visibility === 'public' && activeProject.github ? (
                         <a
                           href={activeProject.github}
                           target="_blank"
@@ -1290,6 +1286,18 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = React.memo(({
                           GitHub
                           <ExternalLink className="w-2.5 h-2.5" />
                         </a>
+                      ) : (
+                        <span
+                          data-testid="laptop-private-badge"
+                          className={`px-2 py-1 rounded-lg border text-[9.5px] font-mono-code font-medium flex items-center gap-1 shrink-0 ${
+                            isDark
+                              ? 'bg-[#19202E] border-zinc-700 text-zinc-300'
+                              : 'bg-zinc-100 border-zinc-300 text-zinc-700'
+                          }`}
+                        >
+                          <Lock className="w-2.5 h-2.5" />
+                          Private Repo
+                        </span>
                       )}
                     </div>
                   </div>
@@ -1404,7 +1412,9 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = React.memo(({
           /* Desktop Project Folders View when Finder is Closed or Minimized */
           <div className="flex-1 p-2 flex flex-col justify-between">
             <div>
-              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-black/15 dark:bg-white/10 backdrop-blur-md text-[9.5px] font-medium mb-2.5">
+              <div className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-[9.5px] font-medium mb-2.5 ${
+                isDark ? 'bg-[#19202E]/90' : 'bg-white/90'
+              }`}>
                 <FolderOpen className="w-3 h-3 text-blue-500" />
                 <span className={isDark ? 'text-zinc-100' : 'text-zinc-900'}>
                   macOS Desktop · Tap any Project Folder to open in Finder
@@ -1416,7 +1426,7 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = React.memo(({
                     key={proj.id}
                     type="button"
                     onClick={() => onOpenProject(proj.id)}
-                    className="group p-1.5 rounded-xl hover:bg-white/25 dark:hover:bg-white/10 backdrop-blur-xs text-center cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col items-center"
+                    className="group p-1.5 rounded-xl hover:bg-white/30 dark:hover:bg-white/10 text-center cursor-pointer transition-transform hover:-translate-y-0.5 flex flex-col items-center"
                   >
                     <div className="relative w-12 h-10 flex items-end justify-center">
                       <div
@@ -1505,10 +1515,10 @@ export const LaptopScreen: React.FC<LaptopScreenProps> = React.memo(({
       {!windowMaximized && (
         <div className="pb-1.5 pt-1 flex justify-center shrink-0 relative z-20">
           <div
-            className={`px-2 py-1 rounded-2xl border shadow-md flex items-center gap-1.5 backdrop-blur-md ${
+            className={`px-2 py-1 rounded-2xl border shadow-md flex items-center gap-1.5 ${
               isDark
-                ? 'bg-[#19202E]/90 border-zinc-700/80'
-                : 'bg-white/88 border-white/80'
+                ? 'bg-[#19202E]/95 border-zinc-700/80'
+                : 'bg-white/95 border-white/80'
             }`}
           >
             {/* Finder / Work Toggle */}

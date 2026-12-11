@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { PORTFOLIO_DATA } from '../../data/portfolio';
-import type { PersistedPosterLikes } from '../../state/workspaceState';
 import {
   CALENDAR_MONTHS,
   CALENDAR_ONES,
@@ -33,7 +32,6 @@ import {
 import type { InteractiveRegistration } from '../types';
 
 export interface AccessoriesBuildOptions {
-  initialPosterLikes?: PersistedPosterLikes;
   onTextureLoaded?: () => void;
 }
 
@@ -62,7 +60,6 @@ export interface AccessoriesBuildResult {
   cactusBodyGroup: THREE.Group;
   cactusAnchor: THREE.Object3D;
   selectNoteVisual: (noteId: string | null) => void;
-  updatePosterLikeVisual: (posterId: string, likes: number, liked: boolean) => void;
   setNotebookHighlight: (spread: 'all' | 'left' | 'right') => void;
   setHeadphoneAudioVisual: (playing: boolean) => void;
   setCoffeeFillLevel: (level: number) => void;
@@ -1680,9 +1677,9 @@ export function buildWorkspaceAccessories(
     new THREE.PlaneGeometry(8.55, 10.75),
     new THREE.MeshStandardMaterial({
       map: photoTex,
-      roughness: 0.64,
-      metalness: 0.02,
-      envMapIntensity: 0.25,
+      roughness: 0.92,
+      metalness: 0.0,
+      envMapIntensity: 0.04,
     }),
   );
   photoArtMesh.position.set(0, 5.9, 0.455);
@@ -1818,8 +1815,6 @@ export function buildWorkspaceAccessories(
     roughness: 0.84,
   });
 
-  const posterUpdaters = new Map<string, (likes: number, liked: boolean) => void>();
-
   PORTFOLIO_DATA.wallPosters.slice(0, 6).forEach((poster, idx) => {
     const slot = posterSlots[idx] ?? posterSlots[0];
     const pGroup = new THREE.Group();
@@ -1847,24 +1842,19 @@ export function buildWorkspaceAccessories(
     pSheet.receiveShadow = true;
     pGroup.add(pSheet);
 
-    const initialLikes = options?.initialPosterLikes?.likes[poster.id] ?? poster.defaultLikes;
-    const initialLiked = Boolean(options?.initialPosterLikes?.liked[poster.id]);
-    const posterTexHandle = createWallPosterTexture(
+    const posterTex = createWallPosterTexture(
       poster,
-      initialLikes,
-      initialLiked,
       anisotropy,
       options?.onTextureLoaded,
     );
-    posterUpdaters.set(poster.id, posterTexHandle.redraw);
 
     const posterPlane = new THREE.Mesh(
       new THREE.PlaneGeometry(slot.w, slot.h),
       new THREE.MeshStandardMaterial({
-        map: posterTexHandle.texture,
+        map: posterTex,
         roughness: 0.9,
         metalness: 0.0,
-        envMapIntensity: 0.08,
+        envMapIntensity: 0.05,
       }),
     );
     posterPlane.position.z = 0.132;
@@ -1900,7 +1890,7 @@ export function buildWorkspaceAccessories(
       id: `poster-${poster.id}`,
       kind: 'poster',
       posterId: poster.id,
-      label: `Poster — ${poster.title} · ♥ ${initialLikes}`,
+      label: `Poster — ${poster.title}`,
       group: pGroup,
       hitProxies: [posterProxy, posterPlane],
       hoverLiftCm: 0,
@@ -2434,10 +2424,6 @@ export function buildWorkspaceAccessories(
     });
   };
 
-  const updatePosterLikeVisual = (posterId: string, likes: number, liked: boolean) => {
-    posterUpdaters.get(posterId)?.(likes, liked);
-  };
-
   const setHeadphoneAudioVisual = (playing: boolean) => {
     if (playing) {
       hpStatusMat.color.setHex(0x10b981);
@@ -2488,7 +2474,6 @@ export function buildWorkspaceAccessories(
     cactusBodyGroup,
     cactusAnchor,
     selectNoteVisual,
-    updatePosterLikeVisual,
     setNotebookHighlight: notebookTexHandle.refresh,
     setHeadphoneAudioVisual,
     setCoffeeFillLevel,

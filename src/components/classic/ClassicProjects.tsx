@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, ChevronDown, ChevronUp, Code2, X } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, ChevronUp, Code2, Lock, X } from 'lucide-react';
 import { PORTFOLIO_DATA, type ProjectItem } from '../../data/portfolio';
 import {
   PROJECT_FILTERS,
@@ -211,7 +211,7 @@ export const ClassicProjects: React.FC = () => {
                 {project.tech.slice(0, 4).join(' · ')}
               </p>
 
-              {project.github && (
+              {project.visibility === 'public' && project.github ? (
                 <a
                   href={project.github}
                   target="_blank"
@@ -222,6 +222,14 @@ export const ClassicProjects: React.FC = () => {
                   <span>Code</span>
                   <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </a>
+              ) : (
+                <span
+                  data-testid={`project-private-badge-${project.id}`}
+                  className="relative z-10 inline-flex items-center gap-1 min-h-[36px] px-2 -mr-1 text-[12px] font-mono-code font-medium text-[#646460] dark:text-[#96969F] whitespace-nowrap shrink-0"
+                >
+                  <Lock className="w-3 h-3" aria-hidden="true" />
+                  <span>Private</span>
+                </span>
               )}
             </div>
           </article>
@@ -361,7 +369,7 @@ export const ClassicProjects: React.FC = () => {
                   Stack: {selectedProject.tech.join(' · ')}
                 </p>
 
-                {selectedProject.github && (
+                {selectedProject.visibility === 'public' && selectedProject.github ? (
                   <a
                     href={selectedProject.github}
                     target="_blank"
@@ -371,6 +379,14 @@ export const ClassicProjects: React.FC = () => {
                     <span>View on GitHub</span>
                     <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </a>
+                ) : (
+                  <span
+                    data-testid={`modal-private-badge-${selectedProject.id}`}
+                    className="inline-flex items-center gap-1.5 min-h-[40px] rounded-lg border border-[#D4D2C8] dark:border-[#242429] bg-[#EAE9E3] dark:bg-[#141418] px-4 py-2 text-[13px] font-mono-code font-medium text-[#52524E] dark:text-[#96969F] whitespace-nowrap"
+                  >
+                    <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Private Repository</span>
+                  </span>
                 )}
               </div>
             </div>
